@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Create backend virtualenv
+        working-directory: backend
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+      - name: Lint with ruff
+        run: |
+          pip install ruff==0.17.6
+          cd backend && ruff check .
+      - name: Test with pytest
+        run: scripts/verify.sh backend
+
+  ios-lint:
+    name: iOS lint (SwiftLint)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SwiftLint
+        run: which swiftlint || brew install swiftlint
+      - name: Lint with SwiftLint
+        run: swiftlint lint --config .swiftlint.yml --reporter github-actions-logging
+
+  ios-test:
+    name: iOS unit tests (Xcode)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run unit tests on an iOS 26 Simulator
+        env:
+          IOS_DESTINATION: platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1
+        run: scripts/verify.sh ios

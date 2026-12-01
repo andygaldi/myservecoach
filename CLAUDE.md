@@ -4,22 +4,33 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MyServeCoach is an iOS application that analyzes tennis serve technique using video capture and AI coaching feedback. The project is in early development — the repo currently contains documentation and planning artifacts; application code is being built incrementally.
+MyServeCoach is an iOS application that analyzes tennis serve technique using video capture and AI coaching feedback. The repo holds the SwiftUI iOS app and a FastAPI backend that runs the serve analysis. Phase status and the roadmap are in `specs/roadmap.md`.
+
+## Repository Layout
+
+- `MyServeCoach/MyServeCoach.xcodeproj` — Xcode project; shared scheme `MyServeCoach`
+- `MyServeCoach/MyServeCoach/App/` — iOS app source
+- `MyServeCoach/MyServeCoachTests/` — iOS unit tests
+- `backend/` — FastAPI service: `app/` (routers, engine), `rules.json`, `static/reference_frames/`, `tests/`, `tools/`
+- `scripts/verify.sh` — pass/fail oracle for the backend and the iOS app
+- `specs/` — mission, tech stack, roadmap, off-device pipeline
+- `phases/YYYY-MM-DD-<name>/` — per-phase requirements, plan and validation
+- `.github/workflows/ci.yml` — pull request checks
 
 ## Architecture
 
-**iOS App (SwiftUI + MVVM)**
-- `App/Views/` — SwiftUI view components (kept thin, no business logic)
-- `App/ViewModels/` — View logic and state
-- `App/Models/SwiftData/` — Persistent data models using SwiftData
-- `App/Services/Video/` — AVFoundation video capture pipeline
-- `App/Services/Pose/` — On-device pose estimation via Apple's Vision framework
-- `App/Services/Coaching/` — Serve analysis logic and coaching cues
+**iOS App (SwiftUI + MVVM)** — under `MyServeCoach/MyServeCoach/App/`
+- `Views/` — SwiftUI view components (kept thin, no business logic)
+- `ViewModels/` — View logic and state
+- `Models/SwiftData/` — Persistent data models using SwiftData
+- `Services/Video/` — AVFoundation video capture pipeline
+- `Services/Pose/` — On-device pose estimation via Apple's Vision framework
+- `Services/Coaching/` — Serve analysis logic and coaching cues
 
-**Backend (FastAPI / Python)**
-- REST API receiving keypoint JSON from iOS
-- Serve phase detection: trophy pose, racket drop, contact point
-- Angle computation utilities and a rule engine (`rules.json`)
+**Backend (FastAPI / Python)** — under `backend/`
+- REST API receiving keypoint JSON from iOS (`app/routers/`)
+- Serve phase detection: trophy pose, racket drop, contact point (`app/engine/phases.py`)
+- Angle computation utilities and a rule engine (`app/engine/angles.py`, `app/engine/rules.py`, `rules.json`)
 - Returns coaching cues JSON to the iOS app
 
 **Data flow:**
@@ -32,20 +43,53 @@ MyServeCoach is an iOS application that analyzes tennis serve technique using vi
 
 ## Build & Run
 
-iOS app requires **macOS + Xcode** (latest stable). Build and run entirely within Xcode:
+**iOS app** requires macOS and Xcode 26.4 or later. Build and run in Xcode:
 - Build: `Cmd+B`
 - Run on Simulator: `Cmd+R`
 - Camera features must be tested on a **real device** (Simulator has no camera)
 
-Backend (FastAPI): commands will be added once the backend scaffold is in place.
+From the command line, the iOS build and tests run through the same destination as CI:
+
+```bash
+xcodebuild build -project MyServeCoach/MyServeCoach.xcodeproj -scheme MyServeCoach \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4' CODE_SIGNING_ALLOWED=NO
+```
+
+**Backend** requires Python 3.12 (matches `backend/Dockerfile`):
+
+```bash
+cd backend
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --reload --port 8000
+```
+
+Or from the repo root: `docker compose up`. The API is at `http://localhost:8000`.
 
 ## Testing
 
-- **Unit tests** (XCTest): pose pipeline math, video processing abstractions, coaching logic
-- **Snapshot tests**: SwiftUI views via ViewInspector
+- **Unit tests** — iOS tests use Swift Testing (`import Testing`, `@Test`, `@Suite`); backend tests use pytest. Cover pose pipeline math, video processing abstractions, coaching logic.
 - **Manual tests**: serve recording, video playback, pose detection accuracy, edge cases (low light, shaky camera)
 
+Run the checks yourself with the project oracle:
+
+```bash
+scripts/verify.sh backend   # pytest against backend/.venv
+scripts/verify.sh ios       # xcodebuild test on the iOS 26.4 Simulator
+```
+
+Lint runs in CI and locally:
+
+```bash
+cd backend && ruff check .                      # bug-class rules only; see backend/ruff.toml
+swiftlint lint --config .swiftlint.yml          # errors fail; warnings are reported; see .swiftlint.yml
+```
+
 Print Vision results to the console early on for pose debugging.
+
+## Continuous Integration
+
+`.github/workflows/ci.yml` runs on every pull request and runs the backend tests and lint, SwiftLint, and the iOS unit tests. A pull request is ready to merge only when all three jobs pass.
 
 ## Loop-based Development
 
@@ -72,4 +116,4 @@ PRs merge into `develop` via squash & merge. Stable releases are tagged (`v0.x.x
 
 ## Planning & Issue Tracking
 
-There is no external issue tracker. Planned work lives in `specs/roadmap.md` as numbered phases; each phase's decisions, deferrals, and known limitations are recorded in its `phases/<name>/validation.md` run notes. Anything worth not forgetting belongs in one of those two places.
+Work is tracked in Infinitary, not in an external issue tracker. Planned work lives in `specs/roadmap.md` as numbered phases; each phase's decisions, deferrals, and known limitations are recorded in its `phases/<name>/validation.md` run notes. Anything worth not forgetting belongs in one of those two places.
