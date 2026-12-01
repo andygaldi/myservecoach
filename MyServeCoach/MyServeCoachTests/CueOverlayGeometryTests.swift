@@ -186,10 +186,27 @@ struct CueOverlayGeometryTests {
         #expect(abs(atan2(dx, -dy) * 180 / .pi - 25) < 0.01)
     }
 
-    @Test("a frame with no aspect ratio is drawn at the locked 9:16 capture ratio")
-    func missingAspectRatioFallsBackToLockedCapture() {
-        let f = BackendFrame(timestamp: 0, keypoints: [:])
-        #expect(f.effectiveAspectRatio == 720.0 / 1280.0)
+    @Test("a result saved before true degrees keeps its ray in the squashed space its numbers are in")
+    func legacyFrameWithoutAspectRatioIsDrawnSquashed() throws {
+        // A saved trophy_toss_arm_vertical cue: measured 50° against a 45° limit, both squashed
+        // numbers. Normalized offsets (0.3, 0.2517) are 50° off vertical in that space.
+        let f = BackendFrame(timestamp: 0, keypoints: [
+            "left_shoulder": BackendKeypoint(x: 0.4, y: 0.6, confidence: 0.9),
+            "left_wrist": BackendKeypoint(x: 0.7, y: Float(0.6 + 0.3 / tan(50 * Double.pi / 180)), confidence: 0.9),
+        ])
+        #expect(f.aspectRatio == nil)
+        let indicator = CueOverlayGeometry.indicator(
+            for: cue(metric: "angle_from_vertical", joints: ["left_shoulder", "left_wrist"],
+                     comparison: "lte", threshold: 45, measured: 50),
+            in: f, detections: []
+        )
+
+        guard case let .rays(origin, endpoints, _) = try #require(indicator) else {
+            Issue.record("expected .rays"); return
+        }
+        let ray = endpoints[1]
+        #expect(abs(atan2(ray.x - origin.x, ray.y - origin.y) * 180 / .pi - 45) < 0.01)
+        #expect(f.effectiveAspectRatio == 1)
     }
 
     // MARK: - angle

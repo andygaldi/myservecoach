@@ -587,9 +587,10 @@ def _pixel_frame(points: dict[str, tuple[float, float]], width: int, height: int
 
 
 @pytest.mark.parametrize("width,height", [(720, 1280), (1920, 1080), (1206, 2622)])
-def test_angle_metric_reads_pixel_right_angle_as_90_at_any_aspect(width, height):
-    frame = _pixel_frame({"s": (300, 500), "e": (300, 700), "w": (500, 700)}, width, height)
-    assert compute_metric_value(frame, "angle", ["s", "e", "w"]) == pytest.approx(90.0, abs=1e-6)
+def test_angle_metric_reads_pixel_45_degree_angle_as_45_at_any_aspect(width, height):
+    # A right angle between axis-aligned limbs would read 90° squashed too; a diagonal limb does not.
+    frame = _pixel_frame({"s": (300, 500), "e": (300, 700), "w": (500, 500)}, width, height)
+    assert compute_metric_value(frame, "angle", ["s", "e", "w"]) == pytest.approx(45.0, abs=1e-6)
 
 
 @pytest.mark.parametrize("width,height", [(720, 1280), (1920, 1080)])
@@ -601,11 +602,11 @@ def test_angle_from_vertical_metric_reads_30_degree_limb_as_30_at_any_aspect(wid
 def test_angle_metric_without_aspect_ratio_assumes_locked_720x1280_capture():
     keypoints = {
         name: Keypoint(x=px / 720, y=1.0 - py / 1280, confidence=0.9)
-        for name, (px, py) in {"s": (300, 500), "e": (300, 700), "w": (500, 700)}.items()
+        for name, (px, py) in {"s": (300, 500), "e": (300, 700), "w": (500, 500)}.items()
     }
     frame = Frame(timestamp=0.0, keypoints=keypoints)  # a pre-aspect_ratio saved/posted frame
     assert frame.aspect_ratio is None
-    assert compute_metric_value(frame, "angle", ["s", "e", "w"]) == pytest.approx(90.0, abs=1e-6)
+    assert compute_metric_value(frame, "angle", ["s", "e", "w"]) == pytest.approx(45.0, abs=1e-6)
 
 
 # --- Recalibration to true degrees: the five angle rules against the reference serves ---

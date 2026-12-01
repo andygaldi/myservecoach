@@ -19,9 +19,8 @@ struct BackendFrame: Codable, Sendable {
         case aspectRatio = "aspect_ratio"
     }
 
-    /// The 720x1280 portrait capture every recording path locks to; the backend assumes the same
-    /// for a frame that doesn't state its own aspect ratio (`DEFAULT_ASPECT_RATIO` in angles.py).
-    static let lockedCaptureAspectRatio: Double = 720.0 / 1280.0
-
-    var effectiveAspectRatio: Double { aspectRatio ?? Self.lockedCaptureAspectRatio }
+    /// The ratio to draw angles in. A frame with no aspect ratio was saved before the backend
+    /// reported true degrees, so its stored measured value and limit are squashed-square numbers;
+    /// ratio 1 draws it in that same space, which is how it was always drawn.
+    var effectiveAspectRatio: Double { aspectRatio ?? 1 }
 }
