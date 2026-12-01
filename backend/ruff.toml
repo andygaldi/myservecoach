@@ -1,0 +1,5 @@
+# Bug-class rules only: syntax errors and undefined or invalid names.
+# Style rules (line length, unused imports) are deliberately not enforced,
+# so the existing backend code passes without reformatting.
+[lint]
+select = ["E9", "F63", "F7", "F82"]

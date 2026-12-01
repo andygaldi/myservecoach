@@ -1,0 +1,8 @@
+# Error-severity findings fail the build; warnings are reported on the pull request
+# but do not fail it, so existing warnings do not block new work.
+included:
+  - MyServeCoach
+
+disabled_rules:
+  # Short names such as i, x and c are idiomatic in the loop and geometry code.
+  - identifier_name
