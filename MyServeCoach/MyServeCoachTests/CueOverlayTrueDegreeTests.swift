@@ -4,6 +4,10 @@ import CoreGraphics
 
 // Kept in an extension so the main suite stays under the SwiftLint type-body limit.
 extension CueOverlayGeometryTests {
+    // MARK: - True degrees (aspect-corrected)
+    // The backend reports angles in true degrees, so on a 720x1280 frame the drawn ray must sit
+    // at the threshold angle in pixel space, not in the squashed normalized square.
+
     private var captureAspect: Double { 720.0 / 1280.0 }
 
     /// Angle off straight-up of `point` from `origin`, measured in pixels of a 720x1280 frame.

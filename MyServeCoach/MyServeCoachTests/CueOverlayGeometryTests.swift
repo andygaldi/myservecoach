@@ -129,10 +129,6 @@ struct CueOverlayGeometryTests {
         #expect(endpoints[1].x < origin.x)
     }
 
-    // MARK: - True degrees (aspect-corrected)
-    // The backend reports angles in true degrees, so on a 720x1280 frame the drawn ray must sit
-    // at the threshold angle in pixel space, not in the squashed normalized square.
-
     // MARK: - angle
 
     @Test("an angle range rule produces one ideal ray per bound")
