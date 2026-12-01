@@ -6,7 +6,7 @@
       "metric": "angle",
       "joints": ["left_shoulder", "left_elbow", "left_wrist"],
       "comparison": "gte",
-      "threshold": 155,
+      "threshold": 140,
       "severity": "major",
       "view": "open_side",
       "message": "Straighten your tossing arm at release — avoid bending at the elbow."
@@ -29,7 +29,7 @@
       "metric": "angle",
       "joints": ["left_shoulder", "right_shoulder", "right_elbow"],
       "comparison": "range",
-      "threshold_min": 155,
+      "threshold_min": 140,
       "threshold_max": 180,
       "severity": "major",
       "view": "open_side",
@@ -41,7 +41,7 @@
       "metric": "angle",
       "joints": ["left_shoulder", "left_elbow", "left_wrist"],
       "comparison": "gte",
-      "threshold": 145,
+      "threshold": 155,
       "severity": "major",
       "view": "open_side",
       "message": "Keep your tossing arm straight at the trophy pose — avoid bending at the elbow."
@@ -52,7 +52,7 @@
       "metric": "angle_from_vertical",
       "joints": ["left_shoulder", "left_wrist"],
       "comparison": "lte",
-      "threshold": 45,
+      "threshold": 30,
       "severity": "major",
       "view": "open_side",
       "message": "Keep your tossing arm more vertical at the trophy pose."
@@ -87,8 +87,8 @@
       "metric": "angle",
       "joints": ["left_shoulder", "left_hip", "left_knee"],
       "comparison": "range",
-      "threshold_min": 95,
-      "threshold_max": 170,
+      "threshold_min": 120,
+      "threshold_max": 175,
       "severity": "major",
       "view": "open_side",
       "message": "Drive through your hips more for better extension at contact."

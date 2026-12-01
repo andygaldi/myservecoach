@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.models import Frame, PoseResponse
-from app.services.pose_model import RTMPoseModel, decode_image, get_pose_model
+from app.services.pose_model import RTMPoseModel, decode_image, get_pose_model, image_aspect_ratio
 
 router = APIRouter()
 
@@ -23,6 +23,6 @@ async def pose(
         if image is None:
             raise HTTPException(400, "invalid image data")
         keypoints = pose_model.infer(image)
-        result_frames.append(Frame(timestamp=timestamp, keypoints=keypoints))
+        result_frames.append(Frame(timestamp=timestamp, keypoints=keypoints, aspect_ratio=image_aspect_ratio(image)))
 
     return PoseResponse(frames=result_frames)

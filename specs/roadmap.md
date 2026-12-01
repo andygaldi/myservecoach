@@ -254,6 +254,11 @@ P7b so the second camera angle isn't calibrated on top of a still-rough Set Goal
 Requires P7. Lite mode is untouched except for the toggle-visibility fixes above, which only
 affect the Pro-2D/Lite mode-selector shell, not Lite's pipeline or views.
 
+
+### Phase P7c — True-Degree Angle Numbers (2D) ✅
+
+Reports the angle metrics in true degrees. Keypoints are normalized x by width and y by height, which squashed every image into a unit square: at the locked 720×1280 capture a limb truly 30° off vertical read ≈45.8°, and the `°` shown in the results caption was not an anatomical angle. Frames now carry `aspect_ratio` (width / height); the `angle` and `angle_from_vertical` rule metrics scale x by it before measuring, the iOS overlay draws its ideal rays and arcs in the same true-proportion space, and the five angle rules were recalibrated on the five reference serves. Phase detection is deliberately unchanged — it was tuned in the squashed space and its tests pin that behavior. Results saved before this phase keep their old numbers and thresholds.
+
 ### Phase P7b — Behind-Server Camera Angle (2D)
 
 Pulled forward from P15 and scheduled ahead of P8: proving a *second single-camera angle* end-to-end is a smaller, cheaper test of the "does the pipeline generalize beyond the one view it was calibrated on" question than building a stereo rig, and everything learned here — the view-tagged rule set, the angle-selection step, per-view segmentation calibration — is a prerequisite the P8/P9 3D path would otherwise have to invent under harder conditions.

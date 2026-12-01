@@ -215,7 +215,7 @@ Minimum bar for squash-merging into `develop`:
     iOS constant and *cannot* observe `MIN_CONFIDENCE` drifting in `angles.py`. Keeping the two in
     step is a manual obligation, now stated in the test.
 
-- **Recorded, not fixed — angle captions are aspect-distorted.** `pose_model.py:85` normalizes x
+- **Recorded, not fixed — angle captions are aspect-distorted.** *(Resolved afterward by Phase P7c: the angle metrics are aspect-corrected and the five rules recalibrated.)* `pose_model.py:85` normalizes x
   by width and y by height independently, so `compute_angle` measures in a squashed unit square.
   At the locked 720×1280 Pro 2D capture the vertical component is stretched by 1280/720 = 1.78 in
   the tangent: a limb truly 30° off vertical reports **≈45.8°**. Pass/fail is unaffected (P5

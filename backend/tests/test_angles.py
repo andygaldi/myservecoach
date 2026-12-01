@@ -8,6 +8,9 @@ from app.engine.angles import (
     keypoint_x,
     keypoint_y,
     segment_angle_from_vertical,
+    DEFAULT_ASPECT_RATIO,
+    frame_aspect,
+    true_xy,
     MIN_CONFIDENCE,
 )
 from conftest import make_frame
@@ -141,3 +144,45 @@ def test_forearm_angle_from_vertical_matches_segment_angle_from_vertical():
     assert forearm_angle_from_vertical(frame, "right") == segment_angle_from_vertical(
         frame, "right_elbow", "right_wrist"
     )
+
+
+# --- True-degree angles (aspect-corrected) ---
+# Keypoints are normalized x/width, y/height, so a 720x1280 frame stretches vertical distances
+# by 1280/720 relative to horizontal ones. The P6c notes record the consequence: a limb truly
+# 30° off vertical reads ≈45.8° in the squashed square.
+
+W, H = 720, 1280
+
+
+def _px(x: float, y: float) -> dict:
+    """Pixel (origin top-left) -> normalized keypoint in the backend's y-up convention."""
+    return {"x": x / W, "y": 1.0 - y / H, "confidence": 0.9}
+
+
+def test_segment_angle_from_vertical_squashed_by_default_matches_p6c_notes():
+    # wrist 100 px right of and 173.2 px above the shoulder: truly 30° off vertical.
+    frame = make_frame({"a": _px(300, 900), "b": _px(400, 900 - 173.2)})
+    assert segment_angle_from_vertical(frame, "a", "b") == pytest.approx(45.8, abs=0.1)
+
+
+def test_segment_angle_from_vertical_true_degrees_with_aspect():
+    frame = make_frame({"a": _px(300, 900), "b": _px(400, 900 - 173.2)})
+    assert segment_angle_from_vertical(frame, "a", "b", aspect=W / H) == pytest.approx(30.0, abs=0.05)
+
+
+def test_true_xy_makes_pixel_45_degree_angle_a_45_degree_angle():
+    # Pixel-space angle at the elbow: shoulder 200 px straight above, wrist 200 px up and 200 px right.
+    frame = make_frame({"s": _px(300, 500), "e": _px(300, 700), "w": _px(500, 500)})
+    pts = [joint_xy(frame, n) for n in ("s", "e", "w")]
+    assert compute_angle(*[true_xy(p, W / H) for p in pts]) == pytest.approx(45.0, abs=1e-6)
+    assert compute_angle(*pts) == pytest.approx(60.6, abs=0.1)  # the squashed reading
+
+
+def test_frame_aspect_uses_frame_value_else_locked_capture_default():
+    assert frame_aspect(Frame(timestamp=0, keypoints={}, aspect_ratio=16 / 9)) == pytest.approx(16 / 9)
+    assert frame_aspect(Frame(timestamp=0, keypoints={})) == DEFAULT_ASPECT_RATIO == pytest.approx(0.5625)
+
+
+def test_frame_rejects_non_positive_aspect_ratio():
+    with pytest.raises(ValueError):
+        Frame(timestamp=0, keypoints={}, aspect_ratio=0)

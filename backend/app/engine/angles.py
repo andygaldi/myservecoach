@@ -3,6 +3,26 @@ from app.models import Frame
 
 MIN_CONFIDENCE = 0.4
 
+# Width / height of the locked 720x1280 portrait capture. Used for a frame that doesn't state its
+# own aspect_ratio, so frames saved or posted before the field existed still measure in true
+# degrees for the capture format every client records in.
+DEFAULT_ASPECT_RATIO = 720 / 1280
+
+
+def frame_aspect(frame: Frame) -> float:
+    """Width / height of the image `frame`'s normalized keypoints came from."""
+    return frame.aspect_ratio if frame.aspect_ratio is not None else DEFAULT_ASPECT_RATIO
+
+
+def true_xy(xy: tuple[float, float], aspect: float) -> tuple[float, float]:
+    """Rescales a normalized (x, y) point so both axes share one unit (the image height).
+
+    Keypoints are normalized x by width and y by height, which squashes the image into a unit
+    square and distorts any angle between them. Multiplying x by width/height restores the
+    pixel-space shape, so `compute_angle` on the result is the angle a person sees in the image.
+    """
+    return (xy[0] * aspect, xy[1])
+
 
 def compute_angle(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]) -> float | None:
     """Angle in degrees at joint b given three (x, y) points.
@@ -82,16 +102,23 @@ def arm_straightness_angle(frame: Frame, side: str) -> float | None:
     return compute_angle(shoulder_xy, elbow_xy, wrist_xy)
 
 
-def segment_angle_from_vertical(frame: Frame, joint_a: str, joint_b: str) -> float | None:
+def segment_angle_from_vertical(
+    frame: Frame, joint_a: str, joint_b: str, aspect: float = 1.0
+) -> float | None:
     """Angle in degrees between straight-up vertical (from `joint_a`) and the `joint_a`->`joint_b`
     segment. 0° when `joint_b` is directly above `joint_a`; grows as the segment tilts away from
     vertical. General form of the single-joint vertical-deviation angle used by
     `forearm_angle_from_vertical`.
+
+    `aspect` is the image's width / height. The default 1.0 measures in the squashed normalized
+    square, which phase detection was tuned in; rule metrics pass `frame_aspect(frame)` for true
+    degrees.
     """
     a_xy = joint_xy(frame, joint_a)
     b_xy = joint_xy(frame, joint_b)
     if a_xy is None or b_xy is None:
         return None
+    a_xy, b_xy = true_xy(a_xy, aspect), true_xy(b_xy, aspect)
     straight_up = (a_xy[0], a_xy[1] + 1.0)
     return compute_angle(straight_up, a_xy, b_xy)
 

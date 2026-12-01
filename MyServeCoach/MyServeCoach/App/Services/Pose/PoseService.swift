@@ -15,6 +15,8 @@ struct JointPoint: Codable, Sendable {
 struct PoseFrame: Codable, Sendable {
     let timestamp: Double
     let joints: [String: JointPoint]
+    /// Width / height of the image Vision ran on; see `BackendFrame.aspectRatio`.
+    var aspectRatio: Double? = nil
 }
 
 // MARK: - Constants

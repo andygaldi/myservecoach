@@ -5,10 +5,12 @@ import CoreGraphics
 @Suite("CueOverlayGeometry Tests")
 struct CueOverlayGeometryTests {
 
-    private func frame(_ keypoints: [String: (Float, Float)]) -> BackendFrame {
+    /// `aspectRatio` 1 is the square-normalized space most fixtures below were written in, where
+    /// normalized offsets equal on-image offsets; the true-degree tests pass the 9:16 capture ratio.
+    private func frame(_ keypoints: [String: (Float, Float)], aspectRatio: Double = 1) -> BackendFrame {
         BackendFrame(timestamp: 0, keypoints: keypoints.mapValues {
             BackendKeypoint(x: $0.0, y: $0.1, confidence: 0.9)
-        })
+        }, aspectRatio: aspectRatio)
     }
 
     private func cue(
@@ -125,6 +127,69 @@ struct CueOverlayGeometryTests {
             Issue.record("expected .rays"); return
         }
         #expect(endpoints[1].x < origin.x)
+    }
+
+    // MARK: - True degrees (aspect-corrected)
+    // The backend reports angles in true degrees, so on a 720x1280 frame the drawn ray must sit
+    // at the threshold angle in pixel space, not in the squashed normalized square.
+
+    private let captureAspect = 720.0 / 1280.0
+
+    /// Angle off straight-up of `point` from `origin`, measured in pixels of a 720x1280 frame.
+    private func pixelDegreesFromVertical(_ point: CGPoint, origin: CGPoint) -> Double {
+        let dx = (point.x - origin.x) * 720
+        let dy = (point.y - origin.y) * 1280
+        return atan2(dx, dy) * 180 / .pi
+    }
+
+    @Test("an angle_from_vertical ray sits at the threshold in pixel space on a portrait frame")
+    func angleFromVerticalRayIsTrueDegreesOnPortraitFrame() throws {
+        // Wrist 100 px right of and 173.2 px above the shoulder: truly 30° off vertical.
+        let f = frame(
+            ["left_shoulder": (0.4, 0.6), "left_wrist": (0.4 + 100.0 / 720, 0.6 + 173.2 / 1280)],
+            aspectRatio: captureAspect
+        )
+        let indicator = CueOverlayGeometry.indicator(
+            for: cue(metric: "angle_from_vertical", joints: ["left_shoulder", "left_wrist"],
+                     comparison: "lte", threshold: 20, measured: 30),
+            in: f, detections: []
+        )
+
+        guard case let .rays(origin, endpoints, _) = try #require(indicator) else {
+            Issue.record("expected .rays"); return
+        }
+        #expect(abs(pixelDegreesFromVertical(endpoints[1], origin: origin) - 20) < 0.01)
+        #expect(abs(pixelDegreesFromVertical(endpoints[0], origin: origin)) < 0.01)  // vertical datum
+    }
+
+    @Test("an angle ray keeps the limb's pixel length and bound angle on a portrait frame")
+    func angleRayIsTrueDegreesOnPortraitFrame() throws {
+        // Elbow vertex; shoulder straight above it, wrist 45° off that line (pixel space).
+        let f = frame([
+            "left_shoulder": (0.4, 0.6 + 200.0 / 1280), "left_elbow": (0.4, 0.6),
+            "left_wrist": (0.4 + 200.0 / 720, 0.6 + 200.0 / 1280),
+        ], aspectRatio: captureAspect)
+        let indicator = CueOverlayGeometry.indicator(
+            for: cue(metric: "angle", joints: ["left_shoulder", "left_elbow", "left_wrist"],
+                     comparison: "gte", threshold: 155, measured: 45),
+            in: f, detections: []
+        )
+
+        guard case let .rays(origin, endpoints, _) = try #require(indicator) else {
+            Issue.record("expected .rays"); return
+        }
+        // Reference arm points straight up from the vertex; the 155° ray leans 155° from it on the
+        // wrist's side, i.e. 25° off straight down.
+        let end = endpoints[0]
+        let dx = (end.x - origin.x) * 720, dy = (end.y - origin.y) * 1280
+        #expect(abs(hypot(dx, dy) - hypot(200, 200)) < 0.01)
+        #expect(abs(atan2(dx, -dy) * 180 / .pi - 25) < 0.01)
+    }
+
+    @Test("a frame with no aspect ratio is drawn at the locked 9:16 capture ratio")
+    func missingAspectRatioFallsBackToLockedCapture() {
+        let f = BackendFrame(timestamp: 0, keypoints: [:])
+        #expect(f.effectiveAspectRatio == 720.0 / 1280.0)
     }
 
     // MARK: - angle

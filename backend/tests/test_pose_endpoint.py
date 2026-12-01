@@ -48,6 +48,18 @@ async def test_valid_request_returns_200_with_correct_frames(transport):
 
 
 @pytest.mark.asyncio
+async def test_frames_carry_source_image_aspect_ratio(transport):
+    ok, buf = cv2.imencode(".jpg", np.zeros((128, 72, 3), dtype=np.uint8))  # 72 wide x 128 tall
+    assert ok
+    files = [("frames", ("frame0.jpg", io.BytesIO(buf.tobytes()), "image/jpeg"))]
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post("/v1/pose", files=files, data={"timestamps": ["0.0"]})
+
+    assert response.json()["frames"][0]["aspect_ratio"] == pytest.approx(72 / 128)
+
+
+@pytest.mark.asyncio
 async def test_mismatched_lengths_returns_400(transport):
     jpeg = _synthetic_jpeg_bytes()
     files = [("frames", ("frame0.jpg", io.BytesIO(jpeg), "image/jpeg"))]

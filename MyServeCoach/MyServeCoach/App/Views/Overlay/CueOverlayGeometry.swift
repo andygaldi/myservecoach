@@ -4,10 +4,11 @@ import Foundation
 /// What a cue's ideal looks like, expressed entirely in normalized (backend) coordinates so the
 /// view layer only has to map points through `PoseSkeletonGeometry.point(_:in:)`.
 ///
-/// Everything here is derived in normalized space on purpose: the backend computes its angles on
-/// normalized coordinates (`backend/app/engine/angles.py`), where the image's aspect ratio is
-/// squashed into a unit square. Deriving an ideal direction on screen instead would place the
-/// dashed ray somewhere the reported number doesn't correspond to.
+/// Points are stored in normalized space, but directions are derived in true-proportion space:
+/// the backend reports angles in true degrees (it scales x by the frame's width/height before
+/// measuring, `backend/app/engine/angles.py`), so a ray at "30°" must be 30° as drawn. Each
+/// vector is therefore built with x scaled by the frame's aspect ratio and mapped back to
+/// normalized offsets before it becomes a point.
 enum IdealIndicator: Equatable {
     /// Dashed rays from `origin` to each ideal endpoint, plus an arc polyline sweeping from the
     /// measured direction to the nearest ideal one.
@@ -77,8 +78,9 @@ enum CueOverlayGeometry {
               let b = joint(cue, 1, frame),
               let c = joint(cue, 2, frame) else { return nil }
 
-        let reference = vector(from: b, to: a)
-        let measured = vector(from: b, to: c)
+        let aspect = CGFloat(frame.effectiveAspectRatio)
+        let reference = vector(from: b, to: a, aspect: aspect)
+        let measured = vector(from: b, to: c, aspect: aspect)
         let length = magnitude(measured)
         guard length > 0, magnitude(reference) > 0 else { return nil }
 
@@ -86,7 +88,7 @@ enum CueOverlayGeometry {
         // ray reads as "your arm should be here", not mirrored across the body.
         let side: CGFloat = cross(reference, measured) < 0 ? -1 : 1
         let endpoints = cue.bounds.map { bound in
-            offset(b, by: scale(rotate(normalize(reference), degrees: side * bound), length))
+            offset(b, by: scale(rotate(normalize(reference), degrees: side * bound), length), aspect: aspect)
         }
         guard !endpoints.isEmpty else { return nil }
 
@@ -97,7 +99,8 @@ enum CueOverlayGeometry {
             toDegreesFromReference: nearestBound,
             reference: reference,
             side: side,
-            radius: length * 0.45
+            radius: length * 0.45,
+            aspect: aspect
         )
         return .rays(origin: b, endpoints: endpoints, arc: arcPoints)
     }
@@ -108,17 +111,18 @@ enum CueOverlayGeometry {
               let a = joint(cue, 0, frame),
               let b = joint(cue, 1, frame) else { return nil }
 
+        let aspect = CGFloat(frame.effectiveAspectRatio)
         let up = CGVector(dx: 0, dy: 1)
-        let measured = vector(from: a, to: b)
+        let measured = vector(from: a, to: b, aspect: aspect)
         let length = magnitude(measured)
         guard length > 0 else { return nil }
 
         let side: CGFloat = cross(up, measured) < 0 ? -1 : 1
         var endpoints = cue.bounds.map { bound in
-            offset(a, by: scale(rotate(up, degrees: side * bound), length))
+            offset(a, by: scale(rotate(up, degrees: side * bound), length), aspect: aspect)
         }
         // Vertical itself is the thing the rule is asking for, so show it as the datum.
-        endpoints.insert(offset(a, by: scale(up, length)), at: 0)
+        endpoints.insert(offset(a, by: scale(up, length), aspect: aspect), at: 0)
 
         let nearestBound = cue.bounds.min { abs($0 - (cue.measuredValue ?? 0)) < abs($1 - (cue.measuredValue ?? 0)) }
         let arcPoints = arc(
@@ -127,7 +131,8 @@ enum CueOverlayGeometry {
             toDegreesFromReference: nearestBound,
             reference: up,
             side: side,
-            radius: length * 0.45
+            radius: length * 0.45,
+            aspect: aspect
         )
         return .rays(origin: a, endpoints: endpoints, arc: arcPoints)
     }
@@ -167,15 +172,19 @@ enum CueOverlayGeometry {
         return .box(rect.standardized, ball: ball)
     }
 
-    // MARK: - Vector helpers (normalized space, y up)
+    // MARK: - Vector helpers (true-proportion space, y up)
+
+    // Vectors are in units of the image height: the normalized x offset times `aspect` (width /
+    // height), the normalized y offset unchanged. `offset` is the inverse mapping back to a
+    // normalized point.
 
     private static func joint(_ cue: Cue, _ index: Int, _ frame: BackendFrame) -> CGPoint? {
         guard cue.joints.indices.contains(index) else { return nil }
         return PoseSkeletonGeometry.joint(cue.joints[index], in: frame)
     }
 
-    private static func vector(from a: CGPoint, to b: CGPoint) -> CGVector {
-        CGVector(dx: b.x - a.x, dy: b.y - a.y)
+    private static func vector(from a: CGPoint, to b: CGPoint, aspect: CGFloat) -> CGVector {
+        CGVector(dx: (b.x - a.x) * aspect, dy: b.y - a.y)
     }
 
     private static func magnitude(_ v: CGVector) -> CGFloat { hypot(v.dx, v.dy) }
@@ -190,15 +199,15 @@ enum CueOverlayGeometry {
         CGVector(dx: v.dx * factor, dy: v.dy * factor)
     }
 
-    private static func offset(_ p: CGPoint, by v: CGVector) -> CGPoint {
-        CGPoint(x: p.x + v.dx, y: p.y + v.dy)
+    private static func offset(_ p: CGPoint, by v: CGVector, aspect: CGFloat) -> CGPoint {
+        CGPoint(x: p.x + v.dx / aspect, y: p.y + v.dy)
     }
 
     private static func cross(_ a: CGVector, _ b: CGVector) -> CGFloat {
         a.dx * b.dy - a.dy * b.dx
     }
 
-    /// Rotates counter-clockwise in normalized space (y up).
+    /// Rotates counter-clockwise in true-proportion space (y up).
     static func rotate(_ v: CGVector, degrees: CGFloat) -> CGVector {
         let r = degrees * .pi / 180
         return CGVector(
@@ -208,15 +217,16 @@ enum CueOverlayGeometry {
     }
 
     /// Samples the sweep between the measured direction and the nearest ideal bound as a
-    /// polyline. Sampled in normalized space and mapped point-by-point so the drawn arc follows
-    /// the same distortion as the skeleton rather than reading as a true circle on screen.
+    /// polyline. Sampled in true-proportion space, so on a screen drawn at the image's own aspect
+    /// ratio the arc is a true circle sector and the angle it sweeps is the angle reported.
     private static func arc(
         origin: CGPoint,
         from measured: CGVector,
         toDegreesFromReference bound: CGFloat?,
         reference: CGVector,
         side: CGFloat,
-        radius: CGFloat
+        radius: CGFloat,
+        aspect: CGFloat
     ) -> [CGPoint] {
         guard let bound, radius > 0, magnitude(measured) > 0 else { return [] }
 
@@ -229,7 +239,7 @@ enum CueOverlayGeometry {
         return (0...steps).map { step in
             let t = CGFloat(step) / CGFloat(steps)
             let direction = rotate(measuredDirection, degrees: sweep * t)
-            return offset(origin, by: scale(direction, radius))
+            return offset(origin, by: scale(direction, radius), aspect: aspect)
         }
     }
 

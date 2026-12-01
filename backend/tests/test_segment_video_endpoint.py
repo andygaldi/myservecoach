@@ -129,3 +129,22 @@ async def test_empty_body_returns_400(transport):
         response = await client.post("/v1/segment/video", content=b"")
 
     assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_segment_frames_carry_the_videos_aspect_ratio(transport, tmp_path):
+    video_path = tmp_path / "clip.mp4"
+    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+    writer = cv2.VideoWriter(str(video_path), fourcc, 30.0, (72, 128))  # 72 wide x 128 tall
+    for i in range(60):
+        writer.write(np.full((128, 72, 3), i * 4 % 256, dtype=np.uint8))
+    writer.release()
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post("/v1/segment/video?stride=2", content=video_path.read_bytes())
+
+    body = SegmentResponse.model_validate(response.json())
+    assert body.segments
+    assert all(
+        frame.aspect_ratio == pytest.approx(72 / 128) for seg in body.segments for frame in seg.frames
+    )
