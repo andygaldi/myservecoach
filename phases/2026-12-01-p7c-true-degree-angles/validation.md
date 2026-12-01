@@ -1,4 +1,23 @@
-# Phase P7c — True-Degree Angle Numbers — Run notes
+# Phase P7c — Validation
+
+## Definition of Done
+
+| Check | How to verify |
+|---|---|
+| Angle metrics and every angle helper measure in true degrees | `scripts/verify.sh backend` — `test_angles.py`, `test_rules.py` true-degree tests |
+| Frames from pose, segment/video and goal-session carry `aspect_ratio`; the goal buffer keeps it | `pytest backend/tests/test_pose_endpoint.py test_segment_video_endpoint.py test_goal_session_buffer.py` |
+| All 5 reference serves pass the five recalibrated rules | `pytest backend/tests/test_rules.py -k reference_serves` |
+| iOS draws rays and arcs in true proportion; a frame without `aspect_ratio` keeps the old squashed drawing | `scripts/verify.sh ios` — `CueOverlayGeometryTests`, `BackendFrameAspectRatioTests` |
+| Segmentation has no failure beyond the known ones, except the one the captain accepted | Run notes below |
+| One Assessment on a real iPhone shows overlay rays matching the printed numbers | Manual, recorded in the task's live validation |
+
+## Merge Criteria
+
+- Backend and iOS suites green; new tests shown failing against code they should reject.
+- Pull request targets `develop`.
+- Phase-detection regression (vesa_slow_mo trophy pose) disclosed on the merge card.
+
+## Run Notes
 
 ## What was measured
 
@@ -28,11 +47,20 @@ outcome it had before.
 outcome is identical before and after for all 20 (`trophy_toss_arm_vertical` fires on 3 of 4
 serves both ways; the rest pass).
 
+## Phase detection (segmentation re-run)
+
+Detection and segmentation were re-run on the seven calibration clips (ground-truth tolerances from
+`segmentation_ground_truth.json`) with `aspect_ratio` forced to 1.0 (the old squashed space) and with
+each clip's real ratio. Squashed: 6 failures, the three already known (serve_2 trophy pose,
+vesa_slow_mo contact, alcaraz_serve_1 start/release/racket drop/finish). True degrees: those 6 plus
+vesa_slow_mo trophy pose (t=1.848 vs 1.472, 0.38 s off). The captain chose to convert detection
+anyway, accepting the extra failure; retuning detection is not part of this phase.
+
 ## Not changed
 
-- Phase detection and segmentation still measure in the squashed space (`arm_straightness_angle`,
-  `knee_flexion_angle`, `forearm_angle_from_vertical` keep their signatures); their tests pin it.
 - Saved results keep the numbers and thresholds they were produced with. Their overlay is drawn at
   ratio 1 (the squashed space their numbers are in) when the frame carries no `aspect_ratio`.
 - `y_diff`, `x_diff` and ball-offset metrics are normalized-unit distances, not angles, and keep
   their thresholds.
+- `segmentation_sweep.py` caches written before this phase have no `aspect_ratio` and would be read
+  as 9:16; delete them before reuse.
