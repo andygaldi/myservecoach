@@ -22,7 +22,7 @@ The hip rule's upper bound moved to 175 (not 170) because the held-out `serve_1`
 true degrees where it read 168.4 squashed; with 175 every held-out rule keeps the pass/fail
 outcome it had before.
 
-## Held-out (non-tuning) check
+## Held-out check (serve_1 informed the hip upper bound, so not purely non-tuning)
 
 `serve_1.MOV` and `ag_three_serves.MOV` (4 serves, 20 angle-rule measurements): the pass/fail
 outcome is identical before and after for all 20 (`trophy_toss_arm_vertical` fires on 3 of 4
@@ -33,6 +33,6 @@ serves both ways; the rest pass).
 - Phase detection and segmentation still measure in the squashed space (`arm_straightness_angle`,
   `knee_flexion_angle`, `forearm_angle_from_vertical` keep their signatures); their tests pin it.
 - Saved results keep the numbers and thresholds they were produced with. Their overlay is drawn at
-  the locked 9:16 ratio when the frame carries no `aspect_ratio`.
+  ratio 1 (the squashed space their numbers are in) when the frame carries no `aspect_ratio`.
 - `y_diff`, `x_diff` and ball-offset metrics are normalized-unit distances, not angles, and keep
   their thresholds.
