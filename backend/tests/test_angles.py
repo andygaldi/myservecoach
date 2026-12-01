@@ -8,6 +8,11 @@ from app.engine.angles import (
     keypoint_x,
     keypoint_y,
     segment_angle_from_vertical,
+    DEFAULT_ASPECT_RATIO,
+    frame_aspect,
+    angle_xy,
+    arm_straightness_angle,
+    knee_flexion_angle,
     MIN_CONFIDENCE,
 )
 from conftest import make_frame
@@ -141,3 +146,55 @@ def test_forearm_angle_from_vertical_matches_segment_angle_from_vertical():
     assert forearm_angle_from_vertical(frame, "right") == segment_angle_from_vertical(
         frame, "right_elbow", "right_wrist"
     )
+
+
+# --- True-degree angles (aspect-corrected) ---
+# Keypoints are normalized x/width, y/height, so a 720x1280 frame stretches vertical distances
+# by 1280/720 relative to horizontal ones. The P6c notes record the consequence: a limb truly
+# 30° off vertical reads ≈45.8° in the squashed square.
+
+W, H = 720, 1280
+
+
+def _px(x: float, y: float) -> dict:
+    """Pixel (origin top-left) -> normalized keypoint in the backend's y-up convention."""
+    return {"x": x / W, "y": 1.0 - y / H, "confidence": 0.9}
+
+
+def test_segment_angle_from_vertical_is_true_degrees():
+    # wrist 100 px right of and 173.2 px above the shoulder: truly 30° off vertical.
+    frame = make_frame({"a": _px(300, 900), "b": _px(400, 900 - 173.2)})
+    assert segment_angle_from_vertical(frame, "a", "b") == pytest.approx(30.0, abs=0.05)
+
+
+def test_segment_angle_from_vertical_reads_squashed_value_only_when_frame_says_square():
+    # The same pixels in a frame declared square (aspect_ratio=1) give the old squashed number the
+    # P6c notes record: ≈45.8° for a limb truly 30° off vertical at 720x1280.
+    frame = make_frame({"a": _px(300, 900), "b": _px(400, 900 - 173.2)}).model_copy(update={"aspect_ratio": 1.0})
+    assert segment_angle_from_vertical(frame, "a", "b") == pytest.approx(45.8, abs=0.1)
+
+
+def test_arm_straightness_and_knee_angles_are_true_degrees():
+    # Pixel-space 45° at the joint: segment 200 px straight up, other segment 200 px up and 200 px right.
+    pts = {"s": _px(300, 500), "e": _px(300, 700), "w": _px(500, 500)}
+    arm = make_frame({"left_shoulder": pts["s"], "left_elbow": pts["e"], "left_wrist": pts["w"]})
+    leg = make_frame({"left_hip": pts["s"], "left_knee": pts["e"], "left_ankle": pts["w"]})
+    assert arm_straightness_angle(arm, "left") == pytest.approx(45.0, abs=1e-6)
+    assert knee_flexion_angle(leg, "left") == pytest.approx(45.0, abs=1e-6)
+
+
+def test_angle_xy_scales_x_by_aspect_and_keeps_confidence_gating():
+    frame = make_frame({"a": {"x": 0.5, "y": 0.5, "confidence": 0.9}, "low": {"x": 0.5, "y": 0.5, "confidence": 0.1}})
+    assert angle_xy(frame, "a") == pytest.approx((0.5 * 0.5625, 0.5))
+    assert angle_xy(frame, "low") is None
+    assert angle_xy(frame, "missing") is None
+
+
+def test_frame_aspect_uses_frame_value_else_locked_capture_default():
+    assert frame_aspect(Frame(timestamp=0, keypoints={}, aspect_ratio=16 / 9)) == pytest.approx(16 / 9)
+    assert frame_aspect(Frame(timestamp=0, keypoints={})) == DEFAULT_ASPECT_RATIO == pytest.approx(0.5625)
+
+
+def test_frame_rejects_non_positive_aspect_ratio():
+    with pytest.raises(ValueError):
+        Frame(timestamp=0, keypoints={}, aspect_ratio=0)

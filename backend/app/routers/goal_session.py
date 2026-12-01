@@ -10,7 +10,7 @@ from app.engine.scoring import score_segment
 from app.routers.segment import DEFAULT_STRIDE
 from app.services import goal_session_buffer
 from app.services.object_detection import ObjectDetectionModel, get_object_detection_model
-from app.services.pose_model import RTMPoseModel, get_pose_model
+from app.services.pose_model import RTMPoseModel, get_pose_model, image_aspect_ratio
 from app.services.video_sampler import sample_video_frames, video_duration_seconds
 
 router = APIRouter()
@@ -69,7 +69,7 @@ def goal_session_chunk(  # sync def, not async — see latency note below
         for ts, img in sampled:
             detections, person_bbox = detection_model.infer_with_person(img)
             keypoints = pose_model.infer(img, person_bbox=person_bbox)
-            chunk_triples.append((ts, Frame(timestamp=ts, keypoints=keypoints), detections))
+            chunk_triples.append((ts, Frame(timestamp=ts, keypoints=keypoints, aspect_ratio=image_aspect_ratio(img)), detections))
 
         buffer = goal_session_buffer.append_chunk(session_id, chunk_duration, chunk_triples)
 

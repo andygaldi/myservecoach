@@ -21,7 +21,10 @@ final class PoseEstimationService {
         let raw = allPoints.reduce(into: [String: (x: Float, y: Float, confidence: Float)]()) { dict, pair in
             dict[pair.key.rawValue.rawValue] = (Float(pair.value.x), Float(pair.value.y), pair.value.confidence)
         }
-        return Self.assembleFrame(at: CMTimeGetSeconds(time), from: raw, confidenceThreshold: confidenceThreshold)
+        return Self.assembleFrame(
+            at: CMTimeGetSeconds(time), from: raw, confidenceThreshold: confidenceThreshold,
+            aspectRatio: Double(image.width) / Double(image.height)
+        )
     }
 
     /// Filters `raw` by confidence and joint count, then builds a PoseFrame.
@@ -29,7 +32,8 @@ final class PoseEstimationService {
     static func assembleFrame(
         at timestamp: Double,
         from raw: [String: (x: Float, y: Float, confidence: Float)],
-        confidenceThreshold: Float = PoseConstants.kConfidenceThreshold
+        confidenceThreshold: Float = PoseConstants.kConfidenceThreshold,
+        aspectRatio: Double? = nil
     ) -> PoseFrame? {
         var joints: [String: JointPoint] = [:]
         for (key, point) in raw {
@@ -37,6 +41,6 @@ final class PoseEstimationService {
             joints[key] = JointPoint(x: point.x, y: point.y, confidence: point.confidence)
         }
         guard joints.count >= PoseConstants.kMinJointCount else { return nil }
-        return PoseFrame(timestamp: timestamp, joints: joints)
+        return PoseFrame(timestamp: timestamp, joints: joints, aspectRatio: aspectRatio)
     }
 }

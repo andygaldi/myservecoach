@@ -29,7 +29,7 @@ import cv2
 # Allow running from the repo root or from inside backend/.
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from app.engine.angles import compute_angle, MIN_CONFIDENCE
+from app.engine.angles import arm_straightness_angle, MIN_CONFIDENCE
 from app.engine.phases import detect_phases
 from app.models import Frame, Keypoint
 
@@ -147,7 +147,9 @@ def to_backend_frame(frame_dict: dict) -> Frame:
         name: Keypoint(x=jt["x"], y=jt["y"], confidence=jt["confidence"])
         for name, jt in normalized.items()
     }
-    return Frame(timestamp=frame_dict["timestamp"], keypoints=keypoints)
+    return Frame(
+        timestamp=frame_dict["timestamp"], keypoints=keypoints, aspect_ratio=frame_dict.get("aspectRatio")
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -191,20 +193,12 @@ def _frame_stats(frame_dict: dict) -> str:
 
     wrist = _kp("right_wrist")
     elbow = _kp("right_elbow")
-    shoulder = _kp("right_shoulder")
 
     wrist_y  = f"{wrist['y']:.2f}"   if wrist   else "—"
     elbow_y  = f"{elbow['y']:.2f}"   if elbow   else "—"
 
-    if shoulder and elbow and wrist:
-        angle = compute_angle(
-            (shoulder["x"], shoulder["y"]),
-            (elbow["x"],    elbow["y"]),
-            (wrist["x"],    wrist["y"]),
-        )
-        angle_str = f"{angle:.0f}°" if angle is not None else "—"
-    else:
-        angle_str = "—"
+    angle = arm_straightness_angle(to_backend_frame(frame_dict), "right")
+    angle_str = f"{angle:.0f}°" if angle is not None else "—"
 
     return f"W:{wrist_y} E:{elbow_y} ∠{angle_str}"
 
@@ -349,6 +343,13 @@ def main() -> None:
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     print(f"Video: {fps:.2f} fps, {total_frames} total frames")
+
+    # Logs from before PoseFrame carried an aspect ratio don't state one; the video the keypoints
+    # came from does, and angle stats need it to be in true degrees.
+    video_aspect = cap.get(cv2.CAP_PROP_FRAME_WIDTH) / cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+    for serve_dicts in serves:
+        for frame_dict in serve_dicts:
+            frame_dict.setdefault("aspectRatio", video_aspect)
 
     phase_frame_indices: list[dict[str, int | None]] = []
 

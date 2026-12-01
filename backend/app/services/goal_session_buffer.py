@@ -30,7 +30,9 @@ def append_chunk(
     """
     buffer = _SESSIONS.setdefault(session_id, _SessionBuffer())
     for local_ts, frame, dets in sampled:
-        buffer.frames.append(Frame(timestamp=buffer.next_offset + local_ts, keypoints=frame.keypoints))
+        buffer.frames.append(Frame(
+            timestamp=buffer.next_offset + local_ts, keypoints=frame.keypoints, aspect_ratio=frame.aspect_ratio
+        ))
         buffer.detections.append(dets)
     buffer.next_offset += chunk_duration
     return buffer

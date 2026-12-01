@@ -11,6 +11,10 @@ class Keypoint(BaseModel):
 class Frame(BaseModel):
     timestamp: float
     keypoints: dict[str, Keypoint]
+    # Source image width / height. Keypoints are normalized per axis (x by width, y by height), so
+    # angle metrics need this to measure in true degrees (see app.engine.angles.frame_aspect).
+    # None for frames from before this field existed or from a client that doesn't send it.
+    aspect_ratio: float | None = Field(default=None, gt=0)
 
 
 class BoundingBox(BaseModel):

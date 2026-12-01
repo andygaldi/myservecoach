@@ -65,6 +65,12 @@ def select_primary_person(keypoints: np.ndarray, scores: np.ndarray) -> int:
     return max(range(len(keypoints)), key=lambda i: _person_bbox_area(keypoints[i], scores[i]))
 
 
+def image_aspect_ratio(image: np.ndarray) -> float:
+    """Width / height of a decoded image — the aspect_ratio a Frame built from it must carry."""
+    h, w = image.shape[:2]
+    return w / h
+
+
 def map_coco17_to_backend_schema(
     keypoints: np.ndarray, scores: np.ndarray, width: int, height: int
 ) -> dict[str, Keypoint]:
