@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 from app.models import BoundingBox, Cue, Detection, Frame, Keypoint, ServePhase, Severity
-from app.engine.angles import frame_aspect, segment_angle_from_vertical
+from app.engine.angles import segment_angle_from_vertical
 from app.engine.rules import RULES_BY_ID, compute_metric_value, evaluate_rules, _Rule
 import app.engine.rules as rules_module
 from conftest import make_frame
@@ -352,9 +352,7 @@ def test_angle_from_vertical_metric():
         "left_wrist":    {"x": 0.6, "y": 0.3, "confidence": 0.9},
     })
     value = compute_metric_value(frame, "angle_from_vertical", ["left_shoulder", "left_wrist"])
-    assert value == segment_angle_from_vertical(
-        frame, "left_shoulder", "left_wrist", aspect=frame_aspect(frame)
-    )
+    assert value == segment_angle_from_vertical(frame, "left_shoulder", "left_wrist")
 
 
 def test_ball_offset_y_metric_with_detection():

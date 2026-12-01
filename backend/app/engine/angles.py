@@ -14,16 +14,6 @@ def frame_aspect(frame: Frame) -> float:
     return frame.aspect_ratio if frame.aspect_ratio is not None else DEFAULT_ASPECT_RATIO
 
 
-def true_xy(xy: tuple[float, float], aspect: float) -> tuple[float, float]:
-    """Rescales a normalized (x, y) point so both axes share one unit (the image height).
-
-    Keypoints are normalized x by width and y by height, which squashes the image into a unit
-    square and distorts any angle between them. Multiplying x by width/height restores the
-    pixel-space shape, so `compute_angle` on the result is the angle a person sees in the image.
-    """
-    return (xy[0] * aspect, xy[1])
-
-
 def compute_angle(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]) -> float | None:
     """Angle in degrees at joint b given three (x, y) points.
 
@@ -48,6 +38,19 @@ def joint_xy(frame: Frame, joint_name: str, min_confidence: float = MIN_CONFIDEN
     return (kp.x, kp.y)
 
 
+def angle_xy(frame: Frame, joint_name: str, min_confidence: float = MIN_CONFIDENCE) -> tuple[float, float] | None:
+    """A joint's position for measuring angles: like `joint_xy`, but with both axes in one unit.
+
+    Keypoints are normalized x by width and y by height, which squashes the image into a unit
+    square and distorts any angle between them. Scaling x by width/height restores the pixel-space
+    shape, so `compute_angle` on these points is the angle a person sees in the image. Every angle
+    helper and rule metric must use this, never `joint_xy`; distances and offsets that are not
+    angles stay in normalized units.
+    """
+    xy = joint_xy(frame, joint_name, min_confidence)
+    return None if xy is None else (xy[0] * frame_aspect(frame), xy[1])
+
+
 def keypoint_y(frame: Frame, joint_name: str, min_confidence: float = MIN_CONFIDENCE) -> float | None:
     """Normalized y-coordinate of a joint, or None if below confidence threshold."""
     kp = frame.keypoints.get(joint_name)
@@ -67,9 +70,9 @@ def keypoint_x(frame: Frame, joint_name: str, min_confidence: float = MIN_CONFID
 def knee_flexion_angle(frame: Frame, side: str) -> float | None:
     """Angle in degrees at the `side` knee (hip->knee->ankle). A straight leg is close to 180°;
     smaller angles indicate a more deeply bent (flexed) knee."""
-    hip_xy = joint_xy(frame, f"{side}_hip")
-    knee_xy = joint_xy(frame, f"{side}_knee")
-    ankle_xy = joint_xy(frame, f"{side}_ankle")
+    hip_xy = angle_xy(frame, f"{side}_hip")
+    knee_xy = angle_xy(frame, f"{side}_knee")
+    ankle_xy = angle_xy(frame, f"{side}_ankle")
     if hip_xy is None or knee_xy is None or ankle_xy is None:
         return None
     return compute_angle(hip_xy, knee_xy, ankle_xy)
@@ -94,31 +97,24 @@ def hip_height(frame: Frame, side: str) -> float | None:
 def arm_straightness_angle(frame: Frame, side: str) -> float | None:
     """Angle in degrees at the `side` elbow (shoulder->elbow->wrist). A fully extended (straight)
     arm is close to 180°; a bent arm is smaller."""
-    shoulder_xy = joint_xy(frame, f"{side}_shoulder")
-    elbow_xy = joint_xy(frame, f"{side}_elbow")
-    wrist_xy = joint_xy(frame, f"{side}_wrist")
+    shoulder_xy = angle_xy(frame, f"{side}_shoulder")
+    elbow_xy = angle_xy(frame, f"{side}_elbow")
+    wrist_xy = angle_xy(frame, f"{side}_wrist")
     if shoulder_xy is None or elbow_xy is None or wrist_xy is None:
         return None
     return compute_angle(shoulder_xy, elbow_xy, wrist_xy)
 
 
-def segment_angle_from_vertical(
-    frame: Frame, joint_a: str, joint_b: str, aspect: float = 1.0
-) -> float | None:
+def segment_angle_from_vertical(frame: Frame, joint_a: str, joint_b: str) -> float | None:
     """Angle in degrees between straight-up vertical (from `joint_a`) and the `joint_a`->`joint_b`
     segment. 0° when `joint_b` is directly above `joint_a`; grows as the segment tilts away from
     vertical. General form of the single-joint vertical-deviation angle used by
     `forearm_angle_from_vertical`.
-
-    `aspect` is the image's width / height. The default 1.0 measures in the squashed normalized
-    square, which phase detection was tuned in; rule metrics pass `frame_aspect(frame)` for true
-    degrees.
     """
-    a_xy = joint_xy(frame, joint_a)
-    b_xy = joint_xy(frame, joint_b)
+    a_xy = angle_xy(frame, joint_a)
+    b_xy = angle_xy(frame, joint_b)
     if a_xy is None or b_xy is None:
         return None
-    a_xy, b_xy = true_xy(a_xy, aspect), true_xy(b_xy, aspect)
     straight_up = (a_xy[0], a_xy[1] + 1.0)
     return compute_angle(straight_up, a_xy, b_xy)
 

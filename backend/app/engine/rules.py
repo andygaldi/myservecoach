@@ -6,13 +6,12 @@ from pydantic import BaseModel, model_validator
 
 from app.models import Cue, Detection, Frame, ServePhase, Severity
 from app.engine.angles import (
+    angle_xy,
     compute_angle,
-    frame_aspect,
     joint_xy,
     keypoint_x,
     keypoint_y,
     segment_angle_from_vertical,
-    true_xy,
     MIN_CONFIDENCE,
 )
 from app.engine.phases import bbox_center
@@ -86,15 +85,14 @@ def compute_metric_value(
             return None
         return x0 - x1
     if metric == "angle":
-        a = joint_xy(frame, joints[0])
-        b = joint_xy(frame, joints[1])
-        c = joint_xy(frame, joints[2])
+        a = angle_xy(frame, joints[0])
+        b = angle_xy(frame, joints[1])
+        c = angle_xy(frame, joints[2])
         if a is None or b is None or c is None:
             return None
-        aspect = frame_aspect(frame)
-        return compute_angle(true_xy(a, aspect), true_xy(b, aspect), true_xy(c, aspect))
+        return compute_angle(a, b, c)
     if metric == "angle_from_vertical":
-        return segment_angle_from_vertical(frame, joints[0], joints[1], aspect=frame_aspect(frame))
+        return segment_angle_from_vertical(frame, joints[0], joints[1])
     if metric in ("ball_offset_x", "ball_offset_y"):
         if not detections:
             return None
