@@ -35,8 +35,9 @@ case "$SURFACE" in
   ios)
     echo "==> Verifying iOS (xcodebuild test)"
 
-    # Resolve a concrete simulator destination
-    DESTINATION="platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4"
+    # Resolve a concrete simulator destination. CI overrides this because hosted
+    # runners ship a patch release of the iOS 26 runtime rather than exactly 26.4.
+    DESTINATION="${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4}"
 
     # Fail loudly if xcodebuild is not found
     if ! command -v xcodebuild &>/dev/null; then

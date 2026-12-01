@@ -47,5 +47,7 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
-      - name: Run unit tests on the iOS 26.4 Simulator
+      - name: Run unit tests on an iOS 26 Simulator
+        env:
+          IOS_DESTINATION: platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1
         run: scripts/verify.sh ios
