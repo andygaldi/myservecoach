@@ -116,4 +116,4 @@ PRs merge into `develop` via squash & merge. Stable releases are tagged (`v0.x.x
 
 ## Planning & Issue Tracking
 
-Work is tracked in Infinitary, not in an external issue tracker. Planned work lives in `specs/roadmap.md` as numbered phases; each phase's decisions, deferrals, and known limitations are recorded in its `phases/<name>/validation.md` run notes. Anything worth not forgetting belongs in one of those two places.
+Work is tracked as issues in the Linear MYS team (https://linear.app/myservecoach/team/MYS/all). Planned work lives in `specs/roadmap.md` as numbered phases; each phase's decisions, deferrals, and known limitations are recorded in its `phases/<name>/validation.md` run notes. Anything worth not forgetting belongs in one of those two places.
