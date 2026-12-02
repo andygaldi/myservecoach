@@ -76,5 +76,5 @@ against 7%, 16%, 7%, 14% in the 2026-07-03 baseline (input 640).
 
 ## Open
 
-- Assessment on a real iPhone from each angle (needs the captain's device).
+- Assessment on a real iPhone from each angle: skipped by choice; the labeled-clip scoring and simulator tests stood in for it.
 - The `cuda` detector path (NVIDIA / Jetson) is unmeasured.
