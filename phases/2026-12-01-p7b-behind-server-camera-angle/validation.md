@@ -16,20 +16,20 @@
 
 **Serve count from behind.** 10 of 11 clips exact, including both held-out clips, both 60 fps clips, idle (0), toss-and-catch (3) and ball-bounce (3). Shadow swing reads 3 against 2 real serves, non-blocking as on the open side.
 
-**Phase detection from behind (hand-labeled).** All 18 serves in the seven flat-serve clips were labeled by hand from per-frame contact sheets (release, trophy pose, racket drop, contact; `backend/tools/behind_server_phase_labels.json`, label precision one sampled frame, 0.03 to 0.07 s). Without ball detections (the fixtures hold keypoints only), the detector's error against those labels is: contact within 0.07 s on all 18 (tolerance 0.075), trophy pose within 0.11 s on 17 (tolerance 0.13), racket drop within 0.10 s on 17 and release within 0.11 s on 17 (the looser 0.15 bound the test uses; the detector reads a hand peak, which runs up to 0.1 s ahead of the frame where the ball visibly leaves the hand). One serve is a known miss without ball detections: the first serve of the 2-serve 30 fps held-out clip places release 7 s early and trophy and racket drop about 1 s early (the pose-only fallback latches onto setup). It is excluded from `test_behind_server_phases_land_on_hand_labeled_moments` rather than hidden by a wider bound. The `start` and `finish` phases were not labeled.
+**Phase detection from behind (hand-labeled).** All 18 serves in the seven flat-serve clips were labeled by hand from per-frame contact sheets (release, trophy pose, racket drop, contact; `backend/tools/behind_server_phase_labels.json`, label precision one sampled frame, 0.03 to 0.07 s). The first pass, using the open-side detector unchanged with the ball and racket detections `/v1/analyze` receives, put trophy pose and racket drop 0.23 to 0.46 s early on two serves (the second serve of the 3-serve 30 fps held-out clip and the first serve of the 4-serve clip), and a pose-only run missed one more serve by seconds. Cause: the trophy search scores crouch depth and toss-arm straightness together, and from behind the toss arm reads straightest as it rises, 0.2 to 0.5 s before the trophy pose. That signal now applies only on the open side; behind-server trophy pose uses crouch depth alone (`detect_phases`, `context.view`). After the change, against the hand labels with the detections committed beside the keypoints (`tests/fixtures/behind_server_detections/`, ball and racket boxes from the project's generic YOLO model): contact within 0.07 s on all 18 (tolerance 0.075), trophy pose within 0.11 s, racket drop within 0.10 s (tolerance 0.13 each) and release within 0.11 s (the test allows 0.15 s, because the detector reads the hand peak, which runs up to 0.1 s ahead of the frame where the ball visibly leaves the hand). The same numbers hold on unrounded keypoints from the original run. Open-side phase detection is unchanged. `start` and `finish` were not labeled. Without detections (not what production sends) the first serve of the 2-serve 30 fps held-out clip still places release 7 s early; that path is not tested.
 
-With the generic YOLO ball detections that `/v1/analyze` receives in production, two other serves misplace trophy pose and racket drop: the second serve of the 3-serve 30 fps held-out clip (trophy 0.23 s early, racket drop 0.44 s early) and the first serve of the 4-serve clip (trophy 0.33 s early, racket drop 0.46 s early); their contact is within 0.04 s. With ball detections the search for those two phases runs too early on those serves. This is shared detector logic, not behind-specific, and is left as a documented limitation for the roadmap review; no per-view constants were added because the other 15 serves are in tolerance and the cause is the detection path, not a view-dependent constant.
+**Rule calibration.** The six thresholds were first fitted on `detect_phases` frames from 13 serves in the five non-held-out flat clips, with 5 serves in the two held-out flat clips evaluated afterwards. After the trophy fix and the labels, the six metrics were re-measured at the hand-labeled frames of all 18 serves (`test_behind_server_rules_pass_on_the_hand_labeled_frames_of_good_serves`); the thresholds stay because every good serve passes with margin.
 
-**Rule calibration.** Phase frames came from `detect_phases` (with detections), not hand labels. 13 serves from the five non-held-out flat clips set the thresholds; the 5 serves in the two held-out flat clips were evaluated afterwards.
+| Rule (behind_server_) | At labeled frames, 18 serves | Threshold |
+|---|---|---|
+| release_toss_arm_straight | 145.8–177.1 | gte 140 |
+| release_toss_hand_eye_height | -0.042–0.046 | -0.08–0.10 |
+| trophy_hitting_elbow_shoulder_line | 150.0–178.3 | 140–180 |
+| trophy_toss_arm_straight | 162.9–179.9 (17; one frame has a joint under the confidence floor) | gte 155 |
+| trophy_toss_arm_vertical | 0.0–35.5 (17, same frame) | lte 40 |
+| contact_left_hip_angle | 136.7–175.0 | 120–180 |
 
-| Rule (behind_server_) | Train min–max | Held-out | Threshold |
-|---|---|---|---|
-| release_toss_arm_straight | 148.6–179.9 | 153.7–171.8 | gte 140 |
-| release_toss_hand_eye_height | -0.051–0.057 | -0.030–0.066 | -0.08–0.10 |
-| trophy_hitting_elbow_shoulder_line | 150.5–178.8 | 160.9–173.2 | 140–180 |
-| trophy_toss_arm_straight | 167.0–180.0 | 157.9–179.0 | gte 155 |
-| trophy_toss_arm_vertical | 7.5–29.9 | 0.7–35.1 | lte 40 |
-| contact_left_hip_angle | 136.9–176.3 | 143.3–169.8 | 120–180 |
+The tightest margin is trophy_toss_arm_vertical (35.5 against 40).
 
 No behind-server rule fires on any of the 18 serves. The footage is one player's good serves, so this proves thresholds are not too tight, not that they catch faults.
 

@@ -7,6 +7,7 @@ roadmap section (view threaded per session, behind-server rules alongside the op
 """
 
 import functools
+import gzip
 import json
 from pathlib import Path
 
@@ -16,13 +17,14 @@ from httpx import ASGITransport, AsyncClient
 
 from app.engine.angles import MIN_CONFIDENCE
 from app.engine.context import ServeContext
-from app.engine.phases import detect_phases, segment_serves
-from app.engine.rules import RULES_BY_ID
+from app.engine.phases import detect_phases, segment_serves, slice_detections_by_segments
+from app.engine.rules import RULES_BY_ID, compute_metric_value
 from app.main import app
-from app.models import Frame
+from app.models import Detection, Frame
 from tools.left_right_check import check_left_right, load_fixture
 
 FIXTURES = Path(__file__).parent / "fixtures" / "behind_server"
+DETECTIONS = Path(__file__).parent / "fixtures" / "behind_server_detections"
 PHASE_LABELS = Path(__file__).parent.parent / "tools" / "behind_server_phase_labels.json"
 COUNT_GROUND_TRUTH = Path(__file__).parent.parent / "tools" / "segmentation_count_ground_truth.json"
 
@@ -30,6 +32,14 @@ COUNT_GROUND_TRUTH = Path(__file__).parent.parent / "tools" / "segmentation_coun
 @functools.cache
 def _clips() -> dict[str, list[Frame]]:
     return {p.name.removesuffix(".json.gz"): load_fixture(p) for p in sorted(FIXTURES.glob("*.json.gz"))}
+
+
+@functools.cache
+def _detections(stem: str) -> list[list[Detection]]:
+    # Ball and racket boxes from the project's generic YOLO model, aligned frame for frame with
+    # the keypoint fixture of the same name: what /v1/analyze receives in production.
+    with gzip.open(DETECTIONS / f"{stem}.json.gz", "rt") as f:
+        return [[Detection.model_validate(d) for d in frame] for frame in json.load(f)]
 
 
 def _label_tolerances() -> dict[str, float]:
@@ -68,24 +78,43 @@ def test_serve_count_from_behind_matches_ground_truth(stem, expected, blocking):
 
 # Hand labels came from the real clips (tools/behind_server_phase_labels.json) and carry their own
 # tolerances. Release is widened to 0.15 s because the detector reads the hand peak, which runs up
-# to 0.1 s ahead of the frame where the ball visibly leaves the hand. Known misses are excluded
-# and documented in the phase's validation notes rather than hidden by a wider bound.
+# to 0.1 s ahead of the frame where the ball visibly leaves the hand.
 _RELEASE_TOLERANCE = 0.15
-_KNOWN_MISSES = {("behind_right_flat_2serve_30fps_720x1280_galdi_holdout", 1)}
+_LABELED_SERVES = [pytest.param(*row, id=f"{row[0][-24:]}-{row[1]}") for row in _phase_labels()]
 
 
-@pytest.mark.parametrize(
-    "stem,serve_index,labels",
-    [pytest.param(*row, id=f"{row[0][-24:]}-{row[1]}") for row in _phase_labels() if row[:2] not in _KNOWN_MISSES],
-)
-def test_behind_server_phases_land_on_hand_labeled_moments(stem, serve_index, labels):
+def _detected_phases(stem: str, serve_index: int):
     context = ServeContext(view="behind_server")
     segments = segment_serves(_clips()[stem], context=context)
-    phases = detect_phases(segments[serve_index - 1], None, context=context)
+    detections = slice_detections_by_segments(_detections(stem), segments)[serve_index - 1]
+    return segments[serve_index - 1], detect_phases(segments[serve_index - 1], detections, context=context)
+
+
+@pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
+def test_behind_server_phases_land_on_hand_labeled_moments(stem, serve_index, labels):
+    _, phases = _detected_phases(stem, serve_index)
     for name, tolerance in {**_label_tolerances(), "release": _RELEASE_TOLERANCE}.items():
         frame = next(f for key, f in phases.items() if key.value == name)
         assert frame is not None, name
         assert frame.timestamp == pytest.approx(labels[name], abs=tolerance), name
+
+
+@pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
+def test_behind_server_rules_pass_on_the_hand_labeled_frames_of_good_serves(stem, serve_index, labels):
+    # The footage is one player's good serves, so no behind-server rule may flag the frame a
+    # person marked as that phase: the thresholds must sit outside what good serves measure.
+    segment, _ = _detected_phases(stem, serve_index)
+    for rule in (r for r in RULES_BY_ID.values() if r.view == "behind_server"):
+        frame = min(segment, key=lambda f: abs(f.timestamp - labels[rule.phase.value]))
+        value = compute_metric_value(frame, rule.metric, rule.joints)
+        if value is None:  # a joint under the confidence floor on that frame is not a measurement
+            continue
+        if rule.comparison == "gte":
+            assert value >= rule.threshold, rule.id
+        elif rule.comparison == "lte":
+            assert value <= rule.threshold, rule.id
+        else:
+            assert rule.threshold_min <= value <= rule.threshold_max, rule.id
 
 
 @pytest.mark.parametrize("stem", sorted(_clips()))

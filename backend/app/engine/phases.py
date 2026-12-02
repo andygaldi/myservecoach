@@ -454,7 +454,13 @@ def detect_phases(
     hip_norm = _min_max_normalize({i: -v for i, v in _smooth_series(hip_heights, TROPHY_SMOOTHING_WINDOW).items()})
     toss_arm_norm = _min_max_normalize(_smooth_series(toss_arm_angles, TROPHY_SMOOTHING_WINDOW))
 
-    trophy_idx = _weighted_best([(TROPHY_HIP_WEIGHT, hip_norm), (TROPHY_TOSS_ARM_WEIGHT, toss_arm_norm)])
+    # From behind the server the toss arm reads straightest as it rises, 0.2 to 0.5 s before the
+    # trophy pose, so on its own it drags the pick early (up to 0.35 s on real serves) and the
+    # crouch depth alone lands within 0.11 s of hand labels. Open side keeps the combined signal.
+    trophy_signals = [(TROPHY_HIP_WEIGHT, hip_norm)]
+    if context.view == "open_side":
+        trophy_signals.append((TROPHY_TOSS_ARM_WEIGHT, toss_arm_norm))
+    trophy_idx = _weighted_best(trophy_signals)
 
     # 1b. Start: the frame with the lowest toss-wrist height, searched before release (or before
     #     trophy pose if release didn't resolve) — marks the bottom of the toss backswing right
