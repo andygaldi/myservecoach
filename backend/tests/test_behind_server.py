@@ -151,8 +151,8 @@ async def test_analyze_with_behind_server_view_runs_the_behind_server_rule_set(c
 async def test_analyze_behind_server_flags_a_collapsed_hip_at_contact(client):
     # Guards the empty-cues assertion above, which would also pass if the view filter dropped
     # every rule: swing the knee of a real serve out sideways at its contact frame and the
-    # behind-server hip rule must fire. The knee is a joint the phase detector does not read, so
-    # the phases stay where they were.
+    # behind-server hip rule must fire. The detector reads the toss-side knee only to place the
+    # finish, in frames after contact, so editing the contact frame leaves every phase in place.
     payload = _first_serve_payload()
     request = {**payload, "view": "behind_server"}
     baseline = (await client.post("/v1/analyze", json=request)).json()

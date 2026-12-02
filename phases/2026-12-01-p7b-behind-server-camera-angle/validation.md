@@ -33,4 +33,4 @@ With the generic YOLO ball detections that `/v1/analyze` receives in production,
 
 No behind-server rule fires on any of the 18 serves. The footage is one player's good serves, so this proves thresholds are not too tight, not that they catch faults.
 
-**Known limits.** One player, right-handed, flat serves only. No behind-server footage of a faulty serve, so firing from behind is covered only by the shared rule engine's tests. `segmentation_report.py --score` counts with the default context, which does not yet differ by view.
+**Known limits.** One player, right-handed, flat serves only. No behind-server footage of a faulty serve, so firing from behind is covered by a perturbed real serve (`test_analyze_behind_server_flags_a_collapsed_hip_at_contact`, through `/v1/analyze`) and the shared rule engine's tests, not by a real fault. `segmentation_report.py --score` counts with the default context, which does not yet differ by view.
