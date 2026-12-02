@@ -14,9 +14,10 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
+from app.engine.angles import MIN_CONFIDENCE
 from app.engine.context import ServeContext
 from app.engine.phases import detect_phases, segment_serves
-from app.engine.rules import RULES_BY_ID, evaluate_rules
+from app.engine.rules import RULES_BY_ID
 from app.main import app
 from app.models import Frame
 from tools.left_right_check import check_left_right, load_fixture
@@ -29,6 +30,10 @@ COUNT_GROUND_TRUTH = Path(__file__).parent.parent / "tools" / "segmentation_coun
 @functools.cache
 def _clips() -> dict[str, list[Frame]]:
     return {p.name.removesuffix(".json.gz"): load_fixture(p) for p in sorted(FIXTURES.glob("*.json.gz"))}
+
+
+def _label_tolerances() -> dict[str, float]:
+    return json.loads(PHASE_LABELS.read_text())["tolerances"]
 
 
 def _phase_labels() -> list[tuple[str, int, dict[str, float]]]:
@@ -61,12 +66,11 @@ def test_serve_count_from_behind_matches_ground_truth(stem, expected, blocking):
         assert counted >= expected
 
 
-# Hand labels came from the real clips (tools/behind_server_phase_labels.json). Contact and
-# trophy_pose are what the behind-server rules read, so they are held to the labeled tolerances;
-# release and racket_drop are looser because ball-less detection and label precision (one sampled
-# frame, 0.03 to 0.07 s) leave them 0.1 s apart on several serves. Known misses are excluded
+# Hand labels came from the real clips (tools/behind_server_phase_labels.json) and carry their own
+# tolerances. Release is widened to 0.15 s because the detector reads the hand peak, which runs up
+# to 0.1 s ahead of the frame where the ball visibly leaves the hand. Known misses are excluded
 # and documented in the phase's validation notes rather than hidden by a wider bound.
-_PHASE_TOLERANCE = {"contact": 0.075, "trophy_pose": 0.13, "release": 0.15, "racket_drop": 0.15}
+_RELEASE_TOLERANCE = 0.15
 _KNOWN_MISSES = {("behind_right_flat_2serve_30fps_720x1280_galdi_holdout", 1)}
 
 
@@ -78,7 +82,7 @@ def test_behind_server_phases_land_on_hand_labeled_moments(stem, serve_index, la
     context = ServeContext(view="behind_server")
     segments = segment_serves(_clips()[stem], context=context)
     phases = detect_phases(segments[serve_index - 1], None, context=context)
-    for name, tolerance in _PHASE_TOLERANCE.items():
+    for name, tolerance in {**_label_tolerances(), "release": _RELEASE_TOLERANCE}.items():
         frame = next(f for key, f in phases.items() if key.value == name)
         assert frame is not None, name
         assert frame.timestamp == pytest.approx(labels[name], abs=tolerance), name
@@ -143,19 +147,30 @@ async def test_analyze_with_behind_server_view_runs_the_behind_server_rule_set(c
     assert body["summary"] is not None
 
 
-def test_behind_server_rules_fire_on_real_serves_and_only_behind_server_rules():
-    # Guards the empty-cues assertion above: it would also pass if the view filter dropped
-    # every rule. Over the real flat serves the behind-server set does flag something.
-    context = ServeContext(view="behind_server")
-    fired: set[str] = set()
-    for stem, frames in _clips().items():
-        if "_flat_" not in stem:
-            continue
-        for segment in segment_serves(frames, context=context):
-            phases = detect_phases(segment, None, context=context)
-            fired |= {cue.rule_id for cue in evaluate_rules(phases, None, "behind_server")}
-    assert fired
-    assert all(RULES_BY_ID[rule_id].view == "behind_server" for rule_id in fired)
+@pytest.mark.asyncio
+async def test_analyze_behind_server_flags_a_collapsed_hip_at_contact(client):
+    # Guards the empty-cues assertion above, which would also pass if the view filter dropped
+    # every rule: swing the knee of a real serve out sideways at its contact frame and the
+    # behind-server hip rule must fire. The knee is a joint the phase detector does not read, so
+    # the phases stay where they were.
+    payload = _first_serve_payload()
+    request = {**payload, "view": "behind_server"}
+    baseline = (await client.post("/v1/analyze", json=request)).json()
+    contact = next(p for p in baseline["phases"] if p["phase"] == "contact")
+    hip = payload["frames"][contact["frame_index"]]["keypoints"]["left_hip"]
+    assert hip["confidence"] >= MIN_CONFIDENCE
+    payload["frames"][contact["frame_index"]]["keypoints"]["left_knee"] = {
+        "x": hip["x"] + 0.2,
+        "y": hip["y"],
+        "confidence": 0.95,
+    }
+
+    response = (await client.post("/v1/analyze", json=request)).json()
+
+    assert response["phases"] == baseline["phases"]
+    cues = {c["rule_id"]: c for c in response["cues"]}
+    assert cues["behind_server_contact_left_hip_angle"]["measured_value"] < 120
+    assert all(RULES_BY_ID[rule_id].view == "behind_server" for rule_id in cues)
 
 
 @pytest.mark.asyncio

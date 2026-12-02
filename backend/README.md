@@ -12,7 +12,11 @@ The API will be available at `http://localhost:8000`.
 
 ## Camera angle
 
-`POST /v1/analyze` and `POST /v1/segment` take an optional `view` field, and `POST /v1/segment/video` an optional `view` query parameter: `open_side` (default) or `behind_server`. It selects which rules in `rules.json` apply. Any other value is rejected with 422. A `goal_rule_id` must belong to the same view as the request.
+`POST /v1/analyze`, `POST /v1/segment` and `POST /v1/segment/video` take an optional `view`: `open_side` (default) or `behind_server`. Any other value is rejected with 422.
+
+- `POST /v1/analyze` uses `view` to select which rules in `rules.json` apply. A `goal_rule_id` must belong to the same view as the request.
+- The segment endpoints carry `view` as session context only; the segmentation and phase thresholds are the same for both views today, so it does not yet change their output.
+- `POST /v1/goal/session/chunk` has no `view` parameter yet: it accepts open-side goals only and rejects a behind-server `goal_rule_id` with 400.
 
 ## Sample Request
 
