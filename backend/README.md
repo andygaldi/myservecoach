@@ -10,6 +10,10 @@ docker compose up
 
 The API will be available at `http://localhost:8000`.
 
+## Camera angle
+
+`POST /v1/analyze` and `POST /v1/segment` take an optional `view` field, and `POST /v1/segment/video` an optional `view` query parameter: `open_side` (default) or `behind_server`. It selects which rules in `rules.json` apply. Any other value is rejected with 422. A `goal_rule_id` must belong to the same view as the request.
+
 ## Sample Request
 
 ```bash

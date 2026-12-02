@@ -1,3 +1,4 @@
+from app.engine.context import DEFAULT_CONTEXT, ServeContext
 from app.models import AnalyzeResponse, Detection, Frame, GoalResult, PhaseDetection, ServePhase
 from app.engine.goal_cues import directional_spoken_cue
 from app.engine.phases import detect_phases
@@ -15,7 +16,7 @@ def score_segment(
     frames: list[Frame],
     detections: list[list[Detection]] | None = None,
     goal_rule_id: str | None = None,
-    view: str = "open_side",
+    context: ServeContext = DEFAULT_CONTEXT,
 ) -> AnalyzeResponse:
     """One serve segment's full scoring: phase detection, rule evaluation, and (when
     goal_rule_id is set) the pass/fail goal check. Called by both POST /v1/analyze (one segment
@@ -24,8 +25,13 @@ def score_segment(
     """
     if goal_rule_id is not None and goal_rule_id not in RULE_IDS:
         raise UnknownGoalRuleId(f"unknown goal_rule_id: {goal_rule_id!r}")
+    # A goal naming another view's rule would never fire in this view and so read as a pass.
+    if goal_rule_id is not None and RULES_BY_ID[goal_rule_id].view != context.view:
+        raise UnknownGoalRuleId(
+            f"goal_rule_id {goal_rule_id!r} does not apply to view {context.view!r}"
+        )
 
-    phase_frames = detect_phases(frames, detections)
+    phase_frames = detect_phases(frames, detections, context)
 
     # Both joins below key on object identity rather than timestamp: detect_phases returns the
     # very Frame objects it was handed, and two frames sharing a timestamp would otherwise
@@ -38,7 +44,7 @@ def score_segment(
         for phase, frame in phase_frames.items()
         if frame is not None
     }
-    cues = evaluate_rules(phase_frames, phase_detections, view=view)
+    cues = evaluate_rules(phase_frames, phase_detections, view=context.view)
 
     # Where each detected phase landed, in ServePhase declaration order.
     phases = [

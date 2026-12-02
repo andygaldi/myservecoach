@@ -17,6 +17,17 @@ struct ServeResultPersistenceTests {
         return ModelContext(container)
     }
 
+    @Test("a session's recording angle round-trips, and a session saved without one reads as open side")
+    func recordingAngleRoundTrips() throws {
+        let context = try makeInMemoryContext()
+        context.insert(ServeSession(inputType: "recorded", videoURL: nil, mode: "pro2d", recordingAngle: .behindServer))
+        context.insert(ServeSession(inputType: "recorded", videoURL: nil, mode: "pro2d"))
+        try context.save()
+
+        let angles = try context.fetch(FetchDescriptor<ServeSession>()).map(\.recordingAngle).sorted()
+        #expect(angles == ["behind_server", "open_side"])
+    }
+
     @Test("a pro2d ServeSession with nested ServeResults and CueRecords round-trips correctly")
     func roundTripsProSessionWithResultsAndCues() throws {
         let context = try makeInMemoryContext()

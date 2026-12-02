@@ -253,6 +253,39 @@ struct VideoSourceSelectionViewModelTests {
         #expect(vm.navigateToAssessmentResults == true)
     }
 
+    @Test("the chosen recording angle reaches the Pro pipeline and is kept for the results screen")
+    func chosenAngleReachesProPipeline() async {
+        let proMock = MockProServeAnalyzing(results: [AssessmentServeResult(serveIndex: 0, coaching: CoachingResult(cues: [], summary: nil))])
+        let vm = makeVM(proAnalyzer: proMock)
+        vm.selectedMode = .pro2D
+        vm.selectedAngle = .behindServer
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("test-\(UUID().uuidString).mov")
+
+        await vm.runPipeline(on: url)
+
+        #expect(await proMock.receivedAngle == .behindServer)
+        #expect(vm.pendingAngle == .behindServer)
+    }
+
+    @Test("the recording angle defaults to open side and persists across instances sharing a UserDefaults suite")
+    func recordingAnglePersistsViaUserDefaults() {
+        let defaults = makeIsolatedDefaults()
+        func make() -> VideoSourceSelectionViewModel {
+            VideoSourceSelectionViewModel(
+                coordinator: PipelineCoordinator(pipeline: MockPipeline(segments: [])),
+                proPipeline: MockProServeAnalyzing(),
+                reencoder: MockVideoReencoding(),
+                permissionChecker: MockPermissionChecker(granted: true),
+                defaults: defaults
+            )
+        }
+        let first = make()
+        #expect(first.selectedAngle == .openSide)
+        first.selectedAngle = .behindServer
+        #expect(make().selectedAngle == .behindServer)
+    }
+
     @Test("Pro 2D mode: no segments detected sets a Pro-specific error message")
     func proModeNoSegmentsSetsDistinctErrorMessage() async {
         let proMock = MockProServeAnalyzing(error: ProServeAnalysisError.noSegmentsDetected)
@@ -466,14 +499,16 @@ private actor MockProServeAnalyzing: ProServeAnalyzing {
     var results: [AssessmentServeResult] = []
     var error: Error?
     private(set) var wasCalled = false
+    private(set) var receivedAngle: RecordingAngle?
 
     init(results: [AssessmentServeResult] = [], error: Error? = nil) {
         self.results = results
         self.error = error
     }
 
-    func analyze(videoURL: URL) async throws -> [AssessmentServeResult] {
+    func analyze(videoURL: URL, angle: RecordingAngle) async throws -> [AssessmentServeResult] {
         wasCalled = true
+        receivedAngle = angle
         if let error { throw error }
         return results
     }

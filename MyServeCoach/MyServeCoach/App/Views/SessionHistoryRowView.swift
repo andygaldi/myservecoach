@@ -28,7 +28,8 @@ struct SessionHistoryRowView: View {
 
     var proSubtitle: String {
         let cueCount = session.results.flatMap(\.cues).count
-        return "\(session.results.count) serve\(session.results.count == 1 ? "" : "s") · \(cueCount) cue\(cueCount == 1 ? "" : "s")"
+        let angle = RecordingAngle(persisted: session.recordingAngle).title
+        return "\(angle) · \(session.results.count) serve\(session.results.count == 1 ? "" : "s") · \(cueCount) cue\(cueCount == 1 ? "" : "s")"
     }
 
     var body: some View {

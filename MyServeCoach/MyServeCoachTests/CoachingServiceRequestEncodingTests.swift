@@ -30,7 +30,7 @@ struct CoachingServiceRequestEncodingTests {
         _ = try await service.analyze(frames: [frame], detections: [[]], sessionId: "abc")
 
         let json = try decodeBody(for: baseURL)
-        #expect(Set(json.keys) == ["frames", "detections", "session_id"])
+        #expect(Set(json.keys) == ["frames", "detections", "session_id", "view"])
     }
 
     @Test("nil detections and session_id are omitted from the request body (Codable's encodeIfPresent) — Pydantic's Optional defaults accept a missing key identically to an explicit null")
@@ -40,7 +40,19 @@ struct CoachingServiceRequestEncodingTests {
         _ = try await service.analyze(frames: [frame], detections: nil, sessionId: nil)
 
         let json = try decodeBody(for: baseURL)
-        #expect(Set(json.keys) == ["frames"])
+        #expect(Set(json.keys) == ["frames", "view"])
+    }
+
+    @Test("the request's view defaults to open_side and carries the chosen recording angle")
+    func viewCarriesRecordingAngle() async throws {
+        let (service, baseURL) = makeService()
+        let frame = BackendFrame(timestamp: 0.1, keypoints: [:])
+
+        _ = try await service.analyze(frames: [frame], detections: nil, sessionId: nil)
+        #expect(try decodeBody(for: baseURL)["view"] as? String == "open_side")
+
+        _ = try await service.analyze(frames: [frame], detections: nil, sessionId: nil, angle: .behindServer)
+        #expect(try decodeBody(for: baseURL)["view"] as? String == "behind_server")
     }
 
     @Test("non-nil detections are encoded and round-trip in the request body")

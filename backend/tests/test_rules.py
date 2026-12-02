@@ -556,7 +556,7 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         monkeypatch.setattr(rules_module, "_RULES", [failing])
 
         phases = {failing.phase: frame}
-        cues = evaluate_rules(phases, {failing.phase: detections})
+        cues = evaluate_rules(phases, {failing.phase: detections}, view=rule.view)
         assert len(cues) == 1, f"rule {rule.id} produced no cue to inspect"
 
         cue = cues[0]

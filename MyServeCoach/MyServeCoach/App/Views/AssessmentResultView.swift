@@ -12,6 +12,9 @@ struct AssessmentResultView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
+                Text("Camera angle: \(viewModel.recordingAngle.title)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 AssessmentHeaderView(
                     serveCount: viewModel.serves.count,
                     majorCount: viewModel.totalMajorCount,
