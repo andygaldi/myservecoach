@@ -510,7 +510,7 @@ def test_ball_offset_cue_carries_measured_offset():
             Detection(
                 label="ball",
                 confidence=0.9,
-                # Ball far too high above the shoulder → offset_y ≈ 0.6, outside [0.28, 0.40].
+                # Ball far too high above the shoulder → offset_y ≈ 0.6, outside the rule's range.
                 bbox=BoundingBox(x_min=0.43, x_max=0.47, y_min=1.18, y_max=1.22),
             )
         ]
@@ -522,8 +522,9 @@ def test_ball_offset_cue_carries_measured_offset():
     assert cue.metric == "ball_offset_y"
     assert cue.joints == ["left_shoulder"]
     assert cue.measured_value == pytest.approx(0.6)
-    assert cue.threshold_min == 0.28
-    assert cue.threshold_max == 0.40
+    rule = RULES_BY_ID["racket_drop_ball_height"]
+    assert cue.threshold_min == rule.threshold_min
+    assert cue.threshold_max == rule.threshold_max
 
 
 def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
@@ -675,3 +676,23 @@ def test_ball_offset_ignores_a_ball_below_the_toss_shoulder():
     value = compute_metric_value(frame, "ball_offset_y", ["left_shoulder"], [low, tossed])
 
     assert value == pytest.approx(0.95 - 0.65)
+
+
+# P7d: toss offsets at the hand-labeled racket drop of the nine open-side calibration serves
+# (serve_1-4, ag_three_serves 1-3, vesa_slow_mo, alcaraz_serve_1), measured at detector size 1280
+# (tools/phase_score.py's cached detections; phases/2026-12-02-p7d-.../validation.md). The ranges
+# keep P5's margins (height +-0.03, front +-0.02) around this wider envelope.
+_NINE_SERVES_TOSS_HEIGHT = [0.3805, 0.316, 0.385, 0.376, 0.2755, 0.29, 0.2715, 0.307, 0.283]
+_NINE_SERVES_TOSS_FRONT = [-0.03, 0.1005, -0.032, 0.015, 0.035, -0.004, 0.0545, 0.0525, 0.062]
+
+
+@pytest.mark.parametrize("rule_id,values", [
+    ("racket_drop_ball_height", _NINE_SERVES_TOSS_HEIGHT),
+    ("racket_drop_ball_front", _NINE_SERVES_TOSS_FRONT),
+])
+def test_open_side_toss_ranges_accept_every_measured_good_serve(rule_id, values):
+    rule = RULES_BY_ID[rule_id]
+
+    assert all(rule.threshold_min <= v <= rule.threshold_max for v in values)
+    assert rule.threshold_min == pytest.approx(min(values) - (0.03 if "height" in rule_id else 0.02), abs=0.011)
+    assert rule.threshold_max == pytest.approx(max(values) + (0.03 if "height" in rule_id else 0.02), abs=0.011)

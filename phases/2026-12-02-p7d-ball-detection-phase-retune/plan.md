@@ -14,6 +14,8 @@
 6. Tests for each intent (see validation.md); mutation-check them.
 7. `CueOverlayGeometry.swift` marks the ball whose offset matches the cue's measured value; Swift
    test with two balls.
-8. Re-try the behind-server ball-height rule; probe Set Goal latency.
-9. Gate: `scripts/verify.sh backend`, `scripts/verify.sh ios`, the scoring runs, and one
+8. `default_detection_device` (cuda, mps, else cpu); refit the two open-side toss ranges on nine
+   serves with P5's margins.
+9. Re-try the behind-server ball-height rule; probe Set Goal latency.
+10. Gate: `scripts/verify.sh backend`, `scripts/verify.sh ios`, the scoring runs, and one
    Assessment on a real iPhone from each angle.

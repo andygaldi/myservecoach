@@ -3,6 +3,7 @@ import pytest
 
 from app.services.object_detection import (
     ObjectDetectionModel,
+    default_detection_device,
     map_yolo_results_to_detections,
     select_largest_person_box,
 )
@@ -201,3 +202,31 @@ def test_detector_input_size_is_configurable():
     model.infer(np.zeros((HEIGHT, WIDTH, 3), dtype=np.uint8))
 
     assert model._model.imgsz == 640
+
+
+def _fake_gpus(monkeypatch, cuda: bool, mps: bool):
+    import torch
+
+    monkeypatch.delenv("DETECTION_MODEL_DEVICE", raising=False)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: cuda)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: mps)
+
+
+@pytest.mark.parametrize("cuda,mps,expected", [
+    (True, True, "cuda"),
+    (False, True, "mps"),
+    (False, False, "cpu"),
+])
+def test_detector_uses_the_hosts_gpu_when_no_device_is_configured(monkeypatch, cuda, mps, expected):
+    # P7d: at input size 1280 Set Goal falls below its 1.5x realtime gate on the processor alone.
+    _fake_gpus(monkeypatch, cuda, mps)
+
+    assert default_detection_device() == expected
+    assert ObjectDetectionModel().device == expected
+
+
+def test_configured_detection_device_wins_over_the_gpu(monkeypatch):
+    _fake_gpus(monkeypatch, cuda=True, mps=True)
+    monkeypatch.setenv("DETECTION_MODEL_DEVICE", "cpu")
+
+    assert ObjectDetectionModel().device == "cpu"

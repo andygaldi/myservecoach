@@ -28,10 +28,19 @@ at its label-file tolerance).
 ## Ball found at the racket-drop frame (rule inputs)
 
 Ball picked: nearest the toss hand among boxes above the toss shoulder. Open-side clips: ball for
-9 of 9 serves at full size (5 of 9 at 640). Existing `racket_drop_ball_height` (0.28 to 0.40) and
-`racket_drop_ball_front` (-0.01 to 0.12) now fire on good calibration serves: `serve_3` front
--0.03 (no ball at 640), `ag_three_serves` serve 3 height 0.27, and `serve_1` front -0.03 as
-before. Not recalibrated here; open question for the captain. Behind-server: ball for 18 of 18.
+9 of 9 serves at full size (5 of 9 at 640). Behind-server: ball for 18 of 18.
+
+At full size P5's open-side ranges rejected good calibration serves: height (0.28 to 0.40) on
+`ag_three_serves` 1 and 3 (0.2755, 0.2715) with `ag_three_serves` 2 and `alcaraz_serve_1` at the
+floor; front (-0.01 to 0.12) on `serve_1` (-0.03, also at 640), `serve_3` (-0.032). The captain
+chose to refit both on all nine measured serves with P5's margins (height +-0.03, front +-0.02):
+
+| Rule | Envelope over 9 serves | Range |
+|---|---|---|
+| `racket_drop_ball_height` | 0.2715 to 0.385 | 0.24 to 0.42 (was 0.28 to 0.40) |
+| `racket_drop_ball_front` | -0.032 to 0.1005 | -0.05 to 0.12 (was -0.01 to 0.12) |
+
+Unmeasured: whether the looser ranges still catch a real toss fault (no faulty-serve footage).
 
 ## Behind-server ball height: not added
 
@@ -49,8 +58,11 @@ have to start near 0.05 and span 0.4, so it would flag almost nothing; not added
 | mps (detector) | 2 | not run | 3.27x | passes |
 | mps (detector) | 4 | not run | 6.55x | passes |
 
-Set Goal's chunk endpoint takes stride 2 by default, so on the processor the budget no longer
-holds; `DETECTION_MODEL_DEVICE=mps` restores it (backend README). Left to the captain to decide.
+Set Goal's chunk endpoint takes stride 2 by default, so on the processor alone the budget no
+longer holds. The captain chose to use whichever GPU the host has: `default_detection_device`
+picks `cuda`, then `mps`, else the processor, unless `DETECTION_MODEL_DEVICE` is set. The `cuda`
+branch is unmeasured (no NVIDIA host); P17 moves both models to TensorRT on a Jetson. Docker on a
+Mac has no GPU and stays at 1.1x at stride 2.
 
 ## Detection baseline
 
@@ -61,4 +73,4 @@ against 7%, 16%, 7%, 14% in the 2026-07-03 baseline (input 640).
 ## Open
 
 - Assessment on a real iPhone from each angle (needs the captain's device).
-- Set Goal speed on the processor and the open-side ball rules above are put to the captain.
+- The `cuda` detector path (NVIDIA / Jetson) is unmeasured.

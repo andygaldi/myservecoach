@@ -324,7 +324,7 @@ Requires P7b (the behind-server labels and the per-session view). **Careful revi
 - Out of scope: training a tennis-ball model or a ball-tracking network, unless the full-size setting falls short. Lite is untouched.
 - Gate: `scripts/verify.sh backend`, `scripts/verify.sh ios`, the scoring runs above, and one Assessment on a real iPhone from each angle.
 
-> **Status.** Built and scored (`phases/2026-12-02-p7d-ball-detection-phase-retune/validation.md`): full-size detector, toss-ball pick, contact weight retune; behind-server 0 of 72 label misses, open-side the same 7 known misses. Left before ✅: the real-iPhone Assessment from each angle, and two decisions in that file (Set Goal speed on the processor at full size; two open-side ball rules now firing on good serves).
+> **Status.** Built and scored (`phases/2026-12-02-p7d-ball-detection-phase-retune/validation.md`): full-size detector, toss-ball pick, contact weight retune; behind-server 0 of 72 label misses, open-side the same 7 known misses. The detector picks the host's GPU by default (Set Goal speed) and the two open-side toss ranges are refit on nine serves. Left before ✅: the real-iPhone Assessment from each angle.
 
 ### Phase P7e — Set Goal from Behind the Server (2D)
 
