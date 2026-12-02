@@ -521,7 +521,8 @@ def _ball_at(x: float, y: float) -> Detection:
 
 
 def test_pick_toss_ball_takes_the_box_nearest_the_toss_hand_not_the_first_listed():
-    stray, tossed = _ball_at(0.9, 0.1), _ball_at(0.32, 0.9)
+    # The stray is above the shoulder too, so only distance to the hand can tell the two apart.
+    stray, tossed = _ball_at(0.9, 0.7), _ball_at(0.32, 0.9)
 
     assert pick_toss_ball([stray, tossed], (0.3, 0.8), 0.5) is tossed
 
@@ -544,12 +545,13 @@ def test_pick_toss_ball_falls_back_to_the_first_box_without_a_toss_hand_or_shoul
 
 
 def test_release_follows_the_ball_near_the_toss_hand_when_a_stray_ball_is_listed_first():
-    # f0: a stray ball low on the court is listed before the tossed ball above the raised toss
-    # wrist. Reading only the first box would skip f0 and place release one frame late.
+    # f0: a second ball, above the shoulder but still below the raised toss wrist, is listed
+    # before the tossed ball. Reading only the first box would skip f0 and place release one
+    # frame late.
     kps = {"left_wrist": {"x": 0.3, "y": 0.6, "confidence": 0.9},
            "left_shoulder": {"x": 0.4, "y": 0.5, "confidence": 0.9}}
     f0, f1 = make_frame(kps, 0.0), make_frame(kps, 1.0)
-    detections = [[_ball_at(0.9, 0.1), _ball_at(0.31, 0.9)], [_ball_at(0.31, 0.9)]]
+    detections = [[_ball_at(0.9, 0.55), _ball_at(0.31, 0.9)], [_ball_at(0.31, 0.9)]]
 
     assert detect_phases([f0, f1], detections)[ServePhase.release] is f0
 
