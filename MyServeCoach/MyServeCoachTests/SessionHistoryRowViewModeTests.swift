@@ -28,7 +28,22 @@ struct SessionHistoryRowViewModeTests {
         session.results = [result1, result2]
         let row = SessionHistoryRowView(session: session)
 
-        #expect(row.proSubtitle == "2 serves · 1 cue")
+        #expect(row.proSubtitle == "Open side · 2 serves · 1 cue")
+    }
+
+    @Test("proSubtitle names the behind-server angle a session was recorded from")
+    func proSubtitleNamesBehindServerAngle() {
+        let session = ServeSession(inputType: "recorded", videoURL: nil, mode: "pro2d", recordingAngle: .behindServer)
+        session.results = [ServeResult(serveIndex: 0, summary: "clean")]
+
+        #expect(SessionHistoryRowView(session: session).proSubtitle == "Behind server · 1 serve · 0 cues")
+    }
+
+    @Test("a session saved before the angle existed reads as open side")
+    func unrecognizedPersistedAngleReadsAsOpenSide() {
+        #expect(RecordingAngle(persisted: "") == .openSide)
+        #expect(RecordingAngle(persisted: "overhead") == .openSide)
+        #expect(RecordingAngle(persisted: "behind_server") == .behindServer)
     }
 
     @Test("proSubtitle uses singular wording for a single serve and zero cues")
@@ -37,6 +52,6 @@ struct SessionHistoryRowViewModeTests {
         session.results = [ServeResult(serveIndex: 0, summary: "clean")]
         let row = SessionHistoryRowView(session: session)
 
-        #expect(row.proSubtitle == "1 serve · 0 cues")
+        #expect(row.proSubtitle == "Open side · 1 serve · 0 cues")
     }
 }

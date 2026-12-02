@@ -41,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from app.engine.phases import detect_phases, segment_serves, slice_detections_by_segments
 from app.models import Detection, Frame, ServePhase
 from app.services.object_detection import get_object_detection_model
-from app.services.pose_model import get_pose_model
+from app.services.pose_model import get_pose_model, image_aspect_ratio
 from tools.calibration_report import _img_tag
 from tools.pose_benchmark import _resolve_videos, _TOOLS_DIR, draw_overlay, sample_video_frames
 
@@ -71,7 +71,7 @@ def build_frame_sequence(
 
     for timestamp, image in sample_video_frames(video_path, stride):
         keypoints = pose_model.infer(image)
-        frames.append(Frame(timestamp=timestamp, keypoints=keypoints))
+        frames.append(Frame(timestamp=timestamp, keypoints=keypoints, aspect_ratio=image_aspect_ratio(image)))
         detections.append(detection_model.infer(image))
         images.append(image)
 

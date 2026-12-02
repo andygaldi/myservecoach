@@ -254,7 +254,12 @@ P7b so the second camera angle isn't calibrated on top of a still-rough Set Goal
 Requires P7. Lite mode is untouched except for the toggle-visibility fixes above, which only
 affect the Pro-2D/Lite mode-selector shell, not Lite's pipeline or views.
 
-### Phase P7b — Behind-Server Camera Angle (2D)
+
+### Phase P7c — True-Degree Angle Numbers (2D) ✅
+
+Reports the angle metrics in true degrees. Keypoints are normalized x by width and y by height, which squashed every image into a unit square: at the locked 720×1280 capture a limb truly 30° off vertical read ≈45.8°, and the `°` shown in the results caption was not an anatomical angle. Frames now carry `aspect_ratio` (width / height); the `angle` and `angle_from_vertical` rule metrics scale x by it before measuring, the iOS overlay draws its ideal rays and arcs in the same true-proportion space, and the five angle rules were recalibrated on the five reference serves. Phase detection moved to the same space; on the seven calibration clips that adds one failure to the three already known (vesa_slow_mo trophy pose, 0.38 s off), accepted by the captain and left for later retuning. Results saved before this phase keep their old numbers and thresholds, and their overlay still draws in the squashed space.
+
+### Phase P7b — Behind-Server Camera Angle (2D) ✅
 
 Pulled forward from P15 and scheduled ahead of P8: proving a *second single-camera angle* end-to-end is a smaller, cheaper test of the "does the pipeline generalize beyond the one view it was calibrated on" question than building a stereo rig, and everything learned here — the view-tagged rule set, the angle-selection step, per-view segmentation calibration — is a prerequisite the P8/P9 3D path would otherwise have to invent under harder conditions.
 
@@ -286,6 +291,45 @@ Requires P6c (the cue/overlay surface these rules render through) and P6b (segme
 
 **Pro 3D Mode Foundation (P8–P9)** — adds a stereo rig and true 3D angles for Mode 3 (Pro 3D). Mac + two USB webcams; no Jetson hardware needed. Benefits from P7b, which establishes per-view rule sets and angle selection before a second physical camera is introduced.
 
+> **Outcome note**: P7b shipped the behind-server angle, but the plan above was wrong in several places.
+> - **Per-view constants were not needed.** Every threshold and detector constant is unchanged. One behind-only branch was needed: trophy pose uses crouch depth alone, because from behind the toss arm reads straightest 0.2–0.5 s before trophy pose, and the combined signal fired early.
+> - **Detector risk.** The table rated racket drop riskiest and trophy pose moderate. Trophy pose was the one that broke; racket drop was early on the same serves and came right once trophy was fixed.
+> - **Labels went into new files**, `backend/tools/behind_server_phase_labels.json` and `backend/tools/segmentation_count_ground_truth.json`, not `segmentation_ground_truth.json`. `segmentation_report.py --score` still does not differ by view.
+> - **Left/right check.** A shoulder-position test was rejected: it holds on only 50–88% of frames as the torso turns. Swap detection plus toss-before-hit (`backend/tools/left_right_check.py`) passed all 11 clips.
+> - **Rule set.** The lateral toss and shoulder-hip rules were not added. The behind-server set is six rules copied from the open side. Three candidates were dropped: shoulders stacked (reads shoulder width from behind and fires on every serve), ball in front (depth axis), and ball height (ball found on only 8 of 13 serves).
+> - **Goal engine.** It is not orthogonal: goal rules belong to a view, and a goal from the other view is refused. Set Goal stays open-side only until P7e.
+> - **Handedness** was resolved as one per-session setting (`ServeContext`), right-handed only.
+> - **Known limits:** one player, right-handed, flat serves only. No footage of a faulty serve from behind, so the thresholds are shown not too tight, not shown to catch faults.
+
+### Phase P7d — Ball Detection & Phase Retune (2D)
+
+Ball detection is the weak input behind the server. Measured by running the backend's detector over the hand-labeled toss window of each serve (ball release to contact, every second frame), a ball near the player and above the waist is found in 57% of toss frames from behind (18 serves) and 30% on the captain's own open-side clips (7 serves) at today's setting (`yolo11n`, `imgsz` 640). The count is a rough stand-in for the tossed ball, not a hand check.
+
+| Setting | Behind, ball near player | Open-side clips, ball near player | Processor ms per 720×1280 frame |
+|---|---|---|---|
+| Small model, half size (today) | 57% | 30% | 19 |
+| Small model, full size (`imgsz` 1280) | 87% | 73% | 50 |
+| Medium model, full size | 98% | 79% | 161 |
+
+On `alcaraz_serve_1`, which misses four phases today, toss frames with a ball go from 1 to 76. At full size two or more ball boxes appear in about a fifth of toss frames, and the engine takes the first one, so the phase code has to choose the right box.
+
+Requires P7b (the behind-server labels and the per-session view). **Careful review:** this changes how every Pro 2D session places its phases.
+
+- Run the detector at the frame's full resolution (`object_detection.py`). Start with the small model; try the medium one only if phase scores need it.
+- Pick the ball nearest the toss hand above the shoulder, instead of the first ball box, in both `phases.py` and `rules.py`.
+- Commit a new detection baseline with `tools/pose_benchmark.py`.
+- Re-score phases on the seven open-side clips and the 18 labeled behind-server serves, and serve counts on both count corpora. No new misses. Report which of the known open-side misses close: `serve_2` trophy; `vesa_slow_mo` trophy and contact; `alcaraz_serve_1` start, release, racket drop and finish.
+- Re-try the behind-server ball-height rule that P7b dropped; add it only if it calibrates on the 18 serves.
+- Check Set Goal's latency budget with `tools/goal_latency_probe.py` on the processor.
+- Out of scope: training a tennis-ball model or a ball-tracking network, unless the full-size setting falls short. Lite is untouched.
+- Gate: `scripts/verify.sh backend`, `scripts/verify.sh ios`, the scoring runs above, and one Assessment on a real iPhone from each angle.
+
+### Phase P7e — Set Goal from Behind the Server (2D)
+
+P7b kept Set Goal open-side only, because goal rules belong to a view and the backend refuses a behind-server goal. This phase lifts that limit. **Careful review:** this adds behind-server goals to Set Goal.
+
+Requires P7b; benefits from P7d. Show the angle picker for Set Goal; add goals built from the six `behind_server_*` rules to the goal catalog, with spoken cues in `goal_cues.py`; send the angle with each goal-session chunk; save and show the angle on Set Goal results. Gate includes one Set Goal session from behind on a real iPhone.
+
 ### Phase P8 — Stereo Camera Rig & Calibration
 
 Two USB webcams on the Mac; OpenCV stereo intrinsics/extrinsics calibration (`cv2.calibrateCamera` per camera, then `cv2.stereoCalibrate`); synchronized dual capture; calibration matrices saved to `stereoCalibration.json` and loaded at backend startup. Introduces `backend/tools/stereo_calibrate.py`. Proves the stereo geometry without any Jetson hardware — the iPhone shifts from primary camera to controller and display on this path.
@@ -300,7 +344,9 @@ Triangulate 2D keypoints from both stereo views into 3D joint coordinates using 
 
 ### Phase P10 — Rule Calibration (3D)
 
-Re-run `backend/tools/analyze_angles.py` against 3D angles from P9 to derive 3D-calibrated thresholds. Add a Pro-3D-mode threshold variant to `rules.json` alongside the existing Pro-2D-mode thresholds (similar structure to the per-serve-type variants introduced in P14). Pro 3D mode now has rules that exploit the full biomechanical fidelity of triangulated joint positions.
+Re-run `backend/tools/analyze_angles.py` against 3D angles from P9 to derive 3D-calibrated thresholds. Add a Pro-3D-mode threshold variant to `rules.json` alongside the existing Pro-2D-mode thresholds, using the variant layout chosen in the note below. Pro 3D mode now has rules that exploit the full biomechanical fidelity of triangulated joint positions.
+
+> **Rule-variant layout (chosen by P10's spec; P14 and P15 follow it).** Today `rules.json` holds 15 rules: nine open-side and six behind-server copies, each view getting its own copy of a rule by id. Serve type (P14) and 3D mode (this phase) would multiply those copies: three serve types would make 45. Before the first variant lands, pick one layout and apply the axes in this order: view, then mode, then serve type. 3D angles do not depend on camera view, so the 3D variants may need no per-view copies at all.
 
 ### Phase P11 — Coaching Cues (3D)
 
@@ -320,9 +366,11 @@ Pre-recording skeleton overlay on the live iPhone feed with a joint-confidence w
 
 Serve-type selection (flat, slice, kick) before recording. Backend applies serve-type-specific rule thresholds. `rules.json` restructured for per-type variants alongside the per-mode (Pro 2D / Pro 3D) variants introduced in P10. Pro-mode only — Lite mode has no rule thresholds to vary.
 
+> **Rule-variant layout:** P14's serve-type variants use the single layout chosen in the note under P10 (view, then mode, then serve type). Do not copy each rule once per serve type. P7b's per-view copies already show the cost: 15 rules now, 45 if each serve type copied them.
+
 ### Phase P15 — Closed-Side Camera Angle
 
-Adds the closed-side recording angle as a third single-camera view, following the per-view pattern established in P7b: a `"view": "closed_side"` rule set in `rules.json`, closed-side entries in `segmentation_ground_truth.json`, and a third option on the angle selector. (Behind-server support and the angle-selection step itself were delivered earlier in Phase P7b, which also proved the per-view plumbing this phase reuses — so this phase should be substantially smaller than P7b was.) Note: the stereo rig added in P8 provides a second *simultaneous* view for 3D triangulation; this phase is about single-camera analysis-angle variants, which remain useful in Pro 2D mode without any stereo hardware.
+Adds the closed-side recording angle as a third single-camera view, reusing what P7b built rather than repeating its investigation. The left/right gate runs first with `backend/tools/left_right_check.py`. Serve counts go in `backend/tools/segmentation_count_ground_truth.json`. Hand-labeled phases go in a new `backend/tools/closed_side_phase_labels.json` with committed keypoint and detection fixtures, as P7b did for behind-server serves. The view is `ServeContext.view = "closed_side"`, the per-session context P7b added. Closed-side rules are copies of the open-side rules under new ids, `closed_side_<id>`, in the layout the note under P10 picks. Per-view detector signals are added only where hand labels show a miss, as the behind-server trophy signal was. Behind-server support and the angle selector were delivered in P7b, so this phase should be substantially smaller than P7b was. Note: the stereo rig added in P8 provides a second *simultaneous* view for 3D triangulation; this phase is about single-camera analysis-angle variants, which remain useful in Pro 2D mode without any stereo hardware.
 
 ### Phase P16 — LLM Coaching Cues
 

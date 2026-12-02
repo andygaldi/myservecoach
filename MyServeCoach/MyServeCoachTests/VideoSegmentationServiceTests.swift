@@ -34,11 +34,27 @@ struct VideoSegmentationServiceTests {
         let videoURL = try makeDummyVideoFile()
         defer { try? FileManager.default.removeItem(at: videoURL) }
 
-        let segments = try await service.segmentVideo(at: videoURL, sessionId: nil)
+        let segments = try await service.segmentVideo(at: videoURL, sessionId: nil, angle: .openSide)
 
         #expect(segments.count == 2)
         #expect(segments[0].detections == nil)
         #expect(segments[1].detections?.count == 1)
+    }
+
+    @Test("the request's view query item carries the recording angle")
+    func requestCarriesRecordingAngle() async throws {
+        let baseURL = StubURLProtocol.uniqueBaseURL()
+        StubURLProtocol.setStub(.init(statusCode: 200, data: Data(#"{ "segments": [] }"#.utf8)), for: baseURL)
+        let service = LiveVideoSegmentationService(baseURL: baseURL, session: StubURLProtocol.makeSession())
+        let videoURL = try makeDummyVideoFile()
+        defer { try? FileManager.default.removeItem(at: videoURL) }
+
+        _ = try await service.segmentVideo(at: videoURL, sessionId: "s1", angle: .behindServer)
+
+        let url = try #require(StubURLProtocol.lastURL(for: baseURL))
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(items.first { $0.name == "view" }?.value == "behind_server")
+        #expect(items.first { $0.name == "session_id" }?.value == "s1")
     }
 
     @Test("throws networkError on a non-2xx status")
@@ -48,7 +64,7 @@ struct VideoSegmentationServiceTests {
         defer { try? FileManager.default.removeItem(at: videoURL) }
 
         await #expect(throws: ProUploadError.self) {
-            _ = try await service.segmentVideo(at: videoURL, sessionId: nil)
+            _ = try await service.segmentVideo(at: videoURL, sessionId: nil, angle: .openSide)
         }
     }
 
@@ -59,7 +75,7 @@ struct VideoSegmentationServiceTests {
         defer { try? FileManager.default.removeItem(at: videoURL) }
 
         await #expect(throws: (any Error).self) {
-            _ = try await service.segmentVideo(at: videoURL, sessionId: nil)
+            _ = try await service.segmentVideo(at: videoURL, sessionId: nil, angle: .openSide)
         }
     }
 }

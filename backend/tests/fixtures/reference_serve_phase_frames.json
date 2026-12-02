@@ -1,0 +1,1227 @@
+{
+ "serve_2.mov": {
+  "release": {
+   "timestamp": 0.3075,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.3014,
+     "y": 0.58,
+     "confidence": 0.841
+    },
+    "left_shoulder": {
+     "x": 0.3358,
+     "y": 0.5405,
+     "confidence": 0.815
+    },
+    "right_shoulder": {
+     "x": 0.1956,
+     "y": 0.5303,
+     "confidence": 0.843
+    },
+    "left_elbow": {
+     "x": 0.3899,
+     "y": 0.5416,
+     "confidence": 0.793
+    },
+    "right_elbow": {
+     "x": 0.1415,
+     "y": 0.4839,
+     "confidence": 0.89
+    },
+    "left_wrist": {
+     "x": 0.444,
+     "y": 0.5597,
+     "confidence": 0.859
+    },
+    "right_wrist": {
+     "x": 0.1071,
+     "y": 0.4398,
+     "confidence": 0.898
+    },
+    "left_hip": {
+     "x": 0.3333,
+     "y": 0.4387,
+     "confidence": 0.735
+    },
+    "right_hip": {
+     "x": 0.2399,
+     "y": 0.4341,
+     "confidence": 0.756
+    },
+    "left_knee": {
+     "x": 0.3948,
+     "y": 0.3629,
+     "confidence": 0.895
+    },
+    "right_knee": {
+     "x": 0.2202,
+     "y": 0.3618,
+     "confidence": 0.865
+    },
+    "left_ankle": {
+     "x": 0.444,
+     "y": 0.2848,
+     "confidence": 0.898
+    },
+    "right_ankle": {
+     "x": 0.2325,
+     "y": 0.2962,
+     "confidence": 0.878
+    },
+    "neck": {
+     "x": 0.2657,
+     "y": 0.5354,
+     "confidence": 0.815
+    },
+    "pelvis": {
+     "x": 0.2866,
+     "y": 0.4364,
+     "confidence": 0.735
+    }
+   }
+  },
+  "trophy_pose": {
+   "timestamp": 1.1275,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.4917,
+     "y": 0.5513,
+     "confidence": 0.635
+    },
+    "left_shoulder": {
+     "x": 0.5608,
+     "y": 0.5364,
+     "confidence": 0.717
+    },
+    "right_shoulder": {
+     "x": 0.4479,
+     "y": 0.5036,
+     "confidence": 0.669
+    },
+    "left_elbow": {
+     "x": 0.6093,
+     "y": 0.5788,
+     "confidence": 0.881
+    },
+    "right_elbow": {
+     "x": 0.3765,
+     "y": 0.5046,
+     "confidence": 0.768
+    },
+    "left_wrist": {
+     "x": 0.6277,
+     "y": 0.6318,
+     "confidence": 0.89
+    },
+    "right_wrist": {
+     "x": 0.3234,
+     "y": 0.529,
+     "confidence": 0.74
+    },
+    "left_hip": {
+     "x": 0.6231,
+     "y": 0.4145,
+     "confidence": 0.77
+    },
+    "right_hip": {
+     "x": 0.5401,
+     "y": 0.4103,
+     "confidence": 0.776
+    },
+    "left_knee": {
+     "x": 0.5747,
+     "y": 0.3212,
+     "confidence": 0.896
+    },
+    "right_knee": {
+     "x": 0.4802,
+     "y": 0.3307,
+     "confidence": 0.883
+    },
+    "left_ankle": {
+     "x": 0.5493,
+     "y": 0.2714,
+     "confidence": 0.841
+    },
+    "right_ankle": {
+     "x": 0.5009,
+     "y": 0.2788,
+     "confidence": 0.916
+    },
+    "neck": {
+     "x": 0.5044,
+     "y": 0.52,
+     "confidence": 0.669
+    },
+    "pelvis": {
+     "x": 0.5816,
+     "y": 0.4124,
+     "confidence": 0.77
+    }
+   }
+  },
+  "contact": {
+   "timestamp": 1.435,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.7922,
+     "y": 0.5924,
+     "confidence": 0.625
+    },
+    "left_shoulder": {
+     "x": 0.7497,
+     "y": 0.5487,
+     "confidence": 0.6
+    },
+    "right_shoulder": {
+     "x": 0.7647,
+     "y": 0.5866,
+     "confidence": 0.61
+    },
+    "left_elbow": {
+     "x": 0.7522,
+     "y": 0.4958,
+     "confidence": 0.685
+    },
+    "right_elbow": {
+     "x": 0.8372,
+     "y": 0.628,
+     "confidence": 0.67
+    },
+    "left_wrist": {
+     "x": 0.7922,
+     "y": 0.5326,
+     "confidence": 0.737
+    },
+    "right_wrist": {
+     "x": 0.8997,
+     "y": 0.6809,
+     "confidence": 0.732
+    },
+    "left_hip": {
+     "x": 0.7071,
+     "y": 0.4774,
+     "confidence": 0.669
+    },
+    "right_hip": {
+     "x": 0.6496,
+     "y": 0.4866,
+     "confidence": 0.669
+    },
+    "left_knee": {
+     "x": 0.7196,
+     "y": 0.39,
+     "confidence": 0.836
+    },
+    "right_knee": {
+     "x": 0.6246,
+     "y": 0.3911,
+     "confidence": 0.827
+    },
+    "left_ankle": {
+     "x": 0.7146,
+     "y": 0.3002,
+     "confidence": 0.846
+    },
+    "right_ankle": {
+     "x": 0.6046,
+     "y": 0.3037,
+     "confidence": 0.847
+    },
+    "neck": {
+     "x": 0.7572,
+     "y": 0.5676,
+     "confidence": 0.6
+    },
+    "pelvis": {
+     "x": 0.6784,
+     "y": 0.482,
+     "confidence": 0.669
+    }
+   }
+  }
+ },
+ "serve_3.mov": {
+  "release": {
+   "timestamp": 1.5514691943127963,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.4108,
+     "y": 0.594,
+     "confidence": 0.85
+    },
+    "left_shoulder": {
+     "x": 0.4753,
+     "y": 0.5643,
+     "confidence": 0.826
+    },
+    "right_shoulder": {
+     "x": 0.3493,
+     "y": 0.5347,
+     "confidence": 0.835
+    },
+    "left_elbow": {
+     "x": 0.5091,
+     "y": 0.5968,
+     "confidence": 0.801
+    },
+    "right_elbow": {
+     "x": 0.2756,
+     "y": 0.5007,
+     "confidence": 0.899
+    },
+    "left_wrist": {
+     "x": 0.5429,
+     "y": 0.6407,
+     "confidence": 0.792
+    },
+    "right_wrist": {
+     "x": 0.1926,
+     "y": 0.4781,
+     "confidence": 0.883
+    },
+    "left_hip": {
+     "x": 0.5091,
+     "y": 0.4527,
+     "confidence": 0.811
+    },
+    "right_hip": {
+     "x": 0.4292,
+     "y": 0.4428,
+     "confidence": 0.82
+    },
+    "left_knee": {
+     "x": 0.5245,
+     "y": 0.3693,
+     "confidence": 0.883
+    },
+    "right_knee": {
+     "x": 0.3831,
+     "y": 0.3566,
+     "confidence": 0.934
+    },
+    "left_ankle": {
+     "x": 0.5736,
+     "y": 0.2803,
+     "confidence": 0.913
+    },
+    "right_ankle": {
+     "x": 0.4261,
+     "y": 0.293,
+     "confidence": 0.932
+    },
+    "neck": {
+     "x": 0.4123,
+     "y": 0.5495,
+     "confidence": 0.826
+    },
+    "pelvis": {
+     "x": 0.4692,
+     "y": 0.4477,
+     "confidence": 0.811
+    }
+   }
+  },
+  "trophy_pose": {
+   "timestamp": 2.2566824644549763,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.4835,
+     "y": 0.5529,
+     "confidence": 0.7
+    },
+    "left_shoulder": {
+     "x": 0.5486,
+     "y": 0.5304,
+     "confidence": 0.859
+    },
+    "right_shoulder": {
+     "x": 0.4607,
+     "y": 0.487,
+     "confidence": 0.799
+    },
+    "left_elbow": {
+     "x": 0.5551,
+     "y": 0.5858,
+     "confidence": 0.824
+    },
+    "right_elbow": {
+     "x": 0.4118,
+     "y": 0.4555,
+     "confidence": 0.867
+    },
+    "left_wrist": {
+     "x": 0.5454,
+     "y": 0.6413,
+     "confidence": 0.89
+    },
+    "right_wrist": {
+     "x": 0.3239,
+     "y": 0.484,
+     "confidence": 0.81
+    },
+    "left_hip": {
+     "x": 0.6235,
+     "y": 0.4136,
+     "confidence": 0.847
+    },
+    "right_hip": {
+     "x": 0.5291,
+     "y": 0.4076,
+     "confidence": 0.862
+    },
+    "left_knee": {
+     "x": 0.5812,
+     "y": 0.3357,
+     "confidence": 0.87
+    },
+    "right_knee": {
+     "x": 0.4639,
+     "y": 0.3372,
+     "confidence": 0.833
+    },
+    "left_ankle": {
+     "x": 0.5812,
+     "y": 0.2758,
+     "confidence": 0.896
+    },
+    "right_ankle": {
+     "x": 0.4379,
+     "y": 0.2907,
+     "confidence": 0.88
+    },
+    "neck": {
+     "x": 0.5047,
+     "y": 0.5087,
+     "confidence": 0.799
+    },
+    "pelvis": {
+     "x": 0.5763,
+     "y": 0.4106,
+     "confidence": 0.847
+    }
+   }
+  },
+  "contact": {
+   "timestamp": 2.6445497630331753,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.7646,
+     "y": 0.6467,
+     "confidence": 0.651
+    },
+    "left_shoulder": {
+     "x": 0.7719,
+     "y": 0.5754,
+     "confidence": 0.784
+    },
+    "right_shoulder": {
+     "x": 0.7018,
+     "y": 0.6297,
+     "confidence": 0.748
+    },
+    "left_elbow": {
+     "x": 0.7793,
+     "y": 0.5109,
+     "confidence": 0.822
+    },
+    "right_elbow": {
+     "x": 0.7092,
+     "y": 0.6807,
+     "confidence": 0.795
+    },
+    "left_wrist": {
+     "x": 0.8236,
+     "y": 0.5397,
+     "confidence": 0.777
+    },
+    "right_wrist": {
+     "x": 0.7313,
+     "y": 0.7384,
+     "confidence": 0.792
+    },
+    "left_hip": {
+     "x": 0.6538,
+     "y": 0.4973,
+     "confidence": 0.842
+    },
+    "right_hip": {
+     "x": 0.5763,
+     "y": 0.5109,
+     "confidence": 0.81
+    },
+    "left_knee": {
+     "x": 0.6612,
+     "y": 0.409,
+     "confidence": 0.927
+    },
+    "right_knee": {
+     "x": 0.5578,
+     "y": 0.4124,
+     "confidence": 0.882
+    },
+    "left_ankle": {
+     "x": 0.6501,
+     "y": 0.319,
+     "confidence": 0.935
+    },
+    "right_ankle": {
+     "x": 0.5283,
+     "y": 0.3275,
+     "confidence": 0.935
+    },
+    "neck": {
+     "x": 0.7369,
+     "y": 0.6026,
+     "confidence": 0.748
+    },
+    "pelvis": {
+     "x": 0.6151,
+     "y": 0.5041,
+     "confidence": 0.81
+    }
+   }
+  }
+ },
+ "serve_4.mov": {
+  "release": {
+   "timestamp": 4.797460317460317,
+   "aspect_ratio": 0.8008,
+   "keypoints": {
+    "nose": {
+     "x": 0.3133,
+     "y": 0.5765,
+     "confidence": 0.711
+    },
+    "left_shoulder": {
+     "x": 0.3571,
+     "y": 0.5397,
+     "confidence": 0.787
+    },
+    "right_shoulder": {
+     "x": 0.2476,
+     "y": 0.5029,
+     "confidence": 0.817
+    },
+    "left_elbow": {
+     "x": 0.403,
+     "y": 0.6011,
+     "confidence": 0.773
+    },
+    "right_elbow": {
+     "x": 0.2082,
+     "y": 0.4503,
+     "confidence": 0.785
+    },
+    "left_wrist": {
+     "x": 0.4709,
+     "y": 0.6501,
+     "confidence": 0.771
+    },
+    "right_wrist": {
+     "x": 0.1929,
+     "y": 0.4082,
+     "confidence": 0.75
+    },
+    "left_hip": {
+     "x": 0.3483,
+     "y": 0.3872,
+     "confidence": 0.757
+    },
+    "right_hip": {
+     "x": 0.2783,
+     "y": 0.3872,
+     "confidence": 0.745
+    },
+    "left_knee": {
+     "x": 0.3505,
+     "y": 0.2802,
+     "confidence": 0.883
+    },
+    "right_knee": {
+     "x": 0.2235,
+     "y": 0.2662,
+     "confidence": 0.855
+    },
+    "left_ankle": {
+     "x": 0.333,
+     "y": 0.1943,
+     "confidence": 0.941
+    },
+    "right_ankle": {
+     "x": 0.2016,
+     "y": 0.2171,
+     "confidence": 0.903
+    },
+    "neck": {
+     "x": 0.3023,
+     "y": 0.5213,
+     "confidence": 0.787
+    },
+    "pelvis": {
+     "x": 0.3133,
+     "y": 0.3872,
+     "confidence": 0.745
+    }
+   }
+  },
+  "trophy_pose": {
+   "timestamp": 5.063985890652557,
+   "aspect_ratio": 0.8008,
+   "keypoints": {
+    "nose": {
+     "x": 0.3274,
+     "y": 0.5732,
+     "confidence": 0.664
+    },
+    "left_shoulder": {
+     "x": 0.3745,
+     "y": 0.5471,
+     "confidence": 0.757
+    },
+    "right_shoulder": {
+     "x": 0.2894,
+     "y": 0.4891,
+     "confidence": 0.756
+    },
+    "left_elbow": {
+     "x": 0.3944,
+     "y": 0.6196,
+     "confidence": 0.863
+    },
+    "right_elbow": {
+     "x": 0.2296,
+     "y": 0.4601,
+     "confidence": 0.837
+    },
+    "left_wrist": {
+     "x": 0.4216,
+     "y": 0.6878,
+     "confidence": 0.879
+    },
+    "right_wrist": {
+     "x": 0.1753,
+     "y": 0.5094,
+     "confidence": 0.817
+    },
+    "left_hip": {
+     "x": 0.4071,
+     "y": 0.3876,
+     "confidence": 0.769
+    },
+    "right_hip": {
+     "x": 0.3383,
+     "y": 0.3862,
+     "confidence": 0.761
+    },
+    "left_knee": {
+     "x": 0.3836,
+     "y": 0.2687,
+     "confidence": 0.895
+    },
+    "right_knee": {
+     "x": 0.2894,
+     "y": 0.2847,
+     "confidence": 0.878
+    },
+    "left_ankle": {
+     "x": 0.3238,
+     "y": 0.1947,
+     "confidence": 0.858
+    },
+    "right_ankle": {
+     "x": 0.2803,
+     "y": 0.2063,
+     "confidence": 0.888
+    },
+    "neck": {
+     "x": 0.332,
+     "y": 0.5181,
+     "confidence": 0.756
+    },
+    "pelvis": {
+     "x": 0.3727,
+     "y": 0.3869,
+     "confidence": 0.761
+    }
+   }
+  },
+  "contact": {
+   "timestamp": 5.363827160493827,
+   "aspect_ratio": 0.8008,
+   "keypoints": {
+    "nose": {
+     "x": 0.5174,
+     "y": 0.6403,
+     "confidence": 0.634
+    },
+    "left_shoulder": {
+     "x": 0.478,
+     "y": 0.569,
+     "confidence": 0.685
+    },
+    "right_shoulder": {
+     "x": 0.4429,
+     "y": 0.6436,
+     "confidence": 0.729
+    },
+    "left_elbow": {
+     "x": 0.4346,
+     "y": 0.501,
+     "confidence": 0.663
+    },
+    "right_elbow": {
+     "x": 0.4553,
+     "y": 0.7116,
+     "confidence": 0.721
+    },
+    "left_wrist": {
+     "x": 0.4822,
+     "y": 0.5242,
+     "confidence": 0.68
+    },
+    "right_wrist": {
+     "x": 0.4822,
+     "y": 0.7812,
+     "confidence": 0.789
+    },
+    "left_hip": {
+     "x": 0.4077,
+     "y": 0.4778,
+     "confidence": 0.746
+    },
+    "right_hip": {
+     "x": 0.3642,
+     "y": 0.5044,
+     "confidence": 0.722
+    },
+    "left_knee": {
+     "x": 0.4097,
+     "y": 0.3634,
+     "confidence": 0.826
+    },
+    "right_knee": {
+     "x": 0.3393,
+     "y": 0.3817,
+     "confidence": 0.763
+    },
+    "left_ankle": {
+     "x": 0.3621,
+     "y": 0.2474,
+     "confidence": 0.842
+    },
+    "right_ankle": {
+     "x": 0.3207,
+     "y": 0.259,
+     "confidence": 0.845
+    },
+    "neck": {
+     "x": 0.4605,
+     "y": 0.6063,
+     "confidence": 0.685
+    },
+    "pelvis": {
+     "x": 0.3859,
+     "y": 0.4911,
+     "confidence": 0.722
+    }
+   }
+  }
+ },
+ "vesa_slow_mo.mov": {
+  "release": {
+   "timestamp": 0.3080048076923077,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.3823,
+     "y": 0.6019,
+     "confidence": 1.061
+    },
+    "left_shoulder": {
+     "x": 0.4298,
+     "y": 0.5549,
+     "confidence": 0.869
+    },
+    "right_shoulder": {
+     "x": 0.2755,
+     "y": 0.5429,
+     "confidence": 0.903
+    },
+    "left_elbow": {
+     "x": 0.4559,
+     "y": 0.5768,
+     "confidence": 0.908
+    },
+    "right_elbow": {
+     "x": 0.1806,
+     "y": 0.5058,
+     "confidence": 0.895
+    },
+    "left_wrist": {
+     "x": 0.4867,
+     "y": 0.6139,
+     "confidence": 0.956
+    },
+    "right_wrist": {
+     "x": 0.0904,
+     "y": 0.4709,
+     "confidence": 0.987
+    },
+    "left_hip": {
+     "x": 0.4179,
+     "y": 0.4229,
+     "confidence": 0.816
+    },
+    "right_hip": {
+     "x": 0.323,
+     "y": 0.4207,
+     "confidence": 0.839
+    },
+    "left_knee": {
+     "x": 0.4369,
+     "y": 0.3334,
+     "confidence": 0.961
+    },
+    "right_knee": {
+     "x": 0.3016,
+     "y": 0.3323,
+     "confidence": 0.94
+    },
+    "left_ankle": {
+     "x": 0.4583,
+     "y": 0.2406,
+     "confidence": 1.125
+    },
+    "right_ankle": {
+     "x": 0.3301,
+     "y": 0.2526,
+     "confidence": 1.032
+    },
+    "neck": {
+     "x": 0.3527,
+     "y": 0.5489,
+     "confidence": 0.869
+    },
+    "pelvis": {
+     "x": 0.3705,
+     "y": 0.4218,
+     "confidence": 0.816
+    }
+   }
+  },
+  "trophy_pose": {
+   "timestamp": 1.4715785256410256,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.3696,
+     "y": 0.5487,
+     "confidence": 0.865
+    },
+    "left_shoulder": {
+     "x": 0.4382,
+     "y": 0.5214,
+     "confidence": 0.913
+    },
+    "right_shoulder": {
+     "x": 0.3134,
+     "y": 0.4812,
+     "confidence": 0.916
+    },
+    "left_elbow": {
+     "x": 0.4226,
+     "y": 0.5789,
+     "confidence": 0.949
+    },
+    "right_elbow": {
+     "x": 0.2259,
+     "y": 0.451,
+     "confidence": 0.979
+    },
+    "left_wrist": {
+     "x": 0.407,
+     "y": 0.6377,
+     "confidence": 0.995
+    },
+    "right_wrist": {
+     "x": 0.1323,
+     "y": 0.464,
+     "confidence": 0.911
+    },
+    "left_hip": {
+     "x": 0.4539,
+     "y": 0.3864,
+     "confidence": 0.864
+    },
+    "right_hip": {
+     "x": 0.3539,
+     "y": 0.385,
+     "confidence": 0.871
+    },
+    "left_knee": {
+     "x": 0.4351,
+     "y": 0.3031,
+     "confidence": 0.969
+    },
+    "right_knee": {
+     "x": 0.279,
+     "y": 0.2859,
+     "confidence": 0.949
+    },
+    "left_ankle": {
+     "x": 0.4258,
+     "y": 0.2285,
+     "confidence": 1.008
+    },
+    "right_ankle": {
+     "x": 0.2946,
+     "y": 0.2543,
+     "confidence": 0.933
+    },
+    "neck": {
+     "x": 0.3758,
+     "y": 0.5013,
+     "confidence": 0.913
+    },
+    "pelvis": {
+     "x": 0.4039,
+     "y": 0.3857,
+     "confidence": 0.864
+    }
+   }
+  },
+  "contact": {
+   "timestamp": 4.722740384615385,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.6498,
+     "y": 0.5998,
+     "confidence": 0.695
+    },
+    "left_shoulder": {
+     "x": 0.6034,
+     "y": 0.5434,
+     "confidence": 0.805
+    },
+    "right_shoulder": {
+     "x": 0.5543,
+     "y": 0.6023,
+     "confidence": 0.804
+    },
+    "left_elbow": {
+     "x": 0.6389,
+     "y": 0.4932,
+     "confidence": 0.866
+    },
+    "right_elbow": {
+     "x": 0.598,
+     "y": 0.6513,
+     "confidence": 0.816
+    },
+    "left_wrist": {
+     "x": 0.7152,
+     "y": 0.5208,
+     "confidence": 0.903
+    },
+    "right_wrist": {
+     "x": 0.6498,
+     "y": 0.7065,
+     "confidence": 1.03
+    },
+    "left_hip": {
+     "x": 0.478,
+     "y": 0.4669,
+     "confidence": 0.793
+    },
+    "right_hip": {
+     "x": 0.4098,
+     "y": 0.4832,
+     "confidence": 0.758
+    },
+    "left_knee": {
+     "x": 0.4971,
+     "y": 0.3753,
+     "confidence": 0.89
+    },
+    "right_knee": {
+     "x": 0.3716,
+     "y": 0.3853,
+     "confidence": 0.906
+    },
+    "left_ankle": {
+     "x": 0.4643,
+     "y": 0.2774,
+     "confidence": 0.947
+    },
+    "right_ankle": {
+     "x": 0.3089,
+     "y": 0.2862,
+     "confidence": 0.978
+    },
+    "neck": {
+     "x": 0.5789,
+     "y": 0.5729,
+     "confidence": 0.804
+    },
+    "pelvis": {
+     "x": 0.4439,
+     "y": 0.475,
+     "confidence": 0.758
+    }
+   }
+  }
+ },
+ "alcaraz_serve_1.mov": {
+  "release": {
+   "timestamp": 6.709946018893387,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.4282,
+     "y": 0.5579,
+     "confidence": 0.787
+    },
+    "left_shoulder": {
+     "x": 0.4824,
+     "y": 0.5341,
+     "confidence": 0.824
+    },
+    "right_shoulder": {
+     "x": 0.3642,
+     "y": 0.5081,
+     "confidence": 0.882
+    },
+    "left_elbow": {
+     "x": 0.5685,
+     "y": 0.559,
+     "confidence": 0.849
+    },
+    "right_elbow": {
+     "x": 0.3445,
+     "y": 0.4639,
+     "confidence": 0.909
+    },
+    "left_wrist": {
+     "x": 0.6522,
+     "y": 0.585,
+     "confidence": 0.789
+    },
+    "right_wrist": {
+     "x": 0.3371,
+     "y": 0.4243,
+     "confidence": 0.895
+    },
+    "left_hip": {
+     "x": 0.5242,
+     "y": 0.4322,
+     "confidence": 0.814
+    },
+    "right_hip": {
+     "x": 0.4454,
+     "y": 0.4277,
+     "confidence": 0.803
+    },
+    "left_knee": {
+     "x": 0.539,
+     "y": 0.3665,
+     "confidence": 0.917
+    },
+    "right_knee": {
+     "x": 0.4159,
+     "y": 0.3632,
+     "confidence": 0.873
+    },
+    "left_ankle": {
+     "x": 0.5365,
+     "y": 0.2964,
+     "confidence": 0.947
+    },
+    "right_ankle": {
+     "x": 0.4257,
+     "y": 0.3065,
+     "confidence": 0.887
+    },
+    "neck": {
+     "x": 0.4233,
+     "y": 0.5211,
+     "confidence": 0.824
+    },
+    "pelvis": {
+     "x": 0.4848,
+     "y": 0.4299,
+     "confidence": 0.803
+    }
+   }
+  },
+  "trophy_pose": {
+   "timestamp": 8.74629779577148,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.4817,
+     "y": 0.5223,
+     "confidence": 0.704
+    },
+    "left_shoulder": {
+     "x": 0.5512,
+     "y": 0.5052,
+     "confidence": 0.834
+    },
+    "right_shoulder": {
+     "x": 0.4655,
+     "y": 0.469,
+     "confidence": 0.872
+    },
+    "left_elbow": {
+     "x": 0.5211,
+     "y": 0.5521,
+     "confidence": 0.856
+    },
+    "right_elbow": {
+     "x": 0.3915,
+     "y": 0.4446,
+     "confidence": 0.868
+    },
+    "left_wrist": {
+     "x": 0.4956,
+     "y": 0.5925,
+     "confidence": 0.836
+    },
+    "right_wrist": {
+     "x": 0.3568,
+     "y": 0.4584,
+     "confidence": 0.717
+    },
+    "left_hip": {
+     "x": 0.6044,
+     "y": 0.3977,
+     "confidence": 0.852
+    },
+    "right_hip": {
+     "x": 0.528,
+     "y": 0.4009,
+     "confidence": 0.901
+    },
+    "left_knee": {
+     "x": 0.5442,
+     "y": 0.3413,
+     "confidence": 0.837
+    },
+    "right_knee": {
+     "x": 0.4979,
+     "y": 0.3488,
+     "confidence": 0.909
+    },
+    "left_ankle": {
+     "x": 0.5026,
+     "y": 0.2987,
+     "confidence": 0.94
+    },
+    "right_ankle": {
+     "x": 0.454,
+     "y": 0.3041,
+     "confidence": 0.934
+    },
+    "neck": {
+     "x": 0.5083,
+     "y": 0.4871,
+     "confidence": 0.834
+    },
+    "pelvis": {
+     "x": 0.5662,
+     "y": 0.3993,
+     "confidence": 0.852
+    }
+   }
+  },
+  "contact": {
+   "timestamp": 10.114993252361673,
+   "aspect_ratio": 0.46,
+   "keypoints": {
+    "nose": {
+     "x": 0.7148,
+     "y": 0.5913,
+     "confidence": 0.53
+    },
+    "left_shoulder": {
+     "x": 0.6847,
+     "y": 0.5428,
+     "confidence": 0.629
+    },
+    "right_shoulder": {
+     "x": 0.6787,
+     "y": 0.5788,
+     "confidence": 0.626
+    },
+    "left_elbow": {
+     "x": 0.6726,
+     "y": 0.4957,
+     "confidence": 0.542
+    },
+    "right_elbow": {
+     "x": 0.7028,
+     "y": 0.619,
+     "confidence": 0.572
+    },
+    "left_wrist": {
+     "x": 0.7449,
+     "y": 0.504,
+     "confidence": 0.591
+    },
+    "right_wrist": {
+     "x": 0.7359,
+     "y": 0.6633,
+     "confidence": 0.539
+    },
+    "left_hip": {
+     "x": 0.6004,
+     "y": 0.4832,
+     "confidence": 0.732
+    },
+    "right_hip": {
+     "x": 0.5612,
+     "y": 0.4929,
+     "confidence": 0.736
+    },
+    "left_knee": {
+     "x": 0.6154,
+     "y": 0.414,
+     "confidence": 0.861
+    },
+    "right_knee": {
+     "x": 0.519,
+     "y": 0.4236,
+     "confidence": 0.812
+    },
+    "left_ankle": {
+     "x": 0.5883,
+     "y": 0.3405,
+     "confidence": 0.876
+    },
+    "right_ankle": {
+     "x": 0.4678,
+     "y": 0.3502,
+     "confidence": 0.872
+    },
+    "neck": {
+     "x": 0.6817,
+     "y": 0.5608,
+     "confidence": 0.626
+    },
+    "pelvis": {
+     "x": 0.5808,
+     "y": 0.4881,
+     "confidence": 0.732
+    }
+   }
+  }
+ }
+}

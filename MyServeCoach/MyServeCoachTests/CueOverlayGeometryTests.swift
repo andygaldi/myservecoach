@@ -5,13 +5,15 @@ import CoreGraphics
 @Suite("CueOverlayGeometry Tests")
 struct CueOverlayGeometryTests {
 
-    private func frame(_ keypoints: [String: (Float, Float)]) -> BackendFrame {
+    /// `aspectRatio` 1 is the square-normalized space most fixtures below were written in, where
+    /// normalized offsets equal on-image offsets; the true-degree tests pass the 9:16 capture ratio.
+    func frame(_ keypoints: [String: (Float, Float)], aspectRatio: Double = 1) -> BackendFrame {
         BackendFrame(timestamp: 0, keypoints: keypoints.mapValues {
             BackendKeypoint(x: $0.0, y: $0.1, confidence: 0.9)
-        })
+        }, aspectRatio: aspectRatio)
     }
 
-    private func cue(
+    func cue(
         metric: String, joints: [String], comparison: String,
         threshold: Double? = nil, min: Double? = nil, max: Double? = nil,
         measured: Double? = 0
@@ -25,7 +27,7 @@ struct CueOverlayGeometryTests {
 
     /// Keypoints are `Float` on the wire and `CGFloat` (Double) in geometry, so values like 0.6
     /// don't survive the widening exactly — every point comparison here is tolerance-based.
-    private func isClose(_ a: CGPoint, _ b: CGPoint, tolerance: CGFloat = 0.0001) -> Bool {
+    func isClose(_ a: CGPoint, _ b: CGPoint, tolerance: CGFloat = 0.0001) -> Bool {
         abs(a.x - b.x) < tolerance && abs(a.y - b.y) < tolerance
     }
 

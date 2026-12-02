@@ -1,5 +1,6 @@
 import math
 
+from app.engine.context import DEFAULT_CONTEXT, ServeContext
 from app.models import BoundingBox, Detection, Frame, ServePhase
 from app.engine.angles import (
     arm_straightness_angle,
@@ -9,13 +10,6 @@ from app.engine.angles import (
     knee_flexion_angle,
     MIN_CONFIDENCE,
 )
-
-# Hardcoded right-handed server. A wrong hitting side previously produced only wrong cues;
-# since P6d, segment_serves' serve *count* also derives from the hitting wrist, so a wrong
-# side now miscounts serves too. P7b promotes this from known limitation to prerequisite —
-# it must become configurable before behind-camera work, which can't assume handedness from
-# framing alone.
-HANDEDNESS: dict[str, str] = {"hitting": "right", "toss": "left"}
 
 MIN_REST_SECONDS = 0.3
 LOW_MOTION_VELOCITY_THRESHOLD = 0.03  # normalized units per second
@@ -204,6 +198,7 @@ def segment_serves(
     floor_k: float = HITTING_WRIST_FLOOR_K,
     min_peak_separation_seconds: float = MIN_PEAK_SEPARATION_SECONDS,
     min_peak_score: float = MIN_PEAK_SCORE,
+    context: ServeContext = DEFAULT_CONTEXT,
 ) -> list[list[Frame]]:
     """Split a continuous recording's frames into per-serve sub-lists.
 
@@ -223,6 +218,7 @@ def segment_serves(
             floor_k=floor_k,
             min_peak_separation_seconds=min_peak_separation_seconds,
             min_peak_score=min_peak_score,
+            context=context,
         )
     ]
 
@@ -234,6 +230,7 @@ def segment_serves_with_peaks(
     floor_k: float = HITTING_WRIST_FLOOR_K,
     min_peak_separation_seconds: float = MIN_PEAK_SEPARATION_SECONDS,
     min_peak_score: float = MIN_PEAK_SCORE,
+    context: ServeContext = DEFAULT_CONTEXT,
 ) -> list[tuple[list[Frame], float]]:
     """Same split as `segment_serves`, additionally pairing each segment with its accepted
     peak's timestamp — the live Set Goal chunk endpoint needs a segment's peak to decide whether
@@ -243,7 +240,7 @@ def segment_serves_with_peaks(
     if not frames:
         return []
 
-    hitting = HANDEDNESS["hitting"]
+    hitting = context.hitting
     peaks = _find_serve_peaks(
         frames, hitting, floor_k, min_peak_separation_seconds, min_peak_score
     )
@@ -388,10 +385,12 @@ def _weighted_best(signals: list[tuple[float, dict[int, float]]]) -> int | None:
 
 
 def detect_phases(
-    frames: list[Frame], detections: list[list[Detection]] | None = None
+    frames: list[Frame],
+    detections: list[list[Detection]] | None = None,
+    context: ServeContext = DEFAULT_CONTEXT,
 ) -> dict[ServePhase, Frame | None]:
-    hitting = HANDEDNESS["hitting"]
-    toss = HANDEDNESS["toss"]
+    hitting = context.hitting
+    toss = context.toss
 
     # 0. Release: first frame where a detected ball is above the toss hand *and* the toss wrist
     #    has already risen above the toss shoulder. The wrist-above-shoulder condition guards
@@ -425,7 +424,7 @@ def detect_phases(
                 release_idx = i
                 break
 
-    # 1. Trophy pose: combined lowest-hip-height + straightest-toss-arm signal, bounded to
+    # 1. Trophy pose: lowest hip height, plus (open side only) the straightest toss arm, bounded to
     #    [release, contact) so the search can't wander into an unrelated part of the clip (e.g. a
     #    non-serve motion elsewhere in the segment). Contact isn't known yet at this point, so a
     #    throwaway *preliminary* contact estimate (searched from release onward) stands in for the
@@ -455,7 +454,13 @@ def detect_phases(
     hip_norm = _min_max_normalize({i: -v for i, v in _smooth_series(hip_heights, TROPHY_SMOOTHING_WINDOW).items()})
     toss_arm_norm = _min_max_normalize(_smooth_series(toss_arm_angles, TROPHY_SMOOTHING_WINDOW))
 
-    trophy_idx = _weighted_best([(TROPHY_HIP_WEIGHT, hip_norm), (TROPHY_TOSS_ARM_WEIGHT, toss_arm_norm)])
+    # From behind the server the toss arm reads straightest as it rises, 0.2 to 0.5 s before the
+    # trophy pose, so on its own it drags the pick early (up to 0.35 s on real serves) and the
+    # crouch depth alone lands within 0.11 s of hand labels. Open side keeps the combined signal.
+    trophy_signals = [(TROPHY_HIP_WEIGHT, hip_norm)]
+    if context.view == "open_side":
+        trophy_signals.append((TROPHY_TOSS_ARM_WEIGHT, toss_arm_norm))
+    trophy_idx = _weighted_best(trophy_signals)
 
     # 1b. Start: the frame with the lowest toss-wrist height, searched before release (or before
     #     trophy pose if release didn't resolve) — marks the bottom of the toss backswing right

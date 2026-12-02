@@ -6,6 +6,7 @@ from pydantic import BaseModel, model_validator
 
 from app.models import Cue, Detection, Frame, ServePhase, Severity
 from app.engine.angles import (
+    angle_xy,
     compute_angle,
     joint_xy,
     keypoint_x,
@@ -84,9 +85,9 @@ def compute_metric_value(
             return None
         return x0 - x1
     if metric == "angle":
-        a = joint_xy(frame, joints[0])
-        b = joint_xy(frame, joints[1])
-        c = joint_xy(frame, joints[2])
+        a = angle_xy(frame, joints[0])
+        b = angle_xy(frame, joints[1])
+        c = angle_xy(frame, joints[2])
         if a is None or b is None or c is None:
             return None
         return compute_angle(a, b, c)

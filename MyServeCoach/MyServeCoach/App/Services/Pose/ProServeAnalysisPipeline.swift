@@ -16,7 +16,7 @@ struct AssessmentServeResult: Sendable {
 }
 
 protocol ProServeAnalyzing: Sendable {
-    func analyze(videoURL: URL) async throws -> [AssessmentServeResult]
+    func analyze(videoURL: URL, angle: RecordingAngle) async throws -> [AssessmentServeResult]
 }
 
 enum ProServeAnalysisError: Error, Equatable {
@@ -54,8 +54,8 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
         let detections: [BackendDetection]
     }
 
-    func analyze(videoURL: URL) async throws -> [AssessmentServeResult] {
-        let segments = try await videoSegmentationService.segmentVideo(at: videoURL, sessionId: nil)
+    func analyze(videoURL: URL, angle: RecordingAngle) async throws -> [AssessmentServeResult] {
+        let segments = try await videoSegmentationService.segmentVideo(at: videoURL, sessionId: nil, angle: angle)
         guard !segments.isEmpty else {
             throw ProServeAnalysisError.noSegmentsDetected
         }
@@ -66,7 +66,7 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
 
         for (index, segment) in segments.enumerated() {
             let coaching = try await coachingService.analyze(
-                frames: segment.frames, detections: segment.detections, sessionId: nil
+                frames: segment.frames, detections: segment.detections, sessionId: nil, angle: angle
             )
             coachingResults.append(coaching)
             pending += resolvePhaseFrames(from: coaching, in: segment, serveIndex: index)

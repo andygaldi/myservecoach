@@ -2,7 +2,7 @@ import pytest
 from pydantic import ValidationError
 from app.models import BoundingBox, Cue, Detection, Frame, Keypoint, ServePhase, Severity
 from app.engine.angles import segment_angle_from_vertical
-from app.engine.rules import compute_metric_value, evaluate_rules, _Rule
+from app.engine.rules import RULES_BY_ID, compute_metric_value, evaluate_rules, _Rule
 import app.engine.rules as rules_module
 from conftest import make_frame
 
@@ -12,7 +12,7 @@ from conftest import make_frame
 # compute_metric_value() during Phase P5 implementation (see phases/2026-07-09-p5-rule-
 # calibration-2d/plan.md Group 5 run notes).
 
-# release_toss_arm_straight: shoulder/elbow/wrist collinear vertical → 180° ≥ 155 ✓
+# release_toss_arm_straight: shoulder/elbow/wrist collinear vertical → 180° ✓
 # release_toss_hand_eye_height: wrist y=0.95, nose y=0.9 → diff=+0.05, in [-0.11,0.10] ✓
 PERFECT_RELEASE = {
     "left_shoulder": {"x": 0.4, "y": 0.6, "confidence": 0.9},
@@ -21,10 +21,10 @@ PERFECT_RELEASE = {
     "nose":          {"x": 0.4, "y": 0.9, "confidence": 0.9},
 }
 
-# trophy_toss_arm_straight: shoulder/elbow/wrist collinear vertical → 180° ≥ 145 ✓
-# trophy_toss_arm_vertical: shoulder->wrist perfectly vertical → 0° ≤ 45 ✓
+# trophy_toss_arm_straight: shoulder/elbow/wrist collinear vertical → 180° ✓
+# trophy_toss_arm_vertical: shoulder->wrist perfectly vertical → 0° ✓
 # trophy_hitting_elbow_shoulder_line: left_shoulder/right_shoulder/right_elbow collinear
-#   horizontal (elbow extended out in line with the shoulders) → 180°, in [155,180] ✓
+#   horizontal (elbow extended out in line with the shoulders) → 180° ✓
 PERFECT_TROPHY = {
     "left_shoulder":  {"x": 0.4, "y": 0.6, "confidence": 0.9},
     "left_elbow":     {"x": 0.4, "y": 0.75, "confidence": 0.9},
@@ -42,7 +42,7 @@ PERFECT_RACKET_DROP_DETECTIONS = [
     Detection(label="ball", confidence=0.9, bbox=BoundingBox(x_min=0.43, x_max=0.47, y_min=0.93, y_max=0.97)),
 ]
 
-# contact_left_hip_angle: shoulder(0.4,0.6)/hip(0.4,0.3)/knee(0.55,0.1) → ≈143.1°, in [95,156] ✓
+# contact_left_hip_angle: shoulder(0.4,0.6)/hip(0.4,0.3)/knee(0.55,0.1) → ≈157° in true degrees ✓
 # contact_shoulders_stacked: right_shoulder x=0.41 vs left_shoulder x=0.4 → diff=+0.01, in [-0.09,0.04] ✓
 PERFECT_CONTACT = {
     "left_shoulder":  {"x": 0.4, "y": 0.6, "confidence": 0.9},
@@ -103,7 +103,7 @@ def test_trophy_hitting_elbow_shoulder_line_fires():
     phases = perfect_phases()
     phases[ServePhase.trophy_pose] = make_frame({
         **PERFECT_TROPHY,
-        "right_elbow": {"x": 0.8, "y": 0.4, "confidence": 0.9},  # dropped below the line → 135°
+        "right_elbow": {"x": 0.8, "y": 0.4, "confidence": 0.9},  # dropped below the line
     })
     cues = evaluate_rules(phases, perfect_detections())
     assert len(cues) == 1
@@ -115,7 +115,7 @@ def test_trophy_toss_arm_straight_fires():
     phases = perfect_phases()
     phases[ServePhase.trophy_pose] = make_frame({
         **PERFECT_TROPHY,
-        "left_elbow": {"x": 0.55, "y": 0.75, "confidence": 0.9},  # bent to the side → 90°
+        "left_elbow": {"x": 0.55, "y": 0.75, "confidence": 0.9},  # bent to the side
     })
     cues = evaluate_rules(phases, perfect_detections())
     assert len(cues) == 1
@@ -127,7 +127,7 @@ def test_trophy_toss_arm_vertical_fires():
     phases = perfect_phases()
     phases[ServePhase.trophy_pose] = make_frame({
         **PERFECT_TROPHY,
-        # Straight but diagonal (still 180° at elbow, so arm_straight still passes) → ~53° from vertical
+        # Straight but diagonal (still 180° at elbow, so arm_straight still passes) → ~37° from vertical in true degrees
         "left_elbow": {"x": 0.6, "y": 0.75, "confidence": 0.9},
         "left_wrist": {"x": 0.8, "y": 0.9, "confidence": 0.9},
     })
@@ -453,7 +453,7 @@ def test_cue_carries_deviation_detail_for_single_threshold_rule():
     phases = perfect_phases()
     bad_trophy = {
         **PERFECT_TROPHY,
-        # Straight but diagonal → trophy_toss_arm_vertical (lte 45) fires; arm_straight still passes.
+        # Straight but diagonal → trophy_toss_arm_vertical fires; arm_straight still passes.
         "left_elbow": {"x": 0.6, "y": 0.75, "confidence": 0.9},
         "left_wrist": {"x": 0.8, "y": 0.9, "confidence": 0.9},
     }
@@ -466,7 +466,7 @@ def test_cue_carries_deviation_detail_for_single_threshold_rule():
     assert cue.metric == "angle_from_vertical"
     assert cue.joints == ["left_shoulder", "left_wrist"]
     assert cue.comparison == "lte"
-    assert cue.threshold == 45
+    assert cue.threshold == RULES_BY_ID["trophy_toss_arm_vertical"].threshold
     assert cue.threshold_min is None
     assert cue.threshold_max is None
     # The reported value is exactly what the rule was evaluated against.
@@ -493,8 +493,9 @@ def test_cue_carries_deviation_detail_for_range_rule():
     assert cue.joints == ["left_shoulder", "right_shoulder", "right_elbow"]
     assert cue.comparison == "range"
     assert cue.threshold is None
-    assert cue.threshold_min == 155
-    assert cue.threshold_max == 180
+    rule = RULES_BY_ID["trophy_hitting_elbow_shoulder_line"]
+    assert cue.threshold_min == rule.threshold_min
+    assert cue.threshold_max == rule.threshold_max
     assert cue.measured_value == compute_metric_value(
         make_frame(bad_trophy), "angle", ["left_shoulder", "right_shoulder", "right_elbow"]
     )
@@ -555,7 +556,7 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         monkeypatch.setattr(rules_module, "_RULES", [failing])
 
         phases = {failing.phase: frame}
-        cues = evaluate_rules(phases, {failing.phase: detections})
+        cues = evaluate_rules(phases, {failing.phase: detections}, view=rule.view)
         assert len(cues) == 1, f"rule {rule.id} produced no cue to inspect"
 
         cue = cues[0]
@@ -567,3 +568,81 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         assert cue.measured_value == compute_metric_value(
             frame, rule.metric, rule.joints, detections
         )
+
+
+# --- True-degree angle metrics ---
+# The "angle" and "angle_from_vertical" metrics measure in true degrees: x is scaled by the
+# frame's width/height before the angle is taken. Pixel-space fixtures with known angles.
+
+
+def _pixel_frame(points: dict[str, tuple[float, float]], width: int, height: int) -> Frame:
+    return Frame(
+        timestamp=0.0,
+        aspect_ratio=width / height,
+        keypoints={
+            name: Keypoint(x=px / width, y=1.0 - py / height, confidence=0.9)
+            for name, (px, py) in points.items()
+        },
+    )
+
+
+@pytest.mark.parametrize("width,height", [(720, 1280), (1920, 1080), (1206, 2622)])
+def test_angle_metric_reads_pixel_45_degree_angle_as_45_at_any_aspect(width, height):
+    # A right angle between axis-aligned limbs would read 90° squashed too; a diagonal limb does not.
+    frame = _pixel_frame({"s": (300, 500), "e": (300, 700), "w": (500, 500)}, width, height)
+    assert compute_metric_value(frame, "angle", ["s", "e", "w"]) == pytest.approx(45.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("width,height", [(720, 1280), (1920, 1080)])
+def test_angle_from_vertical_metric_reads_30_degree_limb_as_30_at_any_aspect(width, height):
+    frame = _pixel_frame({"a": (300, 900), "b": (300 + 100, 900 - 173.205)}, width, height)
+    assert compute_metric_value(frame, "angle_from_vertical", ["a", "b"]) == pytest.approx(30.0, abs=0.01)
+
+
+def test_angle_metric_without_aspect_ratio_assumes_locked_720x1280_capture():
+    keypoints = {
+        name: Keypoint(x=px / 720, y=1.0 - py / 1280, confidence=0.9)
+        for name, (px, py) in {"s": (300, 500), "e": (300, 700), "w": (500, 500)}.items()
+    }
+    frame = Frame(timestamp=0.0, keypoints=keypoints)  # a pre-aspect_ratio saved/posted frame
+    assert frame.aspect_ratio is None
+    assert compute_metric_value(frame, "angle", ["s", "e", "w"]) == pytest.approx(45.0, abs=1e-6)
+
+
+# --- Recalibration to true degrees: the five angle rules against the reference serves ---
+# tests/fixtures/reference_serve_phase_frames.json holds real RTMPose keypoints (with each clip's
+# real aspect ratio) at the hand-labeled release / trophy_pose / contact frames of the five P5
+# reference serves, which define the acceptable technique envelope the thresholds are drawn from.
+
+import json
+from pathlib import Path
+
+ANGLE_RULE_IDS = {
+    "release_toss_arm_straight",
+    "trophy_hitting_elbow_shoulder_line",
+    "trophy_toss_arm_straight",
+    "trophy_toss_arm_vertical",
+    "contact_left_hip_angle",
+}
+_REFERENCE_FRAMES = json.loads(
+    (Path(__file__).parent / "fixtures" / "reference_serve_phase_frames.json").read_text()
+)
+
+
+@pytest.mark.parametrize("clip", sorted(_REFERENCE_FRAMES))
+def test_reference_serves_pass_every_angle_rule(clip):
+    phases = {ServePhase(name): Frame(**frame) for name, frame in _REFERENCE_FRAMES[clip].items()}
+    fired = {cue.rule_id for cue in evaluate_rules(phases)} & ANGLE_RULE_IDS
+    assert fired == set()
+
+
+def test_reference_serve_toss_arm_vertical_is_true_degrees_not_the_squashed_value():
+    # serve_2's trophy-pose toss arm measures 17.9° in true degrees but 35.0° squashed (the value
+    # the old threshold of 45 was calibrated against).
+    frame = Frame(**_REFERENCE_FRAMES["serve_2.mov"]["trophy_pose"])
+    true_value = compute_metric_value(frame, "angle_from_vertical", ["left_shoulder", "left_wrist"])
+    squashed = compute_metric_value(
+        frame.model_copy(update={"aspect_ratio": 1.0}), "angle_from_vertical", ["left_shoulder", "left_wrist"]
+    )
+    assert true_value == pytest.approx(17.9, abs=0.1)
+    assert squashed == pytest.approx(35.0, abs=0.1)

@@ -1,0 +1,187 @@
+{
+  "_note": "Hand-labeled from per-frame contact sheets of the real clips (label precision about one sampled frame, 0.03 to 0.07 s). release = ball leaves the toss hand; trophy_pose = racket arm up behind head, toss arm still extended; racket_drop = racket lowest behind the back; contact = racket at full extension above the head. Flat-serve clips only; start/finish are not labeled.",
+  "tolerances": {
+    "release": 0.075,
+    "trophy_pose": 0.13,
+    "racket_drop": 0.13,
+    "contact": 0.075
+  },
+  "videos": {
+    "behind_right_flat_1serve_30fps_720x1280_galdi": [
+      {
+        "serve_index": 1,
+        "phases": {
+          "release": 10.13,
+          "trophy_pose": 10.67,
+          "racket_drop": 10.93,
+          "contact": 11.07
+        }
+      }
+    ],
+    "behind_right_flat_2serve_30fps_720x1280_galdi_holdout": [
+      {
+        "serve_index": 1,
+        "phases": {
+          "release": 11.77,
+          "trophy_pose": 12.3,
+          "racket_drop": 12.57,
+          "contact": 12.67
+        }
+      },
+      {
+        "serve_index": 2,
+        "phases": {
+          "release": 20.9,
+          "trophy_pose": 21.43,
+          "racket_drop": 21.7,
+          "contact": 21.87
+        }
+      }
+    ],
+    "behind_right_flat_2serve_60fps_1080x1920_galdi": [
+      {
+        "serve_index": 1,
+        "phases": {
+          "release": 12.2,
+          "trophy_pose": 12.74,
+          "racket_drop": 13.0,
+          "contact": 13.11
+        }
+      },
+      {
+        "serve_index": 2,
+        "phases": {
+          "release": 21.88,
+          "trophy_pose": 22.41,
+          "racket_drop": 22.68,
+          "contact": 22.78
+        }
+      }
+    ],
+    "behind_right_flat_3serve_30fps_720x1280_galdi": [
+      {
+        "serve_index": 1,
+        "phases": {
+          "release": 9.63,
+          "trophy_pose": 10.17,
+          "racket_drop": 10.43,
+          "contact": 10.53
+        }
+      },
+      {
+        "serve_index": 2,
+        "phases": {
+          "release": 19.57,
+          "trophy_pose": 20.13,
+          "racket_drop": 20.37,
+          "contact": 20.47
+        }
+      },
+      {
+        "serve_index": 3,
+        "phases": {
+          "release": 29.5,
+          "trophy_pose": 30.13,
+          "racket_drop": 30.37,
+          "contact": 30.46
+        }
+      }
+    ],
+    "behind_right_flat_3serve_30fps_720x1280_galdi_holdout": [
+      {
+        "serve_index": 1,
+        "phases": {
+          "release": 11.87,
+          "trophy_pose": 12.43,
+          "racket_drop": 12.67,
+          "contact": 12.8
+        }
+      },
+      {
+        "serve_index": 2,
+        "phases": {
+          "release": 22.43,
+          "trophy_pose": 22.9,
+          "racket_drop": 23.17,
+          "contact": 23.37
+        }
+      },
+      {
+        "serve_index": 3,
+        "phases": {
+          "release": 38.17,
+          "trophy_pose": 38.77,
+          "racket_drop": 38.93,
+          "contact": 39.1
+        }
+      }
+    ],
+    "behind_right_flat_3serve_60fps_1080x1920_galdi": [
+      {
+        "serve_index": 1,
+        "phases": {
+          "release": 11.57,
+          "trophy_pose": 12.17,
+          "racket_drop": 12.38,
+          "contact": 12.57
+        }
+      },
+      {
+        "serve_index": 2,
+        "phases": {
+          "release": 22.91,
+          "trophy_pose": 23.45,
+          "racket_drop": 23.61,
+          "contact": 23.7
+        }
+      },
+      {
+        "serve_index": 3,
+        "phases": {
+          "release": 34.7,
+          "trophy_pose": 35.25,
+          "racket_drop": 35.45,
+          "contact": 35.62
+        }
+      }
+    ],
+    "behind_right_flat_4serve_30fps_720x1280_galdi": [
+      {
+        "serve_index": 1,
+        "phases": {
+          "release": 10.37,
+          "trophy_pose": 10.93,
+          "racket_drop": 11.13,
+          "contact": 11.27
+        }
+      },
+      {
+        "serve_index": 2,
+        "phases": {
+          "release": 22.03,
+          "trophy_pose": 22.57,
+          "racket_drop": 22.77,
+          "contact": 22.93
+        }
+      },
+      {
+        "serve_index": 3,
+        "phases": {
+          "release": 34.03,
+          "trophy_pose": 34.57,
+          "racket_drop": 34.77,
+          "contact": 34.9
+        }
+      },
+      {
+        "serve_index": 4,
+        "phases": {
+          "release": 44.57,
+          "trophy_pose": 45.1,
+          "racket_drop": 45.3,
+          "contact": 45.46
+        }
+      }
+    ]
+  }
+}

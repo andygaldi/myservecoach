@@ -11,6 +11,7 @@ struct AssessmentHistoryPresenter {
     let serveCount: Int
     let majorCount: Int
     let minorCount: Int
+    let angleTitle: String
     let aggregatedCues: [AssessmentAggregateRow]
     let sections: [AssessmentServeSectionDisplay]
 
@@ -19,6 +20,7 @@ struct AssessmentHistoryPresenter {
         let allCues = results.flatMap(\.cues)
 
         serveCount = results.count
+        angleTitle = RecordingAngle(persisted: session.recordingAngle).title
         majorCount = allCues.filter { $0.severity == "major" }.count
         minorCount = allCues.filter { $0.severity == "minor" }.count
 

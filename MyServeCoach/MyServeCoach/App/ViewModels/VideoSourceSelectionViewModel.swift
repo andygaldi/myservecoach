@@ -21,6 +21,7 @@ final class VideoSourceSelectionViewModel {
     var navigateToAssessmentResults = false
     private(set) var assessmentResults: [AssessmentServeResult]?
     private(set) var pendingInputType: String = "imported"
+    private(set) var pendingAngle: RecordingAngle = .openSide
 
     // Not persisted (unlike selectedMode) — resets to Assessment each visit. Only read when
     // selectedMode == .pro2D.
@@ -51,6 +52,18 @@ final class VideoSourceSelectionViewModel {
         }
     }
 
+    // Same UserDefaults-backed stored-property pattern as selectedMode, for the same reason.
+    // Only read for Pro 2D Assessment; Lite and Set Goal never send a view.
+    private static let angleDefaultsKey = "com.myservecoach.recordingAngle"
+    private var _selectedAngle: RecordingAngle
+    var selectedAngle: RecordingAngle {
+        get { _selectedAngle }
+        set {
+            _selectedAngle = newValue
+            defaults.set(newValue.rawValue, forKey: Self.angleDefaultsKey)
+        }
+    }
+
     private let exporter = LibraryVideoExporter()
     private let coordinator: PipelineCoordinator
     private let proPipeline: any ProServeAnalyzing
@@ -75,6 +88,7 @@ final class VideoSourceSelectionViewModel {
         self.permissionChecker = permissionChecker
         self.defaults = defaults
         self._selectedMode = SessionMode(rawValue: defaults.string(forKey: Self.modeDefaultsKey) ?? "") ?? .lite
+        self._selectedAngle = RecordingAngle(persisted: defaults.string(forKey: Self.angleDefaultsKey) ?? "")
     }
 
     func handleLibraryButtonTap() async {
@@ -178,8 +192,10 @@ final class VideoSourceSelectionViewModel {
         }
 
         do {
-            let results = try await proPipeline.analyze(videoURL: analysisURL)
+            let angle = selectedAngle
+            let results = try await proPipeline.analyze(videoURL: analysisURL, angle: angle)
             pendingVideoURL = analysisURL
+            pendingAngle = angle
             pendingInputType = inputType
             assessmentResults = results
             navigateToAssessmentResults = true

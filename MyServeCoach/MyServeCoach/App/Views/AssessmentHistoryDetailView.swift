@@ -27,7 +27,8 @@ struct AssessmentHistoryDetailView: View {
                 AssessmentHeaderView(
                     serveCount: presenter.serveCount,
                     majorCount: presenter.majorCount,
-                    minorCount: presenter.minorCount
+                    minorCount: presenter.minorCount,
+                    angleTitle: presenter.angleTitle
                 )
                 AssessmentAggregateSection(rows: presenter.aggregatedCues)
                 ForEach(presenter.sections) { section in

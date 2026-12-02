@@ -22,6 +22,12 @@ def test_append_chunk_starts_at_zero_offset():
     assert [f.timestamp for f in buffer.frames] == pytest.approx([0.0, 1 / 30.0])
 
 
+def test_append_chunk_keeps_each_frames_aspect_ratio():
+    frame = Frame(timestamp=0.5, keypoints={}, aspect_ratio=0.5625)
+    buffer = goal_session_buffer.append_chunk("s-aspect", 2.0, [(0.5, frame, [])])
+    assert buffer.frames[0].aspect_ratio == 0.5625
+
+
 def test_second_chunk_offsets_past_first_chunks_timestamps():
     # chunk_duration is the real video duration, deliberately decoupled here from
     # sampled-frame-count/stride math — proves the offset comes from the passed-in real

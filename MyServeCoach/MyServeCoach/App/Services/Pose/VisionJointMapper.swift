@@ -27,6 +27,6 @@ enum VisionJointMapper {
             guard let backendKey = jointNameMap[visionKey] else { continue }
             keypoints[backendKey] = BackendKeypoint(x: point.x, y: point.y, confidence: point.confidence)
         }
-        return BackendFrame(timestamp: frame.timestamp, keypoints: keypoints)
+        return BackendFrame(timestamp: frame.timestamp, keypoints: keypoints, aspectRatio: frame.aspectRatio)
     }
 }
