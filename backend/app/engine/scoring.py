@@ -12,6 +12,15 @@ class UnknownGoalRuleId(ValueError):
     """Raised when a request's goal_rule_id doesn't match any rule in rules.json."""
 
 
+def validate_goal_rule_id(goal_rule_id: str, context: ServeContext) -> None:
+    """Reject a goal that names no rule, or a rule of another view: it would never fire in this
+    view and so read as a pass. Every endpoint that accepts a goal calls this before doing work."""
+    if goal_rule_id not in RULE_IDS:
+        raise UnknownGoalRuleId(f"unknown goal_rule_id: {goal_rule_id!r}")
+    if RULES_BY_ID[goal_rule_id].view != context.view:
+        raise UnknownGoalRuleId(f"goal_rule_id {goal_rule_id!r} does not apply to view {context.view!r}")
+
+
 def score_segment(
     frames: list[Frame],
     detections: list[list[Detection]] | None = None,
@@ -23,13 +32,8 @@ def score_segment(
     per request) and the goal session chunk endpoint (one call per newly-confirmed segment) —
     the single scoring code path both share.
     """
-    if goal_rule_id is not None and goal_rule_id not in RULE_IDS:
-        raise UnknownGoalRuleId(f"unknown goal_rule_id: {goal_rule_id!r}")
-    # A goal naming another view's rule would never fire in this view and so read as a pass.
-    if goal_rule_id is not None and RULES_BY_ID[goal_rule_id].view != context.view:
-        raise UnknownGoalRuleId(
-            f"goal_rule_id {goal_rule_id!r} does not apply to view {context.view!r}"
-        )
+    if goal_rule_id is not None:
+        validate_goal_rule_id(goal_rule_id, context)
 
     phase_frames = detect_phases(frames, detections, context)
 

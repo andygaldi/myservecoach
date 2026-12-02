@@ -6,6 +6,7 @@ Source: the captain's ask to start P7b with the left/right check on all 11 clips
 roadmap section (view threaded per session, behind-server rules alongside the open-side ones).
 """
 
+import functools
 import json
 from pathlib import Path
 
@@ -14,17 +15,25 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
 from app.engine.context import ServeContext
-from app.engine.phases import segment_serves
+from app.engine.phases import detect_phases, segment_serves
+from app.engine.rules import RULES_BY_ID, evaluate_rules
 from app.main import app
 from app.models import Frame
 from tools.left_right_check import check_left_right, load_fixture
 
 FIXTURES = Path(__file__).parent / "fixtures" / "behind_server"
+PHASE_LABELS = Path(__file__).parent.parent / "tools" / "behind_server_phase_labels.json"
 COUNT_GROUND_TRUTH = Path(__file__).parent.parent / "tools" / "segmentation_count_ground_truth.json"
 
 
+@functools.cache
 def _clips() -> dict[str, list[Frame]]:
     return {p.name.removesuffix(".json.gz"): load_fixture(p) for p in sorted(FIXTURES.glob("*.json.gz"))}
+
+
+def _phase_labels() -> list[tuple[str, int, dict[str, float]]]:
+    videos = json.loads(PHASE_LABELS.read_text())["videos"]
+    return [(stem, s["serve_index"], s["phases"]) for stem, serves in videos.items() for s in serves]
 
 
 def _expected_counts() -> list[tuple[str, int, bool]]:
@@ -50,6 +59,29 @@ def test_serve_count_from_behind_matches_ground_truth(stem, expected, blocking):
         # The shadow-swing clip contains ball-less swings that are pose-indistinguishable from
         # serves; it is documented as non-blocking, so only require it finds the real ones.
         assert counted >= expected
+
+
+# Hand labels came from the real clips (tools/behind_server_phase_labels.json). Contact and
+# trophy_pose are what the behind-server rules read, so they are held to the labeled tolerances;
+# release and racket_drop are looser because ball-less detection and label precision (one sampled
+# frame, 0.03 to 0.07 s) leave them 0.1 s apart on several serves. Known misses are excluded
+# and documented in the phase's validation notes rather than hidden by a wider bound.
+_PHASE_TOLERANCE = {"contact": 0.075, "trophy_pose": 0.13, "release": 0.15, "racket_drop": 0.15}
+_KNOWN_MISSES = {("behind_right_flat_2serve_30fps_720x1280_galdi_holdout", 1)}
+
+
+@pytest.mark.parametrize(
+    "stem,serve_index,labels",
+    [pytest.param(*row, id=f"{row[0][-24:]}-{row[1]}") for row in _phase_labels() if row[:2] not in _KNOWN_MISSES],
+)
+def test_behind_server_phases_land_on_hand_labeled_moments(stem, serve_index, labels):
+    context = ServeContext(view="behind_server")
+    segments = segment_serves(_clips()[stem], context=context)
+    phases = detect_phases(segments[serve_index - 1], None, context=context)
+    for name, tolerance in _PHASE_TOLERANCE.items():
+        frame = next(f for key, f in phases.items() if key.value == name)
+        assert frame is not None, name
+        assert frame.timestamp == pytest.approx(labels[name], abs=tolerance), name
 
 
 @pytest.mark.parametrize("stem", sorted(_clips()))
@@ -109,6 +141,21 @@ async def test_analyze_with_behind_server_view_runs_the_behind_server_rule_set(c
     assert len(body["phases"]) == 6
     assert body["cues"] == []
     assert body["summary"] is not None
+
+
+def test_behind_server_rules_fire_on_real_serves_and_only_behind_server_rules():
+    # Guards the empty-cues assertion above: it would also pass if the view filter dropped
+    # every rule. Over the real flat serves the behind-server set does flag something.
+    context = ServeContext(view="behind_server")
+    fired: set[str] = set()
+    for stem, frames in _clips().items():
+        if "_flat_" not in stem:
+            continue
+        for segment in segment_serves(frames, context=context):
+            phases = detect_phases(segment, None, context=context)
+            fired |= {cue.rule_id for cue in evaluate_rules(phases, None, "behind_server")}
+    assert fired
+    assert all(RULES_BY_ID[rule_id].view == "behind_server" for rule_id in fired)
 
 
 @pytest.mark.asyncio

@@ -7,9 +7,13 @@ struct AssessmentHeaderView: View {
     let serveCount: Int
     let majorCount: Int
     let minorCount: Int
+    let angleTitle: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
+            Text("Camera angle: \(angleTitle)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             Text("\(serveCount) serve\(serveCount == 1 ? "" : "s") analyzed")
                 .font(.title2.weight(.bold))
             Text("\(majorCount) major · \(minorCount) minor")

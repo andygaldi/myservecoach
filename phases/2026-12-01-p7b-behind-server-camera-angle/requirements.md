@@ -19,7 +19,7 @@
 
 | Decision | Choice | Rationale |
 |---|---|---|
-| Per-view detector constants | None added; the context carries `view` so they can be, but every constant is shared | Existing constants count 10 of 11 clips correctly from behind and place all six phases plausibly on every flat serve inspected (contact sheets in run notes). The roadmap assumed per-view constants would be needed; the data says they are not. |
+| Per-view detector constants | None added; the context carries `view` so they can be, but every constant is shared | Existing constants count 10 of 11 clips correctly from behind and place contact within 0.075 s of a hand label on all 18 flat serves; the pose-only path misses one serve and, with generic ball detections, two more misplace trophy pose and racket drop (run notes). The misses are in shared detection logic, so no per-view constant is added. The roadmap assumed per-view constants would be needed; the data says they are not. |
 | Behind-server rule set | Six rules duplicated from the open-side set with thresholds fitted to behind-server flat clips | The angle and vertical-height rules still hold from behind. `contact_shoulders_stacked` (reads shoulder width from behind: 0.09–0.11 on every serve, so it fires on all of them) and `racket_drop_ball_front` (depth axis) are dropped. `racket_drop_ball_height` is dropped because ball detection from behind is too sparse (8 of 13 serves) and noisy to calibrate. |
 | Rule ids | `behind_server_<open-side id>` | `RULE_IDS` and `RULES_BY_ID` are keyed by id; unique ids keep each view independently calibratable. |
 | Goal rules across views | `score_segment` rejects a goal rule from another view (HTTP 400) | A rule from the other view never fires, which would read as a pass. |

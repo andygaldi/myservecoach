@@ -5,8 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.models import Frame, GoalChunkResponse, GoalChunkResult, GoalPhaseFrame
 from app.engine.phases import MIN_PEAK_SEPARATION_SECONDS, segment_serves_with_peaks, slice_detections_by_segments
-from app.engine.rules import RULE_IDS
-from app.engine.scoring import score_segment
+from app.engine.context import DEFAULT_CONTEXT
+from app.engine.scoring import UnknownGoalRuleId, score_segment, validate_goal_rule_id
 from app.routers.segment import DEFAULT_STRIDE
 from app.services import goal_session_buffer
 from app.services.object_detection import ObjectDetectionModel, get_object_detection_model
@@ -51,8 +51,10 @@ def goal_session_chunk(  # sync def, not async — see latency note below
     `is_final=true` chunk. FastAPI runs sync `def` route handlers in a threadpool automatically,
     so this is the fix, not `run_in_threadpool` inside an `async def`.
     """
-    if goal_rule_id not in RULE_IDS:
-        raise HTTPException(400, f"unknown goal_rule_id: {goal_rule_id!r}")
+    try:
+        validate_goal_rule_id(goal_rule_id, DEFAULT_CONTEXT)
+    except UnknownGoalRuleId as e:
+        raise HTTPException(400, str(e))
 
     with tempfile.NamedTemporaryFile(suffix=".mov", delete=False) as tmp:
         tmp_path = Path(tmp.name)

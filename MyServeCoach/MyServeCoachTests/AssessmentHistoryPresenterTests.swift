@@ -94,6 +94,17 @@ struct AssessmentHistoryPresenterTests {
         #expect(row.totalServeCount == 3)
     }
 
+    @Test("history replay shows the camera angle the session was recorded from")
+    func angleTitleFollowsPersistedAngle() throws {
+        let context = try makeInMemoryContext()
+        let session = ServeSession(inputType: "recorded", videoURL: nil, mode: "pro2d", recordingAngle: .behindServer)
+        session.results = [ServeResult(serveIndex: 0, summary: nil)]
+        context.insert(session)
+        try context.save()
+
+        #expect(AssessmentHistoryPresenter(session: session).angleTitle == "Behind server")
+    }
+
     @Test("sections are ordered by serve index regardless of stored relationship order")
     func sectionsOrderedByServeIndex() throws {
         let context = try makeInMemoryContext()
