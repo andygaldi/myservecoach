@@ -18,9 +18,9 @@ from httpx import ASGITransport, AsyncClient
 from app.engine.angles import MIN_CONFIDENCE
 from app.engine.context import ServeContext
 from app.engine.phases import detect_phases, segment_serves, slice_detections_by_segments
-from app.engine.rules import RULES_BY_ID, compute_metric_value
+from app.engine.rules import RULES_BY_ID, evaluate_rules
 from app.main import app
-from app.models import Detection, Frame
+from app.models import Detection, Frame, ServePhase
 from tools.left_right_check import check_left_right, load_fixture
 
 FIXTURES = Path(__file__).parent / "fixtures" / "behind_server"
@@ -36,8 +36,9 @@ def _clips() -> dict[str, list[Frame]]:
 
 @functools.cache
 def _detections(stem: str) -> list[list[Detection]]:
-    # Ball and racket boxes from the project's generic YOLO model, aligned frame for frame with
-    # the keypoint fixture of the same name: what /v1/analyze receives in production.
+    # Boxes from the project's generic YOLO model, aligned frame for frame with the keypoint
+    # fixture of the same name: what /v1/analyze receives in production. Regenerate both with
+    # tools/left_right_check.py --write-fixtures ... --write-detections ... (same stride-2 sampling).
     with gzip.open(DETECTIONS / f"{stem}.json.gz", "rt") as f:
         return [[Detection.model_validate(d) for d in frame] for frame in json.load(f)]
 
@@ -103,18 +104,12 @@ def test_behind_server_phases_land_on_hand_labeled_moments(stem, serve_index, la
 def test_behind_server_rules_pass_on_the_hand_labeled_frames_of_good_serves(stem, serve_index, labels):
     # The footage is one player's good serves, so no behind-server rule may flag the frame a
     # person marked as that phase: the thresholds must sit outside what good serves measure.
-    segment, _ = _detected_phases(stem, serve_index)
-    for rule in (r for r in RULES_BY_ID.values() if r.view == "behind_server"):
-        frame = min(segment, key=lambda f: abs(f.timestamp - labels[rule.phase.value]))
-        value = compute_metric_value(frame, rule.metric, rule.joints)
-        if value is None:  # a joint under the confidence floor on that frame is not a measurement
-            continue
-        if rule.comparison == "gte":
-            assert value >= rule.threshold, rule.id
-        elif rule.comparison == "lte":
-            assert value <= rule.threshold, rule.id
-        else:
-            assert rule.threshold_min <= value <= rule.threshold_max, rule.id
+    segment = segment_serves(_clips()[stem], context=ServeContext(view="behind_server"))[serve_index - 1]
+    labeled_frames = {
+        ServePhase(name): min(segment, key=lambda f: abs(f.timestamp - labels[name]))
+        for name in ("release", "trophy_pose", "racket_drop", "contact")
+    }
+    assert evaluate_rules(labeled_frames, view="behind_server") == []
 
 
 @pytest.mark.parametrize("stem", sorted(_clips()))

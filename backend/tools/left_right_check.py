@@ -18,6 +18,7 @@ Usage:
     python backend/tools/left_right_check.py CLIP.MOV [CLIP.MOV ...]
     python backend/tools/left_right_check.py --keypoints-dir DIR     # reuse cached keypoints
     python backend/tools/left_right_check.py CLIP.MOV --write-fixtures backend/tests/fixtures/behind_server
+    python backend/tools/left_right_check.py CLIP.MOV --write-detections backend/tests/fixtures/behind_server_detections
 
 Exits non-zero when any clip fails.
 """
@@ -34,7 +35,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from app.engine.angles import MIN_CONFIDENCE
 from app.engine.phases import segment_serves_with_peaks
-from app.models import Frame, Keypoint
+from app.models import Detection, Frame, Keypoint
 
 JOINT_PAIRS = ("shoulder", "elbow", "wrist", "hip", "knee", "ankle")
 
@@ -147,6 +148,32 @@ def write_fixture(frames: list[Frame], path: Path) -> None:
         json.dump(rows, f, separators=(",", ":"))
 
 
+def write_detections(detections: list[list[Detection]], path: Path) -> None:
+    """Compact detection fixture, one list per sampled frame in step with `write_fixture`'s
+    frames: confidence rounded to 2 places, box coordinates to 3."""
+    rows = [
+        [
+            {
+                "label": d.label,
+                "confidence": round(d.confidence, 2),
+                "bbox": {k: round(v, 3) for k, v in d.bbox.model_dump().items()},
+            }
+            for d in frame
+        ]
+        for frame in detections
+    ]
+    with gzip.open(path, "wt") as f:
+        json.dump(rows, f, separators=(",", ":"))
+
+
+def _detect_clip(video: Path) -> list[list[Detection]]:
+    from app.services.object_detection import get_object_detection_model
+    from app.services.video_sampler import sample_video_frames
+
+    model = get_object_detection_model()
+    return [model.infer(img) for _, img in sample_video_frames(video, 2)]
+
+
 def _infer_clip(video: Path) -> list[Frame]:
     # Imported here so the pure checks above stay importable without the pose model.
     from app.services.pose_model import get_pose_model, image_aspect_ratio
@@ -164,12 +191,18 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("videos", nargs="*", type=Path, help="Clips to run the pose model over.")
     p.add_argument("--keypoints-dir", type=Path, help="Check cached .json/.json.gz keypoints instead of videos.")
     p.add_argument("--write-fixtures", type=Path, help="Also write each clip's compact keypoints here.")
+    p.add_argument(
+        "--write-detections",
+        type=Path,
+        help="Also run the object detector over each video and write its compact detections here.",
+    )
     return p
 
 
 def main() -> int:
     args = _build_arg_parser().parse_args()
     sources: list[tuple[str, list[Frame]]] = []
+    clip_paths = {video.stem: video for video in args.videos}
     if args.keypoints_dir:
         for path in sorted(args.keypoints_dir.glob("*.json*")):
             sources.append((path.name.split(".")[0], load_fixture(path)))
@@ -192,6 +225,9 @@ def main() -> int:
         if args.write_fixtures:
             args.write_fixtures.mkdir(parents=True, exist_ok=True)
             write_fixture(frames, args.write_fixtures / f"{name}.json.gz")
+        if args.write_detections and name in clip_paths:
+            args.write_detections.mkdir(parents=True, exist_ok=True)
+            write_detections(_detect_clip(clip_paths[name]), args.write_detections / f"{name}.json.gz")
     return 1 if failed else 0
 
 

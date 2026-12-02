@@ -424,7 +424,7 @@ def detect_phases(
                 release_idx = i
                 break
 
-    # 1. Trophy pose: combined lowest-hip-height + straightest-toss-arm signal, bounded to
+    # 1. Trophy pose: lowest hip height, plus (open side only) the straightest toss arm, bounded to
     #    [release, contact) so the search can't wander into an unrelated part of the clip (e.g. a
     #    non-serve motion elsewhere in the segment). Contact isn't known yet at this point, so a
     #    throwaway *preliminary* contact estimate (searched from release onward) stands in for the
