@@ -56,8 +56,8 @@ class RtmlibPipeline:
 
     name = "rtmlib"
 
-    def __init__(self, device: str):
-        self.pose_model = RTMPoseModel(device=device)
+    def __init__(self, device: str, pose_device: str | None = None):
+        self.pose_model = RTMPoseModel(device=pose_device or device)
         self.detection_model = ObjectDetectionModel(device=device)
 
     def run(self, images: list) -> tuple[list[dict], list[list], float, float]:
@@ -81,7 +81,7 @@ class FusedPipeline:
 
     name = "fused"
 
-    def __init__(self, device: str):
+    def __init__(self, device: str, pose_device: str | None = None):
         from rtmlib import RTMPose
         from rtmlib.tools.solution.body import Body
 
@@ -92,7 +92,7 @@ class FusedPipeline:
             onnx_model=reference.pose_model.onnx_model,
             model_input_size=reference.pose_model.model_input_size,
             backend="onnxruntime",
-            device=device,
+            device=pose_device or device,
         )
         self.detection_model = ObjectDetectionModel(device=device)
         self.device = device
@@ -225,6 +225,12 @@ def main() -> None:
     parser.add_argument("--strides", type=int, nargs="+", default=[2, 4])
     parser.add_argument("--devices", nargs="+", default=["cpu", "mps"])
     parser.add_argument("--pipelines", nargs="+", default=["rtmlib", "fused"], choices=list(PIPELINES))
+    parser.add_argument(
+        "--pose-device",
+        default=None,
+        help="pose device when it should differ from --devices (the server keeps pose on cpu "
+        "while the detector uses the host GPU); default: same as the detector's",
+    )
     parser.add_argument("--warmup", type=int, default=3, help="warm-up inferences per config before timing")
     parser.add_argument("--json", type=Path, default=None)
     args = parser.parse_args()
@@ -245,7 +251,7 @@ def main() -> None:
         for device in args.devices:
             label = f"{pipeline_name}/{device}"
             try:
-                pipeline = PIPELINES[pipeline_name](device)
+                pipeline = PIPELINES[pipeline_name](device, pose_device=args.pose_device)
                 warm = chunks[args.chunk_seconds[0]][: args.warmup]
                 pipeline.run(warm)
             except Exception as exc:  # noqa: BLE001 — an unsupported EP is a result, not a crash

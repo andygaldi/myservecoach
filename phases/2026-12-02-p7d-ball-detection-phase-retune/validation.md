@@ -55,8 +55,12 @@ have to start near 0.05 and span 0.4, so it would flag almost nothing; not added
 |---|---|---|---|---|
 | cpu | 2 | 2.30x | 1.11x | fails at 1280 |
 | cpu | 4 | 4.61x | 2.22x | passes |
-| mps (detector) | 2 | not run | 3.27x | passes |
-| mps (detector) | 4 | not run | 6.55x | passes |
+| mps detector, pose on cpu (shipped default) | 2 | not run | 2.25x (2 s chunks), 2.56x (4 s) | passes |
+| mps detector, pose on cpu (shipped default) | 4 | not run | 5.30x (2 s), 4.83x (4 s) | passes |
+
+The shipped default moves only the detector to the GPU; pose stays on the processor. An earlier
+run put pose on `mps` too (3.27x at stride 2) and overstated what ships. The probe's
+`--pose-device cpu` measures the shipped split.
 
 Set Goal's chunk endpoint takes stride 2 by default, so on the processor alone the budget no
 longer holds. The captain chose to use whichever GPU the host has: `default_detection_device`

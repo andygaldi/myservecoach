@@ -25,7 +25,8 @@ def default_detection_device() -> str:
     """DETECTION_MODEL_DEVICE if set, else the host's GPU: NVIDIA (cuda), then Apple (mps), else the
     processor. At input size 1280 the detector is most of Set Goal's per-frame cost (about 50 ms
     against 10 ms for pose), and on the processor alone Set Goal at stride 2 runs at 1.1x realtime
-    against a 1.5x gate; on Apple's GPU it runs at 2.9x. The cuda branch is unmeasured: no NVIDIA
+    against a 1.5x gate; with the detector on Apple's GPU and pose on the
+    processor it runs at 2.3x to 2.6x. The cuda branch is unmeasured: no NVIDIA
     host was available.
     """
     configured = os.environ.get("DETECTION_MODEL_DEVICE")

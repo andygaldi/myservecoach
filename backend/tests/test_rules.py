@@ -34,7 +34,7 @@ PERFECT_TROPHY = {
 }
 
 # racket_drop_ball_height/racket_drop_ball_front: ball bbox center (0.45, 0.95) relative to
-# left_shoulder (0.4, 0.6) → offset_y=+0.35 (in [0.28,0.40]), offset_x=+0.05 (in [-0.01,0.12]) ✓
+# left_shoulder (0.4, 0.6) → offset_y=+0.35 (in [0.24,0.42]), offset_x=+0.05 (in [-0.05,0.12]) ✓
 PERFECT_RACKET_DROP = {
     "left_shoulder": {"x": 0.4, "y": 0.6, "confidence": 0.9},
 }
