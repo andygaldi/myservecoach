@@ -65,9 +65,12 @@ python -m pytest tests/ -v
 
 ## Local Development
 
-`POSE_MODEL_DEVICE` / `DETECTION_MODEL_DEVICE` select the ONNX Runtime device for pose/object
-detection inference (`cpu` by default). On Apple Silicon, `DETECTION_MODEL_DEVICE=mps` is an
-optional speedup for the object detector — not required: the Set Goal chunk endpoint's fused
-pipeline (`fused/cpu`, see `phases/2026-08-28-p7-goal-library-set-goal-2d/latency-findings.md`)
-already clears its live-feedback latency budget without it. Do not set `POSE_MODEL_DEVICE=mps`:
+`POSE_MODEL_DEVICE` selects the ONNX Runtime device for pose inference (`cpu` by default).
+`DETECTION_MODEL_DEVICE` selects the object detector's device; when unset the detector uses the
+host's GPU (`cuda` on NVIDIA, else `mps` on Apple Silicon, else `cpu`). Since P7d (detector input
+size 1280) this matters for Set Goal: the fused pipeline at stride 2 (the app's fixed stride) runs
+1.11x realtime with both models on `cpu` (below the 1.5x gate) and 2.3x to 2.6x with the detector
+on `mps` and pose on `cpu`, which is what the default ships; the `cuda` path is unmeasured
+(`phases/2026-12-02-p7d-ball-detection-phase-retune/validation.md`). Docker on a Mac has no GPU
+and stays at 1.1x. Do not set `POSE_MODEL_DEVICE=mps`:
 rtmlib's bundled YOLOX-m detector fails under CoreML (`Body`'s no-bbox fallback path only).

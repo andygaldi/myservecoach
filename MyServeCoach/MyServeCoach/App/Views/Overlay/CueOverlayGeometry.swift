@@ -163,11 +163,21 @@ enum CueOverlayGeometry {
             )
         }
 
-        let ball = detections.first { $0.label == "ball" }.map {
+        // The backend measures the ball nearest the toss hand among those above the toss shoulder,
+        // which need not be the first box in the list. Mark the ball whose offset on the rule's axis reproduces the cue's number,
+        // falling back to the first ball when the cue carries no measured value.
+        let centres = detections.filter { $0.label == "ball" }.map {
             CGPoint(
                 x: CGFloat($0.bbox.xMin + $0.bbox.xMax) / 2,
                 y: CGFloat($0.bbox.yMin + $0.bbox.yMax) / 2
             )
+        }
+        let offset: (CGPoint) -> CGFloat = { metric == "ball_offset_y" ? $0.y - reference.y : $0.x - reference.x }
+        let ball: CGPoint?
+        if let measured = cue.measuredValue {
+            ball = centres.min { abs(offset($0) - CGFloat(measured)) < abs(offset($1) - CGFloat(measured)) }
+        } else {
+            ball = centres.first
         }
         return .box(rect.standardized, ball: ball)
     }

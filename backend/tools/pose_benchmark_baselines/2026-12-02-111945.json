@@ -1,0 +1,94 @@
+{
+  "generated_at": "2026-12-02T16:19:45.279190+00:00",
+  "stride": 5,
+  "videos": {
+    "ag_three_serves": {
+      "frame_count": 237,
+      "person_detection_rate": 1.0,
+      "racket_detection_rate": 0.8565400843881856,
+      "ball_detection_rate": 0.24050632911392406,
+      "avg_keypoint_confidence": 0.8560794037521807,
+      "avg_racket_confidence": 0.7219818870128669,
+      "avg_ball_confidence": 0.6319980480168995,
+      "avg_pose_fps": 7.747752213958687,
+      "avg_detection_fps": 18.882427578585204
+    },
+    "alcaraz_serve_1": {
+      "frame_count": 149,
+      "person_detection_rate": 1.0,
+      "racket_detection_rate": 0.7114093959731543,
+      "ball_detection_rate": 0.7181208053691275,
+      "avg_keypoint_confidence": 0.7956481208203889,
+      "avg_racket_confidence": 0.7223501264486673,
+      "avg_ball_confidence": 0.5374551886152998,
+      "avg_pose_fps": 2.3875080340305357,
+      "avg_detection_fps": 21.940258579733847
+    },
+    "serve_1": {
+      "frame_count": 84,
+      "person_detection_rate": 1.0,
+      "racket_detection_rate": 0.7857142857142857,
+      "ball_detection_rate": 0.2857142857142857,
+      "avg_keypoint_confidence": 0.847150089497131,
+      "avg_racket_confidence": 0.7234759479761124,
+      "avg_ball_confidence": 0.5744029792646567,
+      "avg_pose_fps": 7.867137226621994,
+      "avg_detection_fps": 19.795653896920204
+    },
+    "serve_2": {
+      "frame_count": 32,
+      "person_detection_rate": 1.0,
+      "racket_detection_rate": 0.46875,
+      "ball_detection_rate": 0.84375,
+      "avg_keypoint_confidence": 0.650788203937312,
+      "avg_racket_confidence": 0.7457374135653178,
+      "avg_ball_confidence": 0.4652579327424367,
+      "avg_pose_fps": 7.7904443529071665,
+      "avg_detection_fps": 22.44715101627774
+    },
+    "serve_3": {
+      "frame_count": 40,
+      "person_detection_rate": 1.0,
+      "racket_detection_rate": 0.7,
+      "ball_detection_rate": 1.0,
+      "avg_keypoint_confidence": 0.784399529794852,
+      "avg_racket_confidence": 0.7929697632789612,
+      "avg_ball_confidence": 0.5105526819825172,
+      "avg_pose_fps": 7.713016209179834,
+      "avg_detection_fps": 22.303333591210773
+    },
+    "serve_4": {
+      "frame_count": 76,
+      "person_detection_rate": 1.0,
+      "racket_detection_rate": 0.868421052631579,
+      "ball_detection_rate": 0.40789473684210525,
+      "avg_keypoint_confidence": 0.7626863959588502,
+      "avg_racket_confidence": 0.7553683180700649,
+      "avg_ball_confidence": 0.615313409797607,
+      "avg_pose_fps": 2.2704716391687736,
+      "avg_detection_fps": 15.165586491553292
+    },
+    "vesa_slow_mo": {
+      "frame_count": 81,
+      "person_detection_rate": 1.0,
+      "racket_detection_rate": 0.8024691358024691,
+      "ball_detection_rate": 0.7037037037037037,
+      "avg_keypoint_confidence": 0.8690884043159799,
+      "avg_racket_confidence": 0.7312310393039997,
+      "avg_ball_confidence": 0.8274992019460913,
+      "avg_pose_fps": 7.59306223447789,
+      "avg_detection_fps": 21.836289979812307
+    }
+  },
+  "aggregate": {
+    "frame_count": 699,
+    "person_detection_rate": 1.0,
+    "racket_detection_rate": 0.7854077253218884,
+    "ball_detection_rate": 0.4907010014306152,
+    "avg_keypoint_confidence": 0.8199778637618296,
+    "avg_racket_confidence": 0.7316109110314555,
+    "avg_ball_confidence": 0.6021676591812001,
+    "avg_pose_fps": 4.449126223793947,
+    "avg_detection_fps": 19.67591403175823
+  }
+}

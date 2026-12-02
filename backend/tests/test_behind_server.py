@@ -22,6 +22,7 @@ from app.engine.rules import RULES_BY_ID, evaluate_rules
 from app.main import app
 from app.models import Detection, Frame, ServePhase
 from tools.left_right_check import check_left_right, load_fixture
+from tools.phase_score import BEHIND_RELEASE_TOLERANCE
 
 FIXTURES = Path(__file__).parent / "fixtures" / "behind_server"
 DETECTIONS = Path(__file__).parent / "fixtures" / "behind_server_detections"
@@ -78,9 +79,7 @@ def test_serve_count_from_behind_matches_ground_truth(stem, expected, blocking):
 
 
 # Hand labels came from the real clips (tools/behind_server_phase_labels.json) and carry their own
-# tolerances. Release is widened to 0.15 s because the detector reads the hand peak, which runs up
-# to 0.1 s ahead of the frame where the ball visibly leaves the hand.
-_RELEASE_TOLERANCE = 0.15
+# tolerances; release is widened to BEHIND_RELEASE_TOLERANCE (see tools/phase_score.py).
 _LABELED_SERVES = [pytest.param(*row, id=f"{row[0][-24:]}-{row[1]}") for row in _phase_labels()]
 
 
@@ -94,7 +93,7 @@ def _detected_phases(stem: str, serve_index: int):
 @pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
 def test_behind_server_phases_land_on_hand_labeled_moments(stem, serve_index, labels):
     _, phases = _detected_phases(stem, serve_index)
-    for name, tolerance in {**_label_tolerances(), "release": _RELEASE_TOLERANCE}.items():
+    for name, tolerance in {**_label_tolerances(), "release": BEHIND_RELEASE_TOLERANCE}.items():
         frame = next(f for key, f in phases.items() if key.value == name)
         assert frame is not None, name
         assert frame.timestamp == pytest.approx(labels[name], abs=tolerance), name

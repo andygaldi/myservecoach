@@ -6,6 +6,7 @@ from app.engine.angles import (
     arm_straightness_angle,
     forearm_angle_from_vertical,
     hip_height,
+    joint_xy,
     keypoint_y,
     knee_flexion_angle,
     MIN_CONFIDENCE,
@@ -27,8 +28,13 @@ MIN_PEAK_SEPARATION_SECONDS = 1.5
 # across the whole count corpus score 0.0705-0.2233, so 0.02 sits ~3.5x below the weakest real
 # peak and ~5x above that artifact; every margin in [0.005, 0.05] scores identically on the corpus.
 MIN_PEAK_SCORE = 0.02
-CONTACT_WRIST_WEIGHT = 0.5
-CONTACT_PROXIMITY_WEIGHT = 0.5
+# Contact leans on wrist height; racket-ball proximity is a tie-breaker. At full detector size the
+# tossed ball is found throughout its rise, often near the racket well before contact, so a heavy
+# proximity weight pulled contact up to 0.2 s early. Scored on the hand-labeled open-side and
+# behind-server serves, every proximity weight from 0 to 0.12 gives the same fewest misses and
+# 0.15 and above adds two (P7d validation notes).
+CONTACT_WRIST_WEIGHT = 0.95
+CONTACT_PROXIMITY_WEIGHT = 0.05
 TROPHY_HIP_WEIGHT = 0.5
 TROPHY_TOSS_ARM_WEIGHT = 0.5
 # Trophy pose's window is wide relative to its two candidate frames, so smoothing over nearby
@@ -280,21 +286,41 @@ def bbox_center(bbox: BoundingBox) -> tuple[float, float]:
     return ((bbox.x_min + bbox.x_max) / 2, (bbox.y_min + bbox.y_max) / 2)
 
 
-def _detection_center_y(dets: list[Detection], label: str) -> float | None:
-    detection = next((d for d in dets if d.label == label), None)
-    if detection is None:
-        return None
-    return bbox_center(detection.bbox)[1]
+def nearest_ball(dets: list[Detection] | None, point: tuple[float, float] | None) -> Detection | None:
+    """The ball box nearest `point`. At full detector size a frame often holds two or more ball
+    boxes (a second ball on court, a bright patch on a shoe), and the first box is not reliably
+    the one that matters. Without a point to measure from, falls back to the first box.
+    """
+    balls = [d for d in dets or [] if d.label == "ball"]
+    if not balls or point is None:
+        return balls[0] if balls else None
+    return min(balls, key=lambda d: math.hypot(*(a - b for a, b in zip(bbox_center(d.bbox), point))))
+
+
+def pick_toss_ball(
+    dets: list[Detection] | None, toss_hand: tuple[float, float] | None, toss_shoulder_y: float | None
+) -> Detection | None:
+    """The tossed ball: the ball box nearest the toss hand among those above the toss shoulder.
+    A ball at or below the shoulder is a ball on the court or in the hand, not the toss (on the
+    behind-server serves, the box nearest the hand at racket drop was one 0.11-0.12 below the
+    shoulder while the tossed ball sat 0.29-0.35 above it). Without a shoulder, no limit applies.
+    """
+    if toss_shoulder_y is not None:
+        dets = [d for d in dets or [] if d.label != "ball" or bbox_center(d.bbox)[1] > toss_shoulder_y]
+    return nearest_ball(dets, toss_hand)
 
 
 def _racket_ball_distance(dets: list[Detection]) -> float | None:
     racket = next((d for d in dets if d.label == "racket"), None)
-    ball = next((d for d in dets if d.label == "ball"), None)
-    if racket is None or ball is None:
+    if racket is None:
         return None
-    racket_x, racket_y = bbox_center(racket.bbox)
+    racket_center = bbox_center(racket.bbox)
+    # The ball being struck is the one nearest the racket, whichever box the detector listed first.
+    ball = nearest_ball(dets, racket_center)
+    if ball is None:
+        return None
     ball_x, ball_y = bbox_center(ball.bbox)
-    return math.hypot(racket_x - ball_x, racket_y - ball_y)
+    return math.hypot(racket_center[0] - ball_x, racket_center[1] - ball_y)
 
 
 def _min_max_normalize(values: dict[int, float]) -> dict[int, float]:
@@ -405,11 +431,12 @@ def detect_phases(
         for i, frame in enumerate(frames):
             if i >= len(detections):
                 continue
-            ball_y = _detection_center_y(detections[i], "ball")
             toss_wrist_y = keypoint_y(frame, f"{toss}_wrist")
             toss_shoulder_y = keypoint_y(frame, f"{toss}_shoulder")
-            if ball_y is None or toss_wrist_y is None or toss_shoulder_y is None:
+            ball = pick_toss_ball(detections[i], joint_xy(frame, f"{toss}_wrist"), toss_shoulder_y)
+            if ball is None or toss_wrist_y is None or toss_shoulder_y is None:
                 continue
+            ball_y = bbox_center(ball.bbox)[1]
             if ball_y > toss_wrist_y and toss_wrist_y > toss_shoulder_y:
                 release_idx = i
                 break
