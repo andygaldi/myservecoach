@@ -1,6 +1,6 @@
 import pytest
 from app.models import BoundingBox, Detection, Frame, Keypoint, ServePhase
-from app.engine.phases import _min_max_normalize, detect_phases, pick_toss_ball
+from app.engine.phases import _min_max_normalize, detect_phases, nearest_ball, pick_toss_ball
 from conftest import make_frame
 
 
@@ -523,14 +523,24 @@ def _ball_at(x: float, y: float) -> Detection:
 def test_pick_toss_ball_takes_the_box_nearest_the_toss_hand_not_the_first_listed():
     stray, tossed = _ball_at(0.9, 0.1), _ball_at(0.32, 0.9)
 
-    assert pick_toss_ball([stray, tossed], (0.3, 0.8)) is tossed
+    assert pick_toss_ball([stray, tossed], (0.3, 0.8), 0.5) is tossed
 
 
-def test_pick_toss_ball_falls_back_to_the_first_box_without_a_toss_hand():
+def test_pick_toss_ball_ignores_a_ball_below_the_toss_shoulder_even_when_it_is_nearer_the_hand():
+    # Behind-server racket drop: a ball 0.12 below the shoulder sits nearer the wrist than the
+    # tossed ball 0.3 above it.
+    low, tossed = _ball_at(0.3, 0.55), _ball_at(0.32, 0.95)
+
+    assert pick_toss_ball([low, tossed], (0.3, 0.6), 0.67) is tossed
+    assert pick_toss_ball([low], (0.3, 0.6), 0.67) is None
+
+
+def test_pick_toss_ball_falls_back_to_the_first_box_without_a_toss_hand_or_shoulder():
     first, second = _ball_at(0.9, 0.1), _ball_at(0.32, 0.9)
 
-    assert pick_toss_ball([first, second], None) is first
-    assert pick_toss_ball([_racket_detection(0.5)], (0.3, 0.8)) is None
+    assert pick_toss_ball([first, second], None, None) is first
+    assert nearest_ball([first, second], None) is first
+    assert pick_toss_ball([_racket_detection(0.5)], (0.3, 0.8), 0.5) is None
 
 
 def test_release_follows_the_ball_near_the_toss_hand_when_a_stray_ball_is_listed_first():

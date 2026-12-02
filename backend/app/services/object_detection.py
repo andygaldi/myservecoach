@@ -16,7 +16,7 @@ PERSON_CLASS_ID = 0  # COCO "person"
 # A tossed ball is a few pixels wide in a 720x1280 phone frame. At ultralytics' default input size
 # (640) it shrinks below what yolo11n sees; at 1280 (the frame's long side, the size the app
 # samples) it is found in 87% instead of 57% of behind-server toss frames, for ~30 ms more per
-# frame (measured on the hand-labeled toss windows, MYSE-23). Inputs larger than this are
+# frame (measured on the hand-labeled toss windows; see the P7d entry in specs/roadmap.md). Inputs larger than this are
 # letterboxed down to it.
 DETECTION_IMAGE_SIZE = 1280
 

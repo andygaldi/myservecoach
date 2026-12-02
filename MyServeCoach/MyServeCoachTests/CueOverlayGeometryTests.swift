@@ -258,6 +258,31 @@ struct CueOverlayGeometryTests {
         #expect(abs(try #require(ballCentre).x - 0.45) < 0.0001)
     }
 
+    @Test("with two balls in the frame the marker sits on the one the cue's number measured")
+    func ballOffsetMarksTheMeasuredBall() throws {
+        // A stray ball is listed first; the cue measured the tossed ball 0.6 above the shoulder.
+        let f = frame(["left_shoulder": (0.4, 0.6)])
+        let stray = ball(x: 0.9, y: 0.3)
+        let tossed = ball(x: 0.45, y: 1.2)
+        let measuredCue = cue(metric: "ball_offset_y", joints: ["left_shoulder"],
+                              comparison: "range", min: 0.28, max: 0.40, measured: 0.6)
+        let unmeasuredCue = Cue(
+            ruleId: "r", phase: "racket_drop", message: "m", severity: "major",
+            metric: "ball_offset_y", joints: ["left_shoulder"], measuredValue: nil, comparison: "range",
+            threshold: nil, thresholdMin: 0.28, thresholdMax: 0.40
+        )
+
+        let marked = CueOverlayGeometry.indicator(for: measuredCue, in: f, detections: [stray, tossed])
+        let fallback = CueOverlayGeometry.indicator(for: unmeasuredCue, in: f, detections: [stray, tossed])
+
+        guard case let .box(_, markedBall) = try #require(marked),
+              case let .box(_, fallbackBall) = try #require(fallback) else {
+            Issue.record("expected .box"); return
+        }
+        #expect(abs(try #require(markedBall).y - 1.2) < 0.0001)
+        #expect(abs(try #require(fallbackBall).y - 0.3) < 0.0001)
+    }
+
     @Test("a ball_offset_x box spans the threshold range beside the reference joint")
     func ballOffsetXBoxSpansRange() throws {
         let f = frame(["left_shoulder": (0.4, 0.6)])

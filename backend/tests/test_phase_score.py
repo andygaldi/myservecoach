@@ -21,7 +21,7 @@ def _score(serves):
         load_fixture(FIXTURES / "behind_server" / f"{STEM}.json.gz"),
         load_detections(FIXTURES / "behind_server_detections" / f"{STEM}.json.gz"),
         serves,
-        {**_tolerances(LABELS), "release": 0.15},
+        _tolerances(LABELS, "behind_server"),
         ServeContext(view="behind_server"),
     )
 

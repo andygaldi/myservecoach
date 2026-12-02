@@ -97,7 +97,8 @@ def compute_metric_value(
     if metric in ("ball_offset_x", "ball_offset_y"):
         if not detections:
             return None
-        ball = pick_toss_ball(detections, joint_xy(frame, f"{DEFAULT_CONTEXT.toss}_wrist"))
+        toss = DEFAULT_CONTEXT.toss
+        ball = pick_toss_ball(detections, joint_xy(frame, f"{toss}_wrist"), keypoint_y(frame, f"{toss}_shoulder"))
         if ball is None:
             return None
         ball_x, ball_y = bbox_center(ball.bbox)

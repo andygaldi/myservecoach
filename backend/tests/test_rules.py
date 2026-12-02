@@ -660,3 +660,18 @@ def test_ball_offset_reads_the_ball_nearest_the_toss_hand_not_the_first_listed()
     value = compute_metric_value(frame, "ball_offset_y", ["left_shoulder"], [stray, tossed])
 
     assert value == pytest.approx(0.95 - 0.65)
+
+
+def test_ball_offset_ignores_a_ball_below_the_toss_shoulder():
+    # The ball nearest the toss wrist is below the shoulder (on the court); the tossed ball is
+    # above it and is the one measured.
+    frame = make_frame({
+        "left_shoulder": {"x": 0.45, "y": 0.65, "confidence": 0.9},
+        "left_wrist": {"x": 0.5, "y": 0.6, "confidence": 0.9},
+    }, 0.0)
+    low = Detection(label="ball", confidence=0.9, bbox=BoundingBox(x_min=0.48, x_max=0.52, y_min=0.53, y_max=0.57))
+    tossed = Detection(label="ball", confidence=0.9, bbox=BoundingBox(x_min=0.48, x_max=0.52, y_min=0.93, y_max=0.97))
+
+    value = compute_metric_value(frame, "ball_offset_y", ["left_shoulder"], [low, tossed])
+
+    assert value == pytest.approx(0.95 - 0.65)

@@ -286,15 +286,28 @@ def bbox_center(bbox: BoundingBox) -> tuple[float, float]:
     return ((bbox.x_min + bbox.x_max) / 2, (bbox.y_min + bbox.y_max) / 2)
 
 
-def pick_toss_ball(dets: list[Detection] | None, toss_hand: tuple[float, float] | None) -> Detection | None:
-    """The ball box nearest the toss hand. At full detector size a frame often holds two or more
-    ball boxes (a second ball on court, a bright patch on a shoe), and the first box is not
-    reliably the tossed one. Without a toss hand to measure from, falls back to the first box.
+def nearest_ball(dets: list[Detection] | None, point: tuple[float, float] | None) -> Detection | None:
+    """The ball box nearest `point`. At full detector size a frame often holds two or more ball
+    boxes (a second ball on court, a bright patch on a shoe), and the first box is not reliably
+    the one that matters. Without a point to measure from, falls back to the first box.
     """
     balls = [d for d in dets or [] if d.label == "ball"]
-    if not balls or toss_hand is None:
+    if not balls or point is None:
         return balls[0] if balls else None
-    return min(balls, key=lambda d: math.hypot(*(a - b for a, b in zip(bbox_center(d.bbox), toss_hand))))
+    return min(balls, key=lambda d: math.hypot(*(a - b for a, b in zip(bbox_center(d.bbox), point))))
+
+
+def pick_toss_ball(
+    dets: list[Detection] | None, toss_hand: tuple[float, float] | None, toss_shoulder_y: float | None
+) -> Detection | None:
+    """The tossed ball: the ball box nearest the toss hand among those above the toss shoulder.
+    A ball at or below the shoulder is a ball on the court or in the hand, not the toss (on the
+    behind-server serves, the box nearest the hand at racket drop was one 0.11-0.12 below the
+    shoulder while the tossed ball sat 0.29-0.35 above it). Without a shoulder, no limit applies.
+    """
+    if toss_shoulder_y is not None:
+        dets = [d for d in dets or [] if d.label != "ball" or bbox_center(d.bbox)[1] > toss_shoulder_y]
+    return nearest_ball(dets, toss_hand)
 
 
 def _racket_ball_distance(dets: list[Detection]) -> float | None:
@@ -303,7 +316,7 @@ def _racket_ball_distance(dets: list[Detection]) -> float | None:
         return None
     racket_center = bbox_center(racket.bbox)
     # The ball being struck is the one nearest the racket, whichever box the detector listed first.
-    ball = pick_toss_ball(dets, racket_center)
+    ball = nearest_ball(dets, racket_center)
     if ball is None:
         return None
     ball_x, ball_y = bbox_center(ball.bbox)
@@ -420,7 +433,7 @@ def detect_phases(
                 continue
             toss_wrist_y = keypoint_y(frame, f"{toss}_wrist")
             toss_shoulder_y = keypoint_y(frame, f"{toss}_shoulder")
-            ball = pick_toss_ball(detections[i], joint_xy(frame, f"{toss}_wrist"))
+            ball = pick_toss_ball(detections[i], joint_xy(frame, f"{toss}_wrist"), toss_shoulder_y)
             if ball is None or toss_wrist_y is None or toss_shoulder_y is None:
                 continue
             ball_y = bbox_center(ball.bbox)[1]

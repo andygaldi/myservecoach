@@ -301,7 +301,7 @@ Requires P6c (the cue/overlay surface these rules render through) and P6b (segme
 > - **Handedness** was resolved as one per-session setting (`ServeContext`), right-handed only.
 > - **Known limits:** one player, right-handed, flat serves only. No footage of a faulty serve from behind, so the thresholds are shown not too tight, not shown to catch faults.
 
-### Phase P7d — Ball Detection & Phase Retune (2D)
+### Phase P7d — Ball Detection & Phase Retune (2D) 🔄
 
 Ball detection is the weak input behind the server. Measured by running the backend's detector over the hand-labeled toss window of each serve (ball release to contact, every second frame), a ball near the player and above the waist is found in 57% of toss frames from behind (18 serves) and 30% on the captain's own open-side clips (7 serves) at today's setting (`yolo11n`, `imgsz` 640). The count is a rough stand-in for the tossed ball, not a hand check.
 
@@ -323,6 +323,8 @@ Requires P7b (the behind-server labels and the per-session view). **Careful revi
 - Check Set Goal's latency budget with `tools/goal_latency_probe.py` on the processor.
 - Out of scope: training a tennis-ball model or a ball-tracking network, unless the full-size setting falls short. Lite is untouched.
 - Gate: `scripts/verify.sh backend`, `scripts/verify.sh ios`, the scoring runs above, and one Assessment on a real iPhone from each angle.
+
+> **Status.** Built and scored (`phases/2026-12-02-p7d-ball-detection-phase-retune/validation.md`): full-size detector, toss-ball pick, contact weight retune; behind-server 0 of 72 label misses, open-side the same 7 known misses. Left before ✅: the real-iPhone Assessment from each angle, and two decisions in that file (Set Goal speed on the processor at full size; two open-side ball rules now firing on good serves).
 
 ### Phase P7e — Set Goal from Behind the Server (2D)
 
