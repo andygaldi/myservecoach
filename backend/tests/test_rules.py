@@ -646,3 +646,17 @@ def test_reference_serve_toss_arm_vertical_is_true_degrees_not_the_squashed_valu
     )
     assert true_value == pytest.approx(17.9, abs=0.1)
     assert squashed == pytest.approx(35.0, abs=0.1)
+
+
+def test_ball_offset_reads_the_ball_nearest_the_toss_hand_not_the_first_listed():
+    # P7d: a stray ball listed first must not become the measured toss.
+    frame = make_frame({
+        "left_shoulder": {"x": 0.45, "y": 0.65, "confidence": 0.9},
+        "left_wrist": {"x": 0.5, "y": 1.0, "confidence": 0.9},
+    }, 0.0)
+    stray = Detection(label="ball", confidence=0.9, bbox=BoundingBox(x_min=0.88, x_max=0.92, y_min=0.08, y_max=0.12))
+    tossed = Detection(label="ball", confidence=0.9, bbox=BoundingBox(x_min=0.48, x_max=0.52, y_min=0.93, y_max=0.97))
+
+    value = compute_metric_value(frame, "ball_offset_y", ["left_shoulder"], [stray, tossed])
+
+    assert value == pytest.approx(0.95 - 0.65)

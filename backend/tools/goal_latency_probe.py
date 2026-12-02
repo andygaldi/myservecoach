@@ -106,7 +106,13 @@ class FusedPipeline:
 
         t0 = time.perf_counter()
         raw = [
-            model.predict(img, device=self.device, conf=self.detection_model.confidence_threshold, verbose=False)[0].boxes
+            model.predict(
+                img,
+                device=self.device,
+                conf=self.detection_model.confidence_threshold,
+                imgsz=self.detection_model.image_size,
+                verbose=False,
+            )[0].boxes
             for img in images
         ]
         detections = []

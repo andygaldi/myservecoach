@@ -1,6 +1,6 @@
 import pytest
 from app.models import BoundingBox, Detection, Frame, Keypoint, ServePhase
-from app.engine.phases import _min_max_normalize, detect_phases
+from app.engine.phases import _min_max_normalize, detect_phases, pick_toss_ball
 from conftest import make_frame
 
 
@@ -442,25 +442,27 @@ def test_finish_falls_back_to_last_frame_when_no_contact():
 
 # --- Combined-signal contact detection ---
 
-def test_contact_combines_wrist_height_and_racket_ball_proximity():
-    # f1: highest wrist_y (would win on wrist-height alone) but poor (distant) racket-ball
-    #     proximity. f2: mid wrist_y but the best (closest) proximity. f3: lowest wrist_y and
-    #     mid proximity. The weighted combination must favor f2's balanced signals over f1's
-    #     single-axis dominance.
+def test_contact_proximity_breaks_a_near_tie_in_wrist_height():
+    # f1 and f2 reach almost the same wrist height; f2's racket is much closer to the ball, so
+    # proximity (a tie-breaker at CONTACT_PROXIMITY_WEIGHT) must decide for f2. f3 is a low wrist.
     f0 = make_frame(BASE_KPS, 0.0)  # trophy
     f1 = make_frame({**BASE_KPS, "right_wrist": {"x": 0.4, "y": 0.95, "confidence": 0.9}}, 1.0)
-    f2 = make_frame({**BASE_KPS, "right_wrist": {"x": 0.4, "y": 0.85, "confidence": 0.9}}, 2.0)
+    f2 = make_frame({**BASE_KPS, "right_wrist": {"x": 0.4, "y": 0.945, "confidence": 0.9}}, 2.0)
     f3 = make_frame({**BASE_KPS, "right_wrist": {"x": 0.4, "y": 0.75, "confidence": 0.9}}, 3.0)
+    detections = [[], _racket_ball_pair(0.5), _racket_ball_pair(0.01), _racket_ball_pair(0.3)]
 
-    detections = [
-        [],
-        _racket_ball_pair(0.5),   # f1: poor proximity
-        _racket_ball_pair(0.01),  # f2: best proximity
-        _racket_ball_pair(0.3),   # f3: mid proximity
-    ]
+    assert detect_phases([f0, f1, f2, f3], detections)[ServePhase.contact] is f2
 
-    result = detect_phases([f0, f1, f2, f3], detections)
-    assert result[ServePhase.contact] is f2
+
+def test_contact_wrist_height_outweighs_racket_ball_proximity():
+    # P7d: at full detector size the ball sits near the racket well before contact, so a close
+    # ball alone must not pull contact off the highest wrist (it did, up to 0.2 s early).
+    f0 = make_frame(BASE_KPS, 0.0)
+    f1 = make_frame({**BASE_KPS, "right_wrist": {"x": 0.4, "y": 0.95, "confidence": 0.9}}, 1.0)
+    f2 = make_frame({**BASE_KPS, "right_wrist": {"x": 0.4, "y": 0.85, "confidence": 0.9}}, 2.0)
+    detections = [[], _racket_ball_pair(0.5), _racket_ball_pair(0.01)]
+
+    assert detect_phases([f0, f1, f2], detections)[ServePhase.contact] is f1
 
 
 def test_contact_wrist_only_ranking_with_no_detections():
@@ -506,3 +508,51 @@ def test_min_max_normalize_handles_equal_values():
     assert _min_max_normalize({1: 5.0, 2: 5.0, 3: 5.0}) == {1: 1.0, 2: 1.0, 3: 1.0}
     assert _min_max_normalize({7: 3.0}) == {7: 1.0}
     assert _min_max_normalize({}) == {}
+
+
+# --- Ball choice among several boxes (P7d: at full detector size a frame often holds two or more
+#     ball boxes, and the engine used to take whichever was listed first) ---
+
+def _ball_at(x: float, y: float) -> Detection:
+    return Detection(
+        label="ball", confidence=0.9,
+        bbox=BoundingBox(x_min=x - 0.01, x_max=x + 0.01, y_min=y - 0.01, y_max=y + 0.01),
+    )
+
+
+def test_pick_toss_ball_takes_the_box_nearest_the_toss_hand_not_the_first_listed():
+    stray, tossed = _ball_at(0.9, 0.1), _ball_at(0.32, 0.9)
+
+    assert pick_toss_ball([stray, tossed], (0.3, 0.8)) is tossed
+
+
+def test_pick_toss_ball_falls_back_to_the_first_box_without_a_toss_hand():
+    first, second = _ball_at(0.9, 0.1), _ball_at(0.32, 0.9)
+
+    assert pick_toss_ball([first, second], None) is first
+    assert pick_toss_ball([_racket_detection(0.5)], (0.3, 0.8)) is None
+
+
+def test_release_follows_the_ball_near_the_toss_hand_when_a_stray_ball_is_listed_first():
+    # f0: a stray ball low on the court is listed before the tossed ball above the raised toss
+    # wrist. Reading only the first box would skip f0 and place release one frame late.
+    kps = {"left_wrist": {"x": 0.3, "y": 0.6, "confidence": 0.9},
+           "left_shoulder": {"x": 0.4, "y": 0.5, "confidence": 0.9}}
+    f0, f1 = make_frame(kps, 0.0), make_frame(kps, 1.0)
+    detections = [[_ball_at(0.9, 0.1), _ball_at(0.31, 0.9)], [_ball_at(0.31, 0.9)]]
+
+    assert detect_phases([f0, f1], detections)[ServePhase.release] is f0
+
+
+def test_contact_measures_racket_distance_to_the_nearest_ball_not_the_first_listed():
+    # Same frames as the near-tie test above, but f2's closest ball is listed after a stray one.
+    f0 = make_frame(BASE_KPS, 0.0)
+    f1 = make_frame({**BASE_KPS, "right_wrist": {"x": 0.4, "y": 0.95, "confidence": 0.9}}, 1.0)
+    f2 = make_frame({**BASE_KPS, "right_wrist": {"x": 0.4, "y": 0.945, "confidence": 0.9}}, 2.0)
+    f3 = make_frame({**BASE_KPS, "right_wrist": {"x": 0.4, "y": 0.75, "confidence": 0.9}}, 3.0)
+    f2_dets = _racket_ball_pair(0.01)
+    f2_dets.insert(0, _ball_at(0.05, 0.05))
+
+    detections = [[], _racket_ball_pair(0.5), f2_dets, _racket_ball_pair(0.3)]
+
+    assert detect_phases([f0, f1, f2, f3], detections)[ServePhase.contact] is f2

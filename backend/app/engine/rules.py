@@ -14,7 +14,8 @@ from app.engine.angles import (
     segment_angle_from_vertical,
     MIN_CONFIDENCE,
 )
-from app.engine.phases import bbox_center
+from app.engine.context import DEFAULT_CONTEXT
+from app.engine.phases import bbox_center, pick_toss_ball
 
 _RULES_PATH = Path(__file__).parent.parent.parent / "rules.json"
 
@@ -96,7 +97,7 @@ def compute_metric_value(
     if metric in ("ball_offset_x", "ball_offset_y"):
         if not detections:
             return None
-        ball = next((d for d in detections if d.label == "ball"), None)
+        ball = pick_toss_ball(detections, joint_xy(frame, f"{DEFAULT_CONTEXT.toss}_wrist"))
         if ball is None:
             return None
         ball_x, ball_y = bbox_center(ball.bbox)
