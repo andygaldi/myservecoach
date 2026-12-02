@@ -1,0 +1,30 @@
+from dataclasses import dataclass
+from typing import Literal
+
+from app.models import ServeView
+
+Handedness = Literal["right"]
+
+
+@dataclass(frozen=True)
+class ServeContext:
+    """Per-session facts the engine used to read from module globals: where the camera stands and
+    which hand serves. Handedness admits only "right" because no left-handed footage exists to
+    validate a second value against (P6d ruled an untested second value speculative scope); the
+    field exists so a left-handed server is one new Literal value and its mapping, not a new
+    plumbing pass.
+    """
+
+    view: ServeView = "open_side"
+    handedness: Handedness = "right"
+
+    @property
+    def hitting(self) -> str:
+        return "right"
+
+    @property
+    def toss(self) -> str:
+        return "left"
+
+
+DEFAULT_CONTEXT = ServeContext()

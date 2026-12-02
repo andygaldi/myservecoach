@@ -6,7 +6,7 @@ struct ProServeSegment: Decodable, Sendable {
 }
 
 protocol VideoSegmentationServiceProtocol {
-    func segmentVideo(at url: URL, sessionId: String?) async throws -> [ProServeSegment]
+    func segmentVideo(at url: URL, sessionId: String?, angle: RecordingAngle) async throws -> [ProServeSegment]
 }
 
 /// URLSession-backed client for the backend's `POST /v1/segment/video` (Phase P6) — uploads a
@@ -28,13 +28,15 @@ final class LiveVideoSegmentationService: VideoSegmentationServiceProtocol {
         self.session = session
     }
 
-    func segmentVideo(at url: URL, sessionId: String?) async throws -> [ProServeSegment] {
+    func segmentVideo(at url: URL, sessionId: String?, angle: RecordingAngle) async throws -> [ProServeSegment] {
         var components = URLComponents(
             url: baseURL.appendingPathComponent("v1/segment/video"), resolvingAgainstBaseURL: false
         )!
+        var queryItems = [URLQueryItem(name: "view", value: angle.apiValue)]
         if let sessionId {
-            components.queryItems = [URLQueryItem(name: "session_id", value: sessionId)]
+            queryItems.append(URLQueryItem(name: "session_id", value: sessionId))
         }
+        components.queryItems = queryItems
 
         var request = URLRequest(url: components.url!)
         request.httpMethod = "POST"

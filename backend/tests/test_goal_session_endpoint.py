@@ -201,14 +201,15 @@ async def test_final_chunk_evicts_buffer_so_next_chunk_starts_fresh(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_unknown_goal_rule_id_returns_400_and_leaves_buffer_untouched(tmp_path):
+@pytest.mark.parametrize("bad_goal", ["not_a_real_rule", "behind_server_contact_left_hip_angle"])
+async def test_unknown_or_other_view_goal_rule_id_returns_400_and_leaves_buffer_untouched(tmp_path, bad_goal):
     video_path = tmp_path / "clip.mp4"
     _make_video(video_path, num_frames=90)
     _override(_wrist_ys_with_single_peak(count=30, peak_index=3))
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         bad = await client.post(
-            "/v1/goal/session/chunk?session_id=s6&goal_rule_id=not_a_real_rule&stride=3",
+            f"/v1/goal/session/chunk?session_id=s6&goal_rule_id={bad_goal}&stride=3",
             content=video_path.read_bytes(),
         )
         assert bad.status_code == 400

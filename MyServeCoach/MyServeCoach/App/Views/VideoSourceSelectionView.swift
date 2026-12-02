@@ -40,6 +40,16 @@ struct VideoSourceSelectionView: View {
                     }
                     .pickerStyle(.segmented)
                     .padding(.horizontal)
+
+                    if viewModel.selectedWorkflow == .assessment {
+                        Picker("Camera angle", selection: $viewModel.selectedAngle) {
+                            ForEach(RecordingAngle.allCases) { angle in
+                                Text(angle.title).tag(angle)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.horizontal)
+                    }
                 }
 
                 VStack(spacing: 16) {
@@ -105,7 +115,8 @@ struct VideoSourceSelectionView: View {
                         viewModel: AssessmentResultViewModel(
                             results: results,
                             inputType: viewModel.pendingInputType,
-                            videoURL: viewModel.pendingVideoURL
+                            videoURL: viewModel.pendingVideoURL,
+                            recordingAngle: viewModel.pendingAngle
                         ),
                         onDone: { viewModel.dismissAssessmentResults() }
                     )

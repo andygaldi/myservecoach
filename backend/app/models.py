@@ -1,5 +1,11 @@
 from enum import Enum
+from typing import Literal
+
 from pydantic import BaseModel, Field
+
+# Where the camera stands relative to the server. Separate from handedness: joint names are
+# anatomical, so a camera move changes which motion cues are readable, not which joint is which.
+ServeView = Literal["open_side", "behind_server"]
 
 
 class Keypoint(BaseModel):
@@ -35,12 +41,14 @@ class AnalyzeRequest(BaseModel):
     detections: list[list[Detection]] | None = None
     session_id: str | None = None
     goal_rule_id: str | None = None
+    view: ServeView = "open_side"
 
 
 class SegmentRequest(BaseModel):
     frames: list[Frame] = Field(min_length=1)
     detections: list[list[Detection]] | None = None
     session_id: str | None = None
+    view: ServeView = "open_side"
 
 
 class ServeSegment(BaseModel):

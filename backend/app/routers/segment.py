@@ -3,7 +3,8 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from app.models import Frame, SegmentRequest, SegmentResponse, ServeSegment
+from app.engine.context import ServeContext
+from app.models import Frame, SegmentRequest, ServeView, SegmentResponse, ServeSegment
 from app.engine.phases import segment_serves, slice_detections_by_segments
 from app.services.object_detection import ObjectDetectionModel, get_object_detection_model
 from app.services.pose_model import RTMPoseModel, get_pose_model, image_aspect_ratio
@@ -16,7 +17,7 @@ DEFAULT_STRIDE = 2
 
 @router.post("/segment", response_model=SegmentResponse)
 async def segment(request: SegmentRequest) -> SegmentResponse:
-    serve_frames = segment_serves(request.frames)
+    serve_frames = segment_serves(request.frames, context=ServeContext(view=request.view))
     if request.detections is not None:
         serve_detections = slice_detections_by_segments(request.detections, serve_frames)
     else:
@@ -33,6 +34,7 @@ async def segment_video(
     request: Request,
     stride: int = DEFAULT_STRIDE,
     session_id: str | None = None,
+    view: ServeView = "open_side",
     pose_model: RTMPoseModel = Depends(get_pose_model),
     detection_model: ObjectDetectionModel = Depends(get_object_detection_model),
 ) -> SegmentResponse:
@@ -52,7 +54,7 @@ async def segment_video(
         frames = [Frame(timestamp=ts, keypoints=pose_model.infer(img), aspect_ratio=image_aspect_ratio(img)) for ts, img in sampled]
         detections = [detection_model.infer(img) for _, img in sampled]
 
-        serve_frames = segment_serves(frames)
+        serve_frames = segment_serves(frames, context=ServeContext(view=view))
         serve_detections = slice_detections_by_segments(detections, serve_frames)
         segments = [
             ServeSegment(frames=f, detections=d)
