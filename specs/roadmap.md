@@ -327,7 +327,7 @@ Requires P7b (the behind-server labels and the per-session view). **Careful revi
 > - **Set Goal counts hold at full size.** The Set Goal path was replayed on the 18 count clips at detector sizes 640 and 1280, and every count matched at both sizes: 16 of 16 blocking clips right, and the two shadow-swing clips read 3 for 2, a known limit since P6d.
 > - **Behind toss height not added.** It reads 0.23 to 0.42 on 17 good serves. The 4-serve clip's serve 3 reads 0.06 because the ball pick finds another ball.
 > - **Open-side toss ranges refit** on nine serves.
-> - **iPhone check skipped.** The real-iPhone Assessment from each angle was skipped by choice; labeled-clip scoring and simulator tests stood in. P7e's on-court session now runs it.
+> - **iPhone check skipped.** The real-iPhone Assessment from each angle was skipped by choice; labeled-clip scoring and simulator tests stood in. P7e's on-court session was meant to run it, but the captain chose to ship P7e without that session, so the real-iPhone Assessment from each angle is still open.
 
 ### Phase P7e — Goals for Each Camera Angle (2D) ⬜
 
