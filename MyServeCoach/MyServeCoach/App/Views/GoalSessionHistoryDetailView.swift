@@ -19,10 +19,11 @@ struct GoalSessionHistoryDetailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(session.goalDisplayName)
-                .font(.title3.weight(.semibold))
+                .font(.displayTitle3)
+                .foregroundStyle(Theme.text)
             Text("\(RecordingAngle(persisted: session.recordingAngle).title) · \(Self.dateFormatter.string(from: session.date))")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .padding([.horizontal, .top])
 
@@ -37,7 +38,9 @@ struct GoalSessionHistoryDetailView: View {
                 detections: display.detections,
                 highlightedCue: display.highlightedCue
             )
+            .themedRow()
         }
+        .themedScreen()
         .navigationTitle("Set Goal Session")
         .navigationBarTitleDisplayMode(.inline)
     }

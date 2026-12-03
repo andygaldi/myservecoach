@@ -24,6 +24,7 @@ struct ComparisonView: View {
             }
             .padding()
         }
+        .themedScreen()
         .navigationTitle("Serve Comparison")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()

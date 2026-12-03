@@ -38,4 +38,17 @@ struct ThemeTests {
         #expect(font.familyName == "Fraunces")
         #expect(font.pointSize == 34)
     }
+
+    @Test("MYSE-32 approved plan: severity colors and scoreboard digits stay readable on their surfaces")
+    func severityAndScoreboardContrast() {
+        // major / minor / good on the card, day then night (plan floor for severity dots is 3.7:1).
+        #expect(contrast(0xB23A2A, 0xFBF7EA) >= 3.7)
+        #expect(contrast(0xB86E0C, 0xFBF7EA) >= 3.7)
+        #expect(contrast(0x2E7A48, 0xFBF7EA) >= 3.7)
+        #expect(contrast(0xEE7A66, 0x163222) >= 3.7)
+        #expect(contrast(0xE9A93A, 0x163222) >= 3.7)
+        #expect(contrast(0x6CC48A, 0x163222) >= 3.7)
+        #expect(contrast(0xE4E86A, 0x1F5135) >= 4.5)
+        #expect(contrast(0xDDE25A, 0x163222) >= 4.5)
+    }
 }

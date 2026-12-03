@@ -6,3 +6,8 @@
 4. Restyle `VideoSourceSelectionView` with the new pieces.
 5. Add `ThemeTests` (contrast of the approved pairs, font resolves).
 6. Roadmap text and this folder.
+
+## Piece 2
+
+7. Add `themedScreen`, `themedRow` and `scoreboard` helpers to `Theme`; restyle the remaining 23 view files (lists, history, assessment, comparison, camera controls, banners, empty/error/loading states).
+8. Severity and ideal-indicator overlay colors now come from `Theme` (`major`, `minor`, `good`).

@@ -23,13 +23,14 @@ struct GoalAttemptRowView: View {
             }
             HStack {
                 Image(systemName: passed ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .foregroundStyle(passed ? .green : .red)
+                    .foregroundStyle(passed ? Theme.good : Theme.major)
                 VStack(alignment: .leading) {
                     Text("Serve \(segmentIndex + 1)")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.displayHeadline)
+                        .foregroundStyle(Theme.text)
                     Text(spokenCue)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
         }

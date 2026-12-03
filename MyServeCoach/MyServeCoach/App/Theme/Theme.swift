@@ -15,6 +15,8 @@ enum Theme {
     static let scoreboard = dynamic(light: 0xE4E86A, dark: 0xDDE25A)
     static let major = dynamic(light: 0xB23A2A, dark: 0xEE7A66)
     static let minor = dynamic(light: 0xB86E0C, dark: 0xE9A93A)
+    static let scoreboardPlate = dynamic(light: 0x1F5135, dark: 0x163222)
+    static let scoreboardText = dynamic(light: 0xE4E86A, dark: 0xDDE25A)
     static let good = dynamic(light: 0x2E7A48, dark: 0x6CC48A)
 
     static func hex(_ value: UInt32) -> UIColor {
@@ -90,6 +92,7 @@ extension Font {
     static let displayLargeTitle = DisplayFont.font(.largeTitle)
     static let displayTitle = DisplayFont.font(.title2)
     static let displayHeadline = DisplayFont.font(.headline)
+    static let displayTitle3 = DisplayFont.font(.title3)
 }
 
 /// Double court-line border: a card with a second thin line set inside the first.
@@ -159,6 +162,35 @@ struct BallEmblem: View {
             )
             return path
         }
+    }
+}
+
+/// Cream screen background. Lists and forms also drop their grouped-background so the cream shows through.
+struct ThemedScreenStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background(Theme.background.ignoresSafeArea())
+    }
+}
+
+/// Scoreboard panel: a dark green plate with ball-yellow digits, for counts.
+struct ScoreboardStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(Theme.scoreboardText)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Theme.scoreboardPlate, in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+extension View {
+    func themedScreen() -> some View { modifier(ThemedScreenStyle()) }
+    func scoreboard() -> some View { modifier(ScoreboardStyle()) }
+    /// List rows sit on a court-line card color with court-line separators.
+    func themedRow() -> some View {
+        listRowBackground(Theme.card).listRowSeparatorTint(Theme.courtLine)
     }
 }
 

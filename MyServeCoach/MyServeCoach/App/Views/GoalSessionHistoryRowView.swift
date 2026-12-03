@@ -18,14 +18,14 @@ struct GoalSessionHistoryRowView: View {
     var body: some View {
         HStack(spacing: 12) {
             Rectangle()
-                .fill(Color(.systemGray5))
+                .fill(Theme.courtLine)
                 .overlay {
                     Text("Set Goal")
                         .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
-                        .background(Color.accentColor, in: Capsule())
-                        .foregroundStyle(.white)
+                        .background(Theme.primary, in: Capsule())
+                        .foregroundStyle(Theme.onPrimary)
                 }
                 .frame(width: 56, height: 75)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -33,9 +33,10 @@ struct GoalSessionHistoryRowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Self.dateFormatter.string(from: session.date))
                     .font(.body)
+                    .foregroundStyle(Theme.text)
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }

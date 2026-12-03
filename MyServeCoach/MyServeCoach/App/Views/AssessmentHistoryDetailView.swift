@@ -37,6 +37,7 @@ struct AssessmentHistoryDetailView: View {
             }
             .padding()
         }
+        .themedScreen()
         .navigationTitle("Assessment")
         .navigationBarTitleDisplayMode(.inline)
     }

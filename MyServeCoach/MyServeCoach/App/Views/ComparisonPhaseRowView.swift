@@ -8,7 +8,8 @@ struct ComparisonPhaseRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(phaseLabel)
-                .font(.headline)
+                .font(.displayHeadline)
+                .foregroundStyle(Theme.text)
             HStack(spacing: 12) {
                 VStack(spacing: 4) {
                     Group {
@@ -18,22 +19,22 @@ struct ComparisonPhaseRowView: View {
                                 .scaledToFit()
                         } else {
                             Rectangle()
-                                .fill(Color(.systemGray5))
+                                .fill(Theme.courtLine)
                         }
                     }
                     .aspectRatio(3.0 / 4.0, contentMode: .fit)
                     Text("You")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 VStack(spacing: 4) {
                     ReferenceCarouselView(frames: referenceFrames)
                     Text("Reference")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
-            Divider()
+            Rectangle().fill(Theme.courtLine).frame(height: 1)
         }
     }
 }

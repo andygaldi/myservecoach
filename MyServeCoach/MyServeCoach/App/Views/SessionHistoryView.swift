@@ -73,9 +73,12 @@ struct SessionHistoryView: View {
                                 }
                             }
                         }
+                        .themedRow()
                     }
+                    .themedScreen()
                 }
             }
+            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("History")
             .navigationDestination(for: ServeSession.self) { session in
                 if session.mode == "lite" {

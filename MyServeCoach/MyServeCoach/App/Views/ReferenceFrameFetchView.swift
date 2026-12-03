@@ -31,20 +31,23 @@ struct ReferenceFrameFetchView: View {
                     if viewModel.library != nil {
                         Image(systemName: "checkmark.circle")
                             .font(.system(size: 56))
-                            .foregroundStyle(.green)
+                            .foregroundStyle(Theme.good)
                         Text("Reference Frames Ready")
-                            .font(.title2.weight(.bold))
+                            .font(.displayTitle)
+                            .foregroundStyle(Theme.text)
                     } else {
                         Image(systemName: "arrow.down.circle")
                             .font(.system(size: 56))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Theme.primary)
                         Text("Fetching Reference Frames…")
-                            .font(.title2.weight(.bold))
+                            .font(.displayTitle)
+                            .foregroundStyle(Theme.text)
                     }
                     Spacer()
                 }
             }
         }
+        .background(Theme.background.ignoresSafeArea())
         .navigationTitle("Reference Frames")
         .navigationBarTitleDisplayMode(.inline)
         .overlay {

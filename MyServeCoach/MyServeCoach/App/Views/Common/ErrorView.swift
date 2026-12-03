@@ -14,14 +14,15 @@ struct ErrorView: View {
             Spacer()
             Image(systemName: systemImage)
                 .font(.system(size: 56))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             VStack(spacing: 8) {
                 Text(title)
-                    .font(.title2.weight(.bold))
+                    .font(.displayTitle)
+                    .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.center)
                 Text(message)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
             }
@@ -36,6 +37,6 @@ struct ErrorView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.background)
+        .background(Theme.background.ignoresSafeArea())
     }
 }

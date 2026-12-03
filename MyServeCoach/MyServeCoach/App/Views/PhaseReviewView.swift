@@ -20,6 +20,7 @@ struct PhaseReviewView: View {
             Spacer(minLength: 0)
             bottomToolbar
         }
+        .background(Theme.background.ignoresSafeArea())
         .navigationBarBackButtonHidden()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
@@ -44,14 +45,15 @@ struct PhaseReviewView: View {
     private var header: some View {
         VStack(spacing: 4) {
             Text(viewModel.currentPhase.rawValue)
-                .font(.title2.weight(.bold))
+                .font(.displayTitle)
+                .foregroundStyle(Theme.text)
             Text("Step \(viewModel.currentStepIndex + 1) of \(ServePhase.allCases.count)")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             if viewModel.allPhasesAreFallback {
                 Text("No pose detected — pick manually")
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.minor)
             }
         }
         .padding(.vertical, 12)
@@ -60,7 +62,7 @@ struct PhaseReviewView: View {
     private var thumbnailArea: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 12)
-                .fill(.quaternary)
+                .fill(Theme.courtLine)
                 .frame(height: 100)
             if let thumb = viewModel.confirmedThumbnails[viewModel.currentPhase] {
                 Image(uiImage: thumb)
@@ -72,7 +74,7 @@ struct PhaseReviewView: View {
             } else {
                 Image(systemName: "photo")
                     .font(.largeTitle)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .padding(.horizontal)
@@ -128,7 +130,7 @@ struct PhaseReviewView: View {
             if isLastStep && noPhasesConfirmed {
                 Text("Confirm at least one phase to continue.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .padding()
