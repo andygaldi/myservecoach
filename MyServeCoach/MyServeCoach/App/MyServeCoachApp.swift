@@ -6,6 +6,8 @@ struct MyServeCoachApp: App {
     let container: ModelContainer
 
     init() {
+        DisplayFont.register()
+        ThemeAppearance.apply()
         do {
             container = try ModelContainer(for: ServeSession.self, GoalSession.self)
         } catch {
