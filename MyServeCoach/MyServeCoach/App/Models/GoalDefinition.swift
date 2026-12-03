@@ -4,6 +4,9 @@ struct GoalDefinition: Identifiable, Hashable, Sendable {
     let ruleId: String
     let displayName: String
     let phase: String
+    /// The camera angle this goal's rule is calibrated for; the backend refuses a goal sent with
+    /// the other angle's view.
+    let angle: RecordingAngle
     var id: String { ruleId }
 }
 
@@ -12,15 +15,33 @@ struct GoalDefinition: Identifiable, Hashable, Sendable {
 /// and `/v1/analyze` both 400 on an unrecognized `goal_rule_id`, so a drift here fails loudly at
 /// runtime rather than silently.
 enum GoalCatalog {
+    /// The nine open-side goals.
     static let all: [GoalDefinition] = [
-        GoalDefinition(ruleId: "release_toss_arm_straight", displayName: "Toss arm straight at release", phase: "release"),
-        GoalDefinition(ruleId: "release_toss_hand_eye_height", displayName: "Toss height at eye level", phase: "release"),
-        GoalDefinition(ruleId: "trophy_hitting_elbow_shoulder_line", displayName: "Trophy pose elbow line", phase: "trophy_pose"),
-        GoalDefinition(ruleId: "trophy_toss_arm_straight", displayName: "Trophy pose toss arm straight", phase: "trophy_pose"),
-        GoalDefinition(ruleId: "trophy_toss_arm_vertical", displayName: "Trophy pose toss arm vertical", phase: "trophy_pose"),
-        GoalDefinition(ruleId: "racket_drop_ball_height", displayName: "Racket drop toss height", phase: "racket_drop"),
-        GoalDefinition(ruleId: "racket_drop_ball_front", displayName: "Racket drop toss placement", phase: "racket_drop"),
-        GoalDefinition(ruleId: "contact_left_hip_angle", displayName: "Hip drive at contact", phase: "contact"),
-        GoalDefinition(ruleId: "contact_shoulders_stacked", displayName: "Shoulders stacked at contact", phase: "contact"),
+        GoalDefinition(ruleId: "release_toss_arm_straight", displayName: "Toss arm straight at release", phase: "release", angle: .openSide),
+        GoalDefinition(ruleId: "release_toss_hand_eye_height", displayName: "Toss height at eye level", phase: "release", angle: .openSide),
+        GoalDefinition(ruleId: "trophy_hitting_elbow_shoulder_line", displayName: "Trophy pose elbow line", phase: "trophy_pose", angle: .openSide),
+        GoalDefinition(ruleId: "trophy_toss_arm_straight", displayName: "Trophy pose toss arm straight", phase: "trophy_pose", angle: .openSide),
+        GoalDefinition(ruleId: "trophy_toss_arm_vertical", displayName: "Trophy pose toss arm vertical", phase: "trophy_pose", angle: .openSide),
+        GoalDefinition(ruleId: "racket_drop_ball_height", displayName: "Racket drop toss height", phase: "racket_drop", angle: .openSide),
+        GoalDefinition(ruleId: "racket_drop_ball_front", displayName: "Racket drop toss placement", phase: "racket_drop", angle: .openSide),
+        GoalDefinition(ruleId: "contact_left_hip_angle", displayName: "Hip drive at contact", phase: "contact", angle: .openSide),
+        GoalDefinition(ruleId: "contact_shoulders_stacked", displayName: "Shoulders stacked at contact", phase: "contact", angle: .openSide),
     ]
+
+    /// Behind-server goals: the angle's own list, not the open-side one re-sent with another view.
+    /// Release has none; the toss arm and hip rules that Assessment still reads from behind are
+    /// not goals.
+    static let behindServer: [GoalDefinition] = [
+        GoalDefinition(ruleId: "behind_server_trophy_hitting_elbow_torso", displayName: "Trophy pose hitting elbow out from torso", phase: "trophy_pose", angle: .behindServer),
+        GoalDefinition(ruleId: "behind_server_racket_drop_ball_height", displayName: "Racket drop toss height", phase: "racket_drop", angle: .behindServer),
+        GoalDefinition(ruleId: "behind_server_racket_drop_ball_left_right", displayName: "Racket drop toss left and right", phase: "racket_drop", angle: .behindServer),
+        GoalDefinition(ruleId: "behind_server_contact_shoulder_angle", displayName: "Shoulder angle at contact", phase: "contact", angle: .behindServer),
+    ]
+
+    static func goals(for angle: RecordingAngle) -> [GoalDefinition] {
+        switch angle {
+        case .openSide: all
+        case .behindServer: behindServer
+        }
+    }
 }

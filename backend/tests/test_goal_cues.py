@@ -93,3 +93,30 @@ def test_rule_with_no_direction_entry_falls_back_to_message(monkeypatch):
     monkeypatch.delitem(goal_cues._DIRECTION_PHRASES, rule.id)
 
     assert directional_spoken_cue(rule, 120.0) == rule.message
+
+
+def test_behind_server_toss_left_right_cue_names_left_and_right_never_in_front():
+    # Source: the captain's P7e list ("toss location (left/right)") and the spec's "messages and
+    # cues say left/right, never in front". Image right is the server's right from behind.
+    rule = RULES_BY_ID["behind_server_racket_drop_ball_left_right"]  # range -0.10..0.20
+    too_far_right = directional_spoken_cue(rule, rule.threshold_max + 0.05)
+    too_far_left = directional_spoken_cue(rule, rule.threshold_min - 0.05)
+    assert too_far_right == "Toss the ball a bit more to your left."
+    assert too_far_left == "Toss the ball a bit more to your right."
+    for rule_id, rule in RULES_BY_ID.items():
+        if rule.view == "behind_server":
+            assert "in front" not in rule.message
+            assert "in front" not in directional_spoken_cue(rule, 1e6)
+
+
+def test_every_behind_server_goal_rule_has_a_direction_for_each_side_of_its_range():
+    for rule_id in (
+        "behind_server_trophy_hitting_elbow_torso",
+        "behind_server_racket_drop_ball_height",
+        "behind_server_racket_drop_ball_left_right",
+        "behind_server_contact_shoulder_angle",
+    ):
+        rule = RULES_BY_ID[rule_id]
+        low = directional_spoken_cue(rule, rule.threshold_min - 1)
+        high = directional_spoken_cue(rule, rule.threshold_max + 1)
+        assert low != rule.message and high != rule.message and low != high

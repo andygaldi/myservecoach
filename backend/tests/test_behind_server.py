@@ -18,7 +18,7 @@ from httpx import ASGITransport, AsyncClient
 from app.engine.angles import MIN_CONFIDENCE
 from app.engine.context import ServeContext
 from app.engine.phases import detect_phases, segment_serves, slice_detections_by_segments
-from app.engine.rules import RULES_BY_ID, evaluate_rules
+from app.engine.rules import RULES_BY_ID, compute_metric_value, evaluate_rules
 from app.main import app
 from app.models import Detection, Frame, ServePhase
 from tools.left_right_check import check_left_right, load_fixture
@@ -103,12 +103,31 @@ def test_behind_server_phases_land_on_hand_labeled_moments(stem, serve_index, la
 def test_behind_server_rules_pass_on_the_hand_labeled_frames_of_good_serves(stem, serve_index, labels):
     # The footage is one player's good serves, so no behind-server rule may flag the frame a
     # person marked as that phase: the thresholds must sit outside what good serves measure.
-    segment = segment_serves(_clips()[stem], context=ServeContext(view="behind_server"))[serve_index - 1]
-    labeled_frames = {
-        ServePhase(name): min(segment, key=lambda f: abs(f.timestamp - labels[name]))
+    # Ball boxes go in too, so the toss height and left/right rules read the ball the engine
+    # picks (serve 3 of the four-serve clip used to read a faint box 0.06 above the shoulder).
+    context = ServeContext(view="behind_server")
+    segments = segment_serves(_clips()[stem], context=context)
+    segment = segments[serve_index - 1]
+    segment_dets = slice_detections_by_segments(_detections(stem), segments)[serve_index - 1]
+    labeled = {
+        ServePhase(name): min(range(len(segment)), key=lambda i: abs(segment[i].timestamp - labels[name]))
         for name in ("release", "trophy_pose", "racket_drop", "contact")
     }
-    assert evaluate_rules(labeled_frames, view="behind_server") == []
+    frames = {phase: segment[i] for phase, i in labeled.items()}
+    detections = {phase: segment_dets[i] for phase, i in labeled.items()}
+    assert evaluate_rules(frames, detections, view="behind_server") == []
+
+
+@pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
+def test_behind_server_toss_is_read_above_the_shoulder_at_racket_drop_on_every_labeled_serve(stem, serve_index, labels):
+    # Step zero of P7e: the toss-ball pick must find the real ball on all 18 labeled serves.
+    context = ServeContext(view="behind_server")
+    segments = segment_serves(_clips()[stem], context=context)
+    segment = segments[serve_index - 1]
+    segment_dets = slice_detections_by_segments(_detections(stem), segments)[serve_index - 1]
+    i = min(range(len(segment)), key=lambda k: abs(segment[k].timestamp - labels["racket_drop"]))
+    height = compute_metric_value(segment[i], "ball_offset_y", ["left_shoulder"], segment_dets[i])
+    assert height is not None and 0.2 < height < 0.45
 
 
 @pytest.mark.parametrize("stem", sorted(_clips()))

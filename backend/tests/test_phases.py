@@ -536,6 +536,16 @@ def test_pick_toss_ball_ignores_a_ball_below_the_toss_shoulder_even_when_it_is_n
     assert pick_toss_ball([low], (0.3, 0.6), 0.67) is None
 
 
+def test_pick_toss_ball_prefers_a_sure_box_over_a_fainter_one_nearer_the_hand():
+    # Behind-server serve 3 of the four-serve clip at racket drop: a 0.27 box beside the dropped
+    # hand beat the real ball (0.88) above it and read the toss 0.06 above the shoulder, not 0.33.
+    faint = Detection(label="ball", confidence=0.27, bbox=BoundingBox(x_min=0.57, x_max=0.59, y_min=0.61, y_max=0.63))
+    real = Detection(label="ball", confidence=0.88, bbox=BoundingBox(x_min=0.66, x_max=0.68, y_min=0.87, y_max=0.89))
+
+    assert pick_toss_ball([faint, real], (0.59, 0.57), 0.56) is real
+    assert pick_toss_ball([faint], (0.59, 0.57), 0.56) is faint
+
+
 def test_pick_toss_ball_falls_back_to_the_first_box_without_a_toss_hand_or_shoulder():
     first, second = _ball_at(0.9, 0.1), _ball_at(0.32, 0.9)
 

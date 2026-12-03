@@ -542,6 +542,7 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         "right_elbow":    {"x": 0.8, "y": 0.5, "confidence": 0.9},
         "right_wrist":    {"x": 0.9, "y": 0.3, "confidence": 0.9},
         "left_hip":       {"x": 0.4, "y": 0.3, "confidence": 0.9},
+        "right_hip":      {"x": 0.6, "y": 0.3, "confidence": 0.9},
         "left_knee":      {"x": 0.55, "y": 0.1, "confidence": 0.9},
         "nose":           {"x": 0.4, "y": 0.95, "confidence": 0.9},
     })

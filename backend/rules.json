@@ -129,18 +129,6 @@
       "message": "Release the ball at roughly eye level — not too low or too high."
     },
     {
-      "id": "behind_server_trophy_hitting_elbow_shoulder_line",
-      "phase": "trophy_pose",
-      "metric": "angle",
-      "joints": ["left_shoulder", "right_shoulder", "right_elbow"],
-      "comparison": "range",
-      "threshold_min": 140,
-      "threshold_max": 180,
-      "severity": "major",
-      "view": "behind_server",
-      "message": "Keep your hitting elbow in line with your shoulders at the trophy pose."
-    },
-    {
       "id": "behind_server_trophy_toss_arm_straight",
       "phase": "trophy_pose",
       "metric": "angle",
@@ -161,6 +149,54 @@
       "severity": "major",
       "view": "behind_server",
       "message": "Keep your tossing arm more vertical at the trophy pose."
+    },
+    {
+      "id": "behind_server_trophy_hitting_elbow_torso",
+      "phase": "trophy_pose",
+      "metric": "angle",
+      "joints": ["right_hip", "right_shoulder", "right_elbow"],
+      "comparison": "range",
+      "threshold_min": 35,
+      "threshold_max": 110,
+      "severity": "major",
+      "view": "behind_server",
+      "message": "Keep your hitting elbow out to the side of your torso at the trophy pose, near a right angle."
+    },
+    {
+      "id": "behind_server_racket_drop_ball_height",
+      "phase": "racket_drop",
+      "metric": "ball_offset_y",
+      "joints": ["left_shoulder"],
+      "comparison": "range",
+      "threshold_min": 0.2,
+      "threshold_max": 0.45,
+      "severity": "major",
+      "view": "behind_server",
+      "message": "Toss the ball not too high or too low above your non-hitting shoulder at the racket drop."
+    },
+    {
+      "id": "behind_server_racket_drop_ball_left_right",
+      "phase": "racket_drop",
+      "metric": "ball_offset_x",
+      "joints": ["nose"],
+      "comparison": "range",
+      "threshold_min": -0.1,
+      "threshold_max": 0.2,
+      "severity": "major",
+      "view": "behind_server",
+      "message": "Toss the ball over your head and hitting shoulder at the racket drop, not far to either side."
+    },
+    {
+      "id": "behind_server_contact_shoulder_angle",
+      "phase": "contact",
+      "metric": "angle",
+      "joints": ["left_hip", "left_shoulder", "right_shoulder"],
+      "comparison": "range",
+      "threshold_min": 80,
+      "threshold_max": 125,
+      "severity": "major",
+      "view": "behind_server",
+      "message": "Stay turned sideways at contact, with your hitting shoulder up above your other shoulder."
     },
     {
       "id": "behind_server_contact_left_hip_angle",
