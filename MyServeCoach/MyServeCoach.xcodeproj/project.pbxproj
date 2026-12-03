@@ -329,6 +329,7 @@
 				DEVELOPMENT_TEAM = 3BNT767G8B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LaunchScreen-Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "MyServeCoach needs camera access to record your tennis serve.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MyServeCoach records audio with your serve video.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -364,6 +365,7 @@
 				DEVELOPMENT_TEAM = 3BNT767G8B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LaunchScreen-Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "MyServeCoach needs camera access to record your tennis serve.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MyServeCoach records audio with your serve video.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
