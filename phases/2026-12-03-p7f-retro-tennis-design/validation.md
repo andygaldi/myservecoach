@@ -6,4 +6,4 @@
 
 ## Run notes
 
-(filled in below)
+`scripts/verify.sh ios` passes, including `ThemeTests`. Home checked in day and night on the iPhone 17 Pro simulator and matches the approved drafts. Departure: the native iOS 26 tab bar already draws the floating pill, so it is themed, not rebuilt.
