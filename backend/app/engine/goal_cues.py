@@ -27,6 +27,7 @@ _DIRECTION_PHRASES: dict[str, str | tuple[str, str]] = {
     # Seen from behind, image right is the server's right, so a ball past the high bound is too far
     # to the server's right and the cue sends it left. Cues say left and right, never in front.
     "behind_server_racket_drop_ball_left_right": ("Toss the ball a bit more to your right.", "Toss the ball a bit more to your left."),
+    "behind_server_racket_drop_racket_depth": "Let your racket drop lower down your back.",
     "behind_server_contact_shoulder_angle": ("Lift your hitting shoulder higher at contact.", "Ease your hitting shoulder down a little at contact."),
     "contact_shoulders_stacked": ("Raise your hitting shoulder to stack over your non-hitting shoulder.", "Lower your hitting shoulder to stack over your non-hitting shoulder."),
 }

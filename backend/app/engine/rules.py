@@ -23,7 +23,7 @@ _RULES_PATH = Path(__file__).parent.parent.parent / "rules.json"
 class _Rule(BaseModel):
     id: str
     phase: ServePhase
-    metric: Literal["y_diff", "x_diff", "angle", "angle_from_vertical", "ball_offset_x", "ball_offset_y"]
+    metric: Literal["y_diff", "x_diff", "angle", "angle_from_vertical", "ball_offset_x", "ball_offset_y", "racket_low_offset_y"]
     joints: list[str]
     comparison: Literal["gte", "lte", "range"]
     threshold: float | None = None
@@ -106,6 +106,14 @@ def compute_metric_value(
         if joint is None:
             return None
         return (ball_x - joint[0]) if metric == "ball_offset_x" else (ball_y - joint[1])
+    if metric == "racket_low_offset_y":
+        # The lowest edge of the most confident racket box, relative to the joint: how far the
+        # racket has dropped. Image y grows upward here, so a lower racket is a smaller value.
+        rackets = [d for d in detections or [] if d.label == "racket"]
+        joint = joint_xy(frame, joints[0])
+        if not rackets or joint is None:
+            return None
+        return max(rackets, key=lambda d: d.confidence).bbox.y_min - joint[1]
     raise AssertionError(f"unreachable metric: {metric!r}")
 
 

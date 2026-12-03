@@ -11,7 +11,7 @@ struct SetGoalBehindServerTests {
     func behindServerGoalSendsAndSavesItsAngle() async throws {
         let mockCamera = MockCameraService()
         let goalService = MockGoalSessionService()
-        let behindGoal = GoalCatalog.goals(for: .behindServer)[2]
+        let behindGoal = GoalCatalog.goals(for: .behindServer).first { $0.ruleId == "behind_server_racket_drop_ball_left_right" }!
         goalService.handler = { _, _, _, _ in
             [GoalChunkResult(segmentIndex: 0, goalResult: GoalResult(passed: false, spokenCue: "Toss the ball a bit more to your left.", phase: "racket_drop"))]
         }

@@ -16,7 +16,7 @@ The API will be available at `http://localhost:8000`.
 
 - `POST /v1/analyze` uses `view` to select which rules in `rules.json` apply and to place the trophy pose (from behind it follows crouch depth alone). A `goal_rule_id` must belong to the same view as the request.
 - The segment endpoints carry `view` as session context only; serve segmentation is the same for both views today, so it does not yet change their output.
-- `POST /v1/goal/session/chunk` has no `view` parameter yet: it accepts open-side goals only and rejects a behind-server `goal_rule_id` with 400.
+- `POST /v1/goal/session/chunk` takes the same optional `view`. Its `goal_rule_id` must belong to that view: a goal of the other view is rejected with 400.
 
 ## Sample Request
 

@@ -546,7 +546,10 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         "left_knee":      {"x": 0.55, "y": 0.1, "confidence": 0.9},
         "nose":           {"x": 0.4, "y": 0.95, "confidence": 0.9},
     })
-    detections = [_ball_detection(0.35, 0.75, 0.45, 0.85)]
+    detections = [
+        _ball_detection(0.35, 0.75, 0.45, 0.85),
+        Detection(label="racket", confidence=0.8, bbox=BoundingBox(x_min=0.6, x_max=0.7, y_min=0.4, y_max=0.9)),
+    ]
 
     for rule in list(rules_module._RULES):
         # Force this rule to fail regardless of its comparison, so a cue is definitely emitted.
@@ -697,3 +700,14 @@ def test_open_side_toss_ranges_accept_every_measured_good_serve(rule_id, values)
     assert all(rule.threshold_min <= v <= rule.threshold_max for v in values)
     assert rule.threshold_min == pytest.approx(min(values) - (0.03 if "height" in rule_id else 0.02), abs=0.011)
     assert rule.threshold_max == pytest.approx(max(values) + (0.03 if "height" in rule_id else 0.02), abs=0.011)
+
+
+def test_racket_low_offset_reads_the_most_confident_racket_boxes_lowest_edge_against_the_joint():
+    # Source: the captain's "depth of racket drop (how far down back does racket get)".
+    frame = make_frame({"right_shoulder": {"x": 0.5, "y": 0.6, "confidence": 0.9}})
+    faint = Detection(label="racket", confidence=0.3, bbox=BoundingBox(x_min=0.4, x_max=0.5, y_min=0.2, y_max=0.4))
+    sure = Detection(label="racket", confidence=0.8, bbox=BoundingBox(x_min=0.4, x_max=0.5, y_min=0.55, y_max=0.9))
+
+    assert compute_metric_value(frame, "racket_low_offset_y", ["right_shoulder"], [faint, sure]) == pytest.approx(-0.05)
+    assert compute_metric_value(frame, "racket_low_offset_y", ["right_shoulder"], []) is None
+    assert compute_metric_value(frame, "racket_low_offset_y", ["right_shoulder"], [_ball_detection(0.5, 0.5, 0.6, 0.6)]) is None

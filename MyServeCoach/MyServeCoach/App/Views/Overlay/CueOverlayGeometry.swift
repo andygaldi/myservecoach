@@ -163,8 +163,9 @@ enum CueOverlayGeometry {
             )
         }
 
-        // The backend measures the ball nearest the toss hand among those above the toss shoulder,
-        // which need not be the first box in the list. Mark the ball whose offset on the rule's axis reproduces the cue's number,
+        // The backend measures the ball nearest the toss hand among those above the toss shoulder
+        // (a box of confidence 0.5 or more outranks a fainter one), which need not be the first box
+        // in the list. Mark the ball whose offset on the rule's axis reproduces the cue's number,
         // falling back to the first ball when the cue carries no measured value.
         let centres = detections.filter { $0.label == "ball" }.map {
             CGPoint(

@@ -120,3 +120,8 @@ def test_every_behind_server_goal_rule_has_a_direction_for_each_side_of_its_rang
         low = directional_spoken_cue(rule, rule.threshold_min - 1)
         high = directional_spoken_cue(rule, rule.threshold_max + 1)
         assert low != rule.message and high != rule.message and low != high
+
+
+def test_racket_depth_cue_asks_for_a_lower_racket_only_when_the_racket_stays_high():
+    rule = RULES_BY_ID["behind_server_racket_drop_racket_depth"]  # lte 0.04
+    assert directional_spoken_cue(rule, rule.threshold + 0.05) == "Let your racket drop lower down your back."

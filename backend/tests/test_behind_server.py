@@ -17,7 +17,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.engine.angles import MIN_CONFIDENCE
 from app.engine.context import ServeContext
-from app.engine.phases import detect_phases, segment_serves, slice_detections_by_segments
+from app.engine.phases import detect_phases, segment_serves, segment_serves_with_peaks, slice_detections_by_segments
 from app.engine.rules import RULES_BY_ID, compute_metric_value, evaluate_rules
 from app.main import app
 from app.models import Detection, Frame, ServePhase
@@ -116,6 +116,45 @@ def test_behind_server_rules_pass_on_the_hand_labeled_frames_of_good_serves(stem
     frames = {phase: segment[i] for phase, i in labeled.items()}
     detections = {phase: segment_dets[i] for phase, i in labeled.items()}
     assert evaluate_rules(frames, detections, view="behind_server") == []
+
+
+@pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
+def test_behind_server_rules_pass_on_the_frames_the_engine_picks_for_good_serves(stem, serve_index, labels):
+    # Set Goal and Assessment score the frames detect_phases picks, which can sit up to 0.13 s
+    # from the hand-labeled ones, so a good serve must stay clean there too.
+    context = ServeContext(view="behind_server")
+    segments = segment_serves(_clips()[stem], context=context)
+    segment = segments[serve_index - 1]
+    segment_dets = slice_detections_by_segments(_detections(stem), segments)[serve_index - 1]
+    picked = detect_phases(segment, segment_dets, context)
+    frames = {phase: frame for phase, frame in picked.items() if frame is not None}
+    detections = {phase: segment_dets[segment.index(frame)] for phase, frame in frames.items()}
+    assert set(frames) >= {ServePhase.trophy_pose, ServePhase.racket_drop, ServePhase.contact}
+    assert evaluate_rules(frames, detections, view="behind_server") == []
+
+
+@pytest.mark.parametrize("stem", sorted(_clips()))
+def test_serve_count_does_not_depend_on_the_view_so_set_goal_counts_from_behind_stay_the_baseline(stem):
+    # P7e gate: Set Goal counts from behind match the P7d baseline. segment_serves_with_peaks reads
+    # only the hitting side from the context, so the view added to the chunk endpoint cannot move
+    # a count; the behind-server count tests above pin the counts themselves.
+    frames = _clips()[stem]
+    behind = segment_serves_with_peaks(frames, context=ServeContext(view="behind_server"))
+    open_side = segment_serves_with_peaks(frames, context=ServeContext(view="open_side"))
+    assert [peak for _, peak in behind] == [peak for _, peak in open_side]
+
+
+@pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
+def test_behind_server_racket_is_found_low_at_racket_drop_on_every_labeled_serve(stem, serve_index, labels):
+    # Racket-drop depth goal: the racket's lowest edge relative to the hitting shoulder, read
+    # from the racket box at the labeled racket drop (-0.058 to 0.005 on the 18 good serves).
+    context = ServeContext(view="behind_server")
+    segments = segment_serves(_clips()[stem], context=context)
+    segment = segments[serve_index - 1]
+    segment_dets = slice_detections_by_segments(_detections(stem), segments)[serve_index - 1]
+    i = min(range(len(segment)), key=lambda k: abs(segment[k].timestamp - labels["racket_drop"]))
+    depth = compute_metric_value(segment[i], "racket_low_offset_y", ["right_shoulder"], segment_dets[i])
+    assert depth is not None and depth < RULES_BY_ID["behind_server_racket_drop_racket_depth"].threshold
 
 
 @pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)

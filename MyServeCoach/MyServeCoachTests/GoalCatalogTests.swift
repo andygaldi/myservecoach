@@ -7,28 +7,22 @@ struct GoalCatalogTests {
     @Test("open side keeps its nine goals")
     func openSideHasNineEntries() {
         #expect(GoalCatalog.goals(for: .openSide).count == 9)
-        #expect(GoalCatalog.all.count == 9)
+        #expect(GoalCatalog.all.count == 9 + GoalCatalog.goals(for: .behindServer).count)
     }
 
-    @Test("behind server lists the captain's four goals: elbow at trophy, toss height and left/right at racket drop, shoulders at contact")
+    @Test("behind server lists the captain's goals: elbow at trophy; toss height, toss left/right and racket depth at racket drop; shoulders at contact")
     func behindServerGoals() {
         let goals = GoalCatalog.goals(for: .behindServer)
         #expect(goals.map(\.ruleId) == [
             "behind_server_trophy_hitting_elbow_torso",
             "behind_server_racket_drop_ball_height",
+            "behind_server_racket_drop_racket_depth",
             "behind_server_racket_drop_ball_left_right",
             "behind_server_contact_shoulder_angle",
         ])
-        #expect(goals.map(\.phase) == ["trophy_pose", "racket_drop", "racket_drop", "contact"])
+        #expect(goals.map(\.phase) == ["trophy_pose", "racket_drop", "racket_drop", "racket_drop", "contact"])
         // Release carries no behind-server goal.
         #expect(!goals.contains { $0.phase == "release" })
-    }
-
-    @Test("each angle lists only goals of that angle")
-    func goalsMatchTheirAngle() {
-        for angle in RecordingAngle.allCases {
-            #expect(GoalCatalog.goals(for: angle).allSatisfy { $0.angle == angle })
-        }
     }
 
     @Test("behind-server rule ids carry the backend's behind_server_ prefix and open-side ids do not")

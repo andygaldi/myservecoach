@@ -187,6 +187,17 @@
       "message": "Toss the ball over your head and hitting shoulder at the racket drop, not far to either side."
     },
     {
+      "id": "behind_server_racket_drop_racket_depth",
+      "phase": "racket_drop",
+      "metric": "racket_low_offset_y",
+      "joints": ["right_shoulder"],
+      "comparison": "lte",
+      "threshold": 0.04,
+      "severity": "major",
+      "view": "behind_server",
+      "message": "Let the racket drop lower down your back at the racket drop."
+    },
+    {
       "id": "behind_server_contact_shoulder_angle",
       "phase": "contact",
       "metric": "angle",
@@ -196,7 +207,7 @@
       "threshold_max": 125,
       "severity": "major",
       "view": "behind_server",
-      "message": "Stay turned sideways at contact, with your hitting shoulder up above your other shoulder."
+      "message": "Get your hitting shoulder up above your other shoulder at contact."
     },
     {
       "id": "behind_server_contact_left_hip_angle",
