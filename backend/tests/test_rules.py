@@ -369,6 +369,24 @@ def test_ball_offset_x_metric_with_detection():
     assert value == pytest.approx(0.1)  # 0.5 - 0.4
 
 
+def test_ball_outside_span_x_is_zero_between_the_joints_and_signed_distance_past_them():
+    # Source: the captain's P7e answer, a toss from the nose to the hitting shoulder.
+    frame = make_frame({
+        "nose": {"x": 0.50, "y": 0.9, "confidence": 0.9},
+        "right_shoulder": {"x": 0.56, "y": 0.6, "confidence": 0.9},
+    })
+    joints = ["nose", "right_shoulder"]
+
+    def at(ball_x: float) -> float | None:
+        detections = [_ball_detection(ball_x - 0.01, 0.75, ball_x + 0.01, 0.85)]
+        return compute_metric_value(frame, "ball_outside_span_x", joints, detections)
+
+    assert at(0.53) == pytest.approx(0.0)
+    assert at(0.62) == pytest.approx(0.06)   # past the hitting shoulder
+    assert at(0.45) == pytest.approx(-0.05)  # past the nose, away from the hitting side
+    assert compute_metric_value(frame, "ball_outside_span_x", joints, []) is None
+
+
 def test_ball_offset_metric_returns_none_when_no_ball_detected():
     frame = make_frame({"left_shoulder": {"x": 0.4, "y": 0.6, "confidence": 0.9}})
     assert compute_metric_value(frame, "ball_offset_y", ["left_shoulder"], []) is None

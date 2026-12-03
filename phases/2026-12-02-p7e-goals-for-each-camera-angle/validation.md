@@ -6,18 +6,18 @@ Measured on the 18 labeled behind-server serves (committed keypoint and detectio
 |---|---|---|
 | Trophy elbow-to-torso angle (right hip, shoulder, elbow) | 46 to 93 degrees | 35 to 110 |
 | Racket-drop toss height above the toss shoulder | 0.234 to 0.416 of frame height | 0.20 to 0.45 |
-| Racket-drop toss left/right (ball x minus nose x) | -0.057 to 0.143 of frame width | -0.10 to 0.20 |
+| Racket-drop toss left/right (ball x past the nose-to-hitting-shoulder span, signed) | -0.039 to 0.143 of frame width | -0.03 to 0.03 (the captain's literal range) |
 | Racket-drop racket depth (lowest edge of the racket box minus hitting-shoulder height) | -0.058 to 0.005 at the labeled drop; -0.065 to -0.011 at the frame the engine picks (0.011 to 0.107 at trophy pose) | at most 0.04 |
 | Contact shoulder angle (left hip, left shoulder, right shoulder) | 92 to 115 degrees | 80 to 125 |
 
 ## Departures from the captain's list
 
-- **Toss left/right.** Read literally, "above the eyes to above the hitting shoulder" means the ball between the nose and the hitting shoulder in x. On the good serves the ball sits 0.04 to 0.14 beyond the nose on the hitting side in most serves, past the hitting shoulder, so a literal range would flag most good serves (13 of 18 by the builder's count, 16 of 18 with strict bounds by the reviewer's). The range above follows the good serves, anchored on the nose. Check it on deliberate off-line tosses at the on-court check.
+- **Toss left/right.** The captain chose the literal range, "above the eyes to above the hitting shoulder", for the ball's left/right place: the ball between the nose and the hitting shoulder in x, plus a margin of 0.03 of frame width (the metric `ball_outside_span_x`, read per frame). The good serves toss up to 0.143 past the hitting shoulder, so this range flags 13 of the 18 labeled racket drops, a cost the captain accepted; `test_toss_between_nose_and_hitting_shoulder_flags_most_of_the_good_serves_as_the_captain_chose` pins it, and no other behind-server rule fires on a good serve. Check it on deliberate off-line tosses at the on-court check.
 - **Hitting elbow "behind the body" is not measured.** Behind depth cannot be seen from behind; the trophy goal measures only the angle between elbow and torso in the image.
 - **"About 90 degrees" became a range of 35 to 110 degrees** in 2D (good serves 46 to 93), because the image angle of the elbow is a projection.
 - **Contact "sideways" is read as shoulder tilt**, not body turn: the rule's angle is the hitting shoulder raised above the other, and a server square-on with that shoulder raised passes. The good serves read the shoulders near their widest at contact (0.077 to 0.106 of frame width). Body turn is not measured. The rule's message was reworded to what it measures.
 - **Racket-drop depth is a racket-box reading**, not a body-depth reading: the lowest edge of the racket box at the racket drop against the hitting shoulder.
-- **Not built:** racket on the hitting side or body (racket boxes sit 0.03 to 0.10 toward the non-hitting side of the nose on every good serve, and there is no footage with the racket elsewhere to set a bound; left for the captain's decision) and thoracic extension (a camera behind the server cannot see it).
+- **Not built:** racket on the hitting side or body (racket boxes sit 0.03 to 0.10 toward the non-hitting side of the nose on every good serve, and there is no footage with the racket elsewhere to set a bound; the captain chose to leave it out and file it for later, as MYS-67) and thoracic extension (a camera behind the server cannot see it; the captain asked to file it as a later goal, as MYS-68, and is unsure how to state it in degrees).
 - **Dropped rule:** `behind_server_trophy_hitting_elbow_shoulder_line` measures a short, turning shoulder line from behind (shoulders read 0.024 to 0.093 wide at trophy pose) and is replaced by the elbow-to-torso rule. The two toss-arm trophy rules and the contact hip rule stay in Assessment but are not Set Goal goals.
 - Known limit: one player, right-handed, flat serves, no faulty serve from behind; the ranges are shown not too tight, not shown to catch faults.
 

@@ -177,14 +177,14 @@
     {
       "id": "behind_server_racket_drop_ball_left_right",
       "phase": "racket_drop",
-      "metric": "ball_offset_x",
-      "joints": ["nose"],
+      "metric": "ball_outside_span_x",
+      "joints": ["nose", "right_shoulder"],
       "comparison": "range",
-      "threshold_min": -0.1,
-      "threshold_max": 0.2,
+      "threshold_min": -0.03,
+      "threshold_max": 0.03,
       "severity": "major",
       "view": "behind_server",
-      "message": "Toss the ball over your head and hitting shoulder at the racket drop, not far to either side."
+      "message": "Toss the ball between your head and your hitting shoulder at the racket drop."
     },
     {
       "id": "behind_server_racket_drop_racket_depth",

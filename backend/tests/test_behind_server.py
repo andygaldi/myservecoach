@@ -99,12 +99,19 @@ def test_behind_server_phases_land_on_hand_labeled_moments(stem, serve_index, la
         assert frame.timestamp == pytest.approx(labels[name], abs=tolerance), name
 
 
+TOSS_SPAN_RULE = "behind_server_racket_drop_ball_left_right"
+
+
+def _fired_ids(frames, detections) -> set[str]:
+    return {d.rule_id for d in evaluate_rules(frames, detections, view="behind_server")}
+
+
 @pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
 def test_behind_server_rules_pass_on_the_hand_labeled_frames_of_good_serves(stem, serve_index, labels):
     # The footage is one player's good serves, so no behind-server rule may flag the frame a
     # person marked as that phase: the thresholds must sit outside what good serves measure.
     # Ball boxes go in too, so the toss height and left/right rules read the ball the engine
-    # picks (serve 3 of the four-serve clip used to read a faint box 0.06 above the shoulder).
+    # picks. The left/right rule is the captain's literal nose-to-shoulder span, so it may fire (serve 3 of the four-serve clip used to read a faint box 0.06 above the shoulder).
     context = ServeContext(view="behind_server")
     segments = segment_serves(_clips()[stem], context=context)
     segment = segments[serve_index - 1]
@@ -115,7 +122,7 @@ def test_behind_server_rules_pass_on_the_hand_labeled_frames_of_good_serves(stem
     }
     frames = {phase: segment[i] for phase, i in labeled.items()}
     detections = {phase: segment_dets[i] for phase, i in labeled.items()}
-    assert evaluate_rules(frames, detections, view="behind_server") == []
+    assert _fired_ids(frames, detections) <= {TOSS_SPAN_RULE}
 
 
 @pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
@@ -130,7 +137,21 @@ def test_behind_server_rules_pass_on_the_frames_the_engine_picks_for_good_serves
     frames = {phase: frame for phase, frame in picked.items() if frame is not None}
     detections = {phase: segment_dets[segment.index(frame)] for phase, frame in frames.items()}
     assert set(frames) >= {ServePhase.trophy_pose, ServePhase.racket_drop, ServePhase.contact}
-    assert evaluate_rules(frames, detections, view="behind_server") == []
+    assert _fired_ids(frames, detections) <= {TOSS_SPAN_RULE}
+
+
+def test_toss_between_nose_and_hitting_shoulder_flags_most_of_the_good_serves_as_the_captain_chose():
+    # Source: the captain's P7e answer, "nose to hitting shoulder, plus a small margin", taken
+    # knowing the good serves toss past the hitting shoulder (0.143 past at most). This pins the
+    # cost: 13 of the 18 labeled racket drops fire, and no other behind-server rule ever does.
+    fired = 0
+    for stem, serve_index, labels in _phase_labels():
+        segments = segment_serves(_clips()[stem], context=ServeContext(view="behind_server"))
+        segment = segments[serve_index - 1]
+        segment_dets = slice_detections_by_segments(_detections(stem), segments)[serve_index - 1]
+        i = min(range(len(segment)), key=lambda k: abs(segment[k].timestamp - labels["racket_drop"]))
+        fired += TOSS_SPAN_RULE in _fired_ids({ServePhase.racket_drop: segment[i]}, {ServePhase.racket_drop: segment_dets[i]})
+    assert fired == 13
 
 
 @pytest.mark.parametrize("stem", sorted(_clips()))
