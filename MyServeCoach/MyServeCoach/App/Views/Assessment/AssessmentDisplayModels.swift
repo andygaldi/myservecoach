@@ -61,7 +61,48 @@ struct AssessmentAggregateRow: Identifiable {
     }
 }
 
+/// A phase frame already decoded to an image, before its cues are attached.
+struct DecodedPhaseFrame {
+    let phaseKey: String
+    let image: UIImage
+    let frame: BackendFrame?
+    let detections: [BackendDetection]
+}
+
 enum AssessmentDisplayBuilder {
+
+    /// Builds one serve's section from its decoded frames, in the order given.
+    ///
+    /// Each cue joins the frame for its phase. A cue whose phase has no frame here goes to
+    /// `unpairedCues` rather than being dropped, so losing an image never loses coaching.
+    static func section(
+        serveIndex: Int,
+        summary: String?,
+        cueDisplays: [AssessmentCueDisplay],
+        decodedFrames: [DecodedPhaseFrame]
+    ) -> AssessmentServeSectionDisplay {
+        let cuesByPhase = Dictionary(grouping: cueDisplays, by: \.phase)
+
+        let frames = decodedFrames.map { decoded in
+            AssessmentPhaseFrameDisplay(
+                id: "\(serveIndex)-\(decoded.phaseKey)",
+                phaseKey: decoded.phaseKey,
+                image: decoded.image,
+                frame: decoded.frame,
+                detections: decoded.detections,
+                cues: cuesByPhase[decoded.phaseKey] ?? []
+            )
+        }
+
+        let shownPhases = Set(frames.map(\.phaseKey))
+        return AssessmentServeSectionDisplay(
+            id: serveIndex,
+            serveIndex: serveIndex,
+            summary: summary,
+            phaseFrames: frames,
+            unpairedCues: cueDisplays.filter { !shownPhases.contains($0.phase) }
+        )
+    }
 
     /// Groups cues by `ruleId` across serves.
     ///
