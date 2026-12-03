@@ -23,7 +23,7 @@ _RULES_PATH = Path(__file__).parent.parent.parent / "rules.json"
 class _Rule(BaseModel):
     id: str
     phase: ServePhase
-    metric: Literal["y_diff", "x_diff", "angle", "angle_from_vertical", "ball_offset_x", "ball_offset_y"]
+    metric: Literal["y_diff", "x_diff", "angle", "angle_from_vertical", "ball_offset_x", "ball_offset_y", "racket_low_offset_y", "ball_outside_span_x"]
     joints: list[str]
     comparison: Literal["gte", "lte", "range"]
     threshold: float | None = None
@@ -94,6 +94,20 @@ def compute_metric_value(
         return compute_angle(a, b, c)
     if metric == "angle_from_vertical":
         return segment_angle_from_vertical(frame, joints[0], joints[1])
+    if metric == "ball_outside_span_x":
+        # How far the toss ball sits outside the stretch of image x between two joints (nose to
+        # hitting shoulder): 0 inside it, positive past the larger x, negative past the smaller.
+        # The span is read per frame because the hitting shoulder moves relative to the nose.
+        if not detections:
+            return None
+        toss = DEFAULT_CONTEXT.toss
+        ball = pick_toss_ball(detections, joint_xy(frame, f"{toss}_wrist"), keypoint_y(frame, f"{toss}_shoulder"))
+        a, b = joint_xy(frame, joints[0]), joint_xy(frame, joints[1])
+        if ball is None or a is None or b is None:
+            return None
+        ball_x, _ = bbox_center(ball.bbox)
+        low, high = min(a[0], b[0]), max(a[0], b[0])
+        return ball_x - high if ball_x > high else ball_x - low if ball_x < low else 0.0
     if metric in ("ball_offset_x", "ball_offset_y"):
         if not detections:
             return None
@@ -106,6 +120,14 @@ def compute_metric_value(
         if joint is None:
             return None
         return (ball_x - joint[0]) if metric == "ball_offset_x" else (ball_y - joint[1])
+    if metric == "racket_low_offset_y":
+        # The lowest edge of the most confident racket box, relative to the joint: how far the
+        # racket has dropped. Image y grows upward here, so a lower racket is a smaller value.
+        rackets = [d for d in detections or [] if d.label == "racket"]
+        joint = joint_xy(frame, joints[0])
+        if not rackets or joint is None:
+            return None
+        return max(rackets, key=lambda d: d.confidence).bbox.y_min - joint[1]
     raise AssertionError(f"unreachable metric: {metric!r}")
 
 

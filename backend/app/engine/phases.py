@@ -286,6 +286,13 @@ def bbox_center(bbox: BoundingBox) -> tuple[float, float]:
     return ((bbox.x_min + bbox.x_max) / 2, (bbox.y_min + bbox.y_max) / 2)
 
 
+# At racket drop the toss hand has dropped away from the ball, so the nearest box can be a
+# faint patch beside the hand: on behind-server serve 3 of the four-serve clip a 0.27 box won over the
+# real ball (0.7-0.9) and read the toss 0.06 above the shoulder instead of 0.33. A box this sure
+# outranks any fainter one; with none this sure, the nearest box still wins.
+TOSS_BALL_MIN_CONFIDENCE = 0.5
+
+
 def nearest_ball(dets: list[Detection] | None, point: tuple[float, float] | None) -> Detection | None:
     """The ball box nearest `point`. At full detector size a frame often holds two or more ball
     boxes (a second ball on court, a bright patch on a shoe), and the first box is not reliably
@@ -300,13 +307,17 @@ def nearest_ball(dets: list[Detection] | None, point: tuple[float, float] | None
 def pick_toss_ball(
     dets: list[Detection] | None, toss_hand: tuple[float, float] | None, toss_shoulder_y: float | None
 ) -> Detection | None:
-    """The tossed ball: the ball box nearest the toss hand among those above the toss shoulder.
+    """The tossed ball: the ball box nearest the toss hand among those above the toss shoulder,
+    with any box of confidence TOSS_BALL_MIN_CONFIDENCE or more outranking fainter ones.
     A ball at or below the shoulder is a ball on the court or in the hand, not the toss (on the
     behind-server serves, the box nearest the hand at racket drop was one 0.11-0.12 below the
     shoulder while the tossed ball sat 0.29-0.35 above it). Without a shoulder, no limit applies.
     """
     if toss_shoulder_y is not None:
         dets = [d for d in dets or [] if d.label != "ball" or bbox_center(d.bbox)[1] > toss_shoulder_y]
+    sure = [d for d in dets or [] if d.label == "ball" and d.confidence >= TOSS_BALL_MIN_CONFIDENCE]
+    if sure:
+        dets = sure
     return nearest_ball(dets, toss_hand)
 
 

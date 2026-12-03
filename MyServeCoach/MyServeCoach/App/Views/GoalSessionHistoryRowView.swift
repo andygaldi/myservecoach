@@ -12,7 +12,7 @@ struct GoalSessionHistoryRowView: View {
     var passCount: Int { session.attempts.filter(\.passed).count }
 
     var subtitle: String {
-        "\(passCount)/\(session.attempts.count) passed"
+        "\(RecordingAngle(persisted: session.recordingAngle).title) · \(passCount)/\(session.attempts.count) passed"
     }
 
     var body: some View {

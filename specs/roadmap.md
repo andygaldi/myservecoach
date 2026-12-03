@@ -327,7 +327,7 @@ Requires P7b (the behind-server labels and the per-session view). **Careful revi
 > - **Set Goal counts hold at full size.** The Set Goal path was replayed on the 18 count clips at detector sizes 640 and 1280, and every count matched at both sizes: 16 of 16 blocking clips right, and the two shadow-swing clips read 3 for 2, a known limit since P6d.
 > - **Behind toss height not added.** It reads 0.23 to 0.42 on 17 good serves. The 4-serve clip's serve 3 reads 0.06 because the ball pick finds another ball.
 > - **Open-side toss ranges refit** on nine serves.
-> - **iPhone check skipped.** The real-iPhone Assessment from each angle was skipped by choice; labeled-clip scoring and simulator tests stood in. P7e's on-court session now runs it.
+> - **iPhone check skipped.** The real-iPhone Assessment from each angle was skipped by choice; labeled-clip scoring and simulator tests stood in. P7e's on-court session was meant to run it, but the captain chose to ship P7e without that session, so the real-iPhone Assessment from each angle is still open.
 
 ### Phase P7e — Goals for Each Camera Angle (2D) ⬜
 
@@ -354,6 +354,8 @@ Requires P7b; benefits from P7d. The nine open-side goals stay as they are. Lite
 
 **Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; every behind rule passes on the 17 good labeled serves; Set Goal counts from behind through the Set Goal path match the baseline of 8 of 8 blocking behind-server clips right at full size; one on-court iPhone session with Set Goal from behind, plus one Assessment from each angle (the P7d check that was skipped) and the deliberate off-line tosses.
 
+> **Status.** Built (`phases/2026-12-02-p7e-goals-for-each-camera-angle/validation.md`). Departures from the list above: the hitting elbow "behind the body" is not measured, and "about 90 degrees" is a 35 to 110 degree range in 2D; contact "sideways" is read as the hitting shoulder raised, not body turn; the toss left/right range is the literal nose-to-hitting-shoulder span plus a 0.03 margin, which flags 13 of the 18 good serves; racket side at trophy pose and thoracic extension are not built and are filed as later goals (MYS-67, MYS-68). The on-court iPhone check was not run; the captain accepted shipping without it.
+
 ### Phase P7f — Retro Tennis App Design ⬜
 
 App-wide design refresh: a retro tennis theme with tennis colors and fonts. Placeholder until its plan exists; a separate planning step writes the plan before this phase starts, and may use Claude design.
@@ -376,7 +378,7 @@ Triangulate 2D keypoints from both stereo views into 3D joint coordinates using 
 
 Re-run `backend/tools/analyze_angles.py` against 3D angles from P9 to derive 3D-calibrated thresholds. Add a Pro-3D-mode threshold variant to `rules.json` alongside the existing Pro-2D-mode thresholds, using the variant layout chosen in the note below. Pro 3D mode now has rules that exploit the full biomechanical fidelity of triangulated joint positions.
 
-> **Rule-variant layout (chosen by P10's spec; P14 and P15 follow it).** Today `rules.json` holds 15 rules: nine open-side and six behind-server copies, each view getting its own copy of a rule by id. Serve type (P14) and 3D mode (this phase) would multiply those copies: three serve types would make 45. Before the first variant lands, pick one layout and apply the axes in this order: view, then mode, then serve type. 3D angles do not depend on camera view, so the 3D variants may need no per-view copies at all.
+> **Rule-variant layout (chosen by P10's spec; P14 and P15 follow it).** Today `rules.json` holds 19 rules: nine open-side and ten behind-server (five copied from the open side, five behind-only), each view getting its own copy of a rule by id. Serve type (P14) and 3D mode (this phase) would multiply those copies: three serve types would make 57. Before the first variant lands, pick one layout and apply the axes in this order: view, then mode, then serve type. 3D angles do not depend on camera view, so the 3D variants may need no per-view copies at all.
 
 ### Phase P11 — Coaching Cues (3D) ⬜
 

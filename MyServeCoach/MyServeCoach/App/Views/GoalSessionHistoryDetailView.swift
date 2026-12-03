@@ -20,7 +20,7 @@ struct GoalSessionHistoryDetailView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(session.goalDisplayName)
                 .font(.title3.weight(.semibold))
-            Text(Self.dateFormatter.string(from: session.date))
+            Text("\(RecordingAngle(persisted: session.recordingAngle).title) · \(Self.dateFormatter.string(from: session.date))")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

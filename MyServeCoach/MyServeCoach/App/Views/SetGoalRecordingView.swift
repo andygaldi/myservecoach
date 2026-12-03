@@ -117,7 +117,8 @@ struct SetGoalRecordingView: View {
                     highlightedCue: attempt.cue
                 )
             }
-            .navigationTitle("Session Summary")
+            .navigationTitle("Session Summary · \(goal.angle.title)")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {

@@ -8,11 +8,14 @@ final class GoalSession {
     var goalRuleId: String = ""
     var goalDisplayName: String = ""
     var videoURL: URL?
+    /// `RecordingAngle` raw value. Defaulted so sessions saved before P7e read as open side.
+    var recordingAngle: String = RecordingAngle.openSide.rawValue
     @Relationship(deleteRule: .cascade) var attempts: [GoalAttemptRecord] = []
 
-    init(goalRuleId: String, goalDisplayName: String, videoURL: URL?) {
+    init(goalRuleId: String, goalDisplayName: String, videoURL: URL?, recordingAngle: RecordingAngle = .openSide) {
         self.goalRuleId = goalRuleId
         self.goalDisplayName = goalDisplayName
         self.videoURL = videoURL
+        self.recordingAngle = recordingAngle.rawValue
     }
 }

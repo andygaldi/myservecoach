@@ -238,6 +238,39 @@ struct CueOverlayGeometryTests {
         #expect(abs(try #require(maxX) - (0.4 + 0.04)) < 0.0001)
     }
 
+    @Test("a ball_outside_span_x band spans the two joints widened by the rule's margin, in either order")
+    func ballOutsideSpanBandSpansTheJointsPlusMargin() throws {
+        // The hitting shoulder (0.3) sits left of the nose (0.5), so the smaller x must still be the lower edge.
+        let f = frame(["nose": (0.5, 0.9), "right_shoulder": (0.3, 0.6)])
+        let indicator = CueOverlayGeometry.indicator(
+            for: cue(metric: "ball_outside_span_x", joints: ["nose", "right_shoulder"],
+                     comparison: "range", min: -0.03, max: 0.03, measured: 0.08),
+            in: f, detections: []
+        )
+
+        guard case let .verticalBand(minX, maxX) = try #require(indicator) else {
+            Issue.record("expected .verticalBand"); return
+        }
+        #expect(abs(try #require(minX) - (0.3 - 0.03)) < 0.0001)
+        #expect(abs(try #require(maxX) - (0.5 + 0.03)) < 0.0001)
+    }
+
+    @Test("a racket_low_offset_y band ends at the hitting shoulder plus the rule's upper bound")
+    func racketLowBandEndsAboveTheShoulder() throws {
+        let f = frame(["right_shoulder": (0.6, 0.6)])
+        let indicator = CueOverlayGeometry.indicator(
+            for: cue(metric: "racket_low_offset_y", joints: ["right_shoulder"],
+                     comparison: "lte", threshold: 0.04, measured: 0.1),
+            in: f, detections: []
+        )
+
+        guard case let .horizontalBand(minY, maxY) = try #require(indicator) else {
+            Issue.record("expected .horizontalBand"); return
+        }
+        #expect(minY == nil)
+        #expect(abs(try #require(maxY) - (0.6 + 0.04)) < 0.0001)
+    }
+
     // MARK: - Ball offsets
 
     @Test("a ball_offset_y box spans the threshold range above the reference joint")
@@ -380,6 +413,8 @@ struct CueOverlayGeometryTests {
             ("x_diff", ["right_shoulder", "left_shoulder"]),
             ("ball_offset_x", ["left_shoulder"]),
             ("ball_offset_y", ["left_shoulder"]),
+            ("ball_outside_span_x", ["nose", "right_shoulder"]),
+            ("racket_low_offset_y", ["right_shoulder"]),
         ]
 
         for (metric, joints) in specs {

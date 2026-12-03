@@ -53,7 +53,7 @@ final class VideoSourceSelectionViewModel {
     }
 
     // Same UserDefaults-backed stored-property pattern as selectedMode, for the same reason.
-    // Only read for Pro 2D Assessment; Lite and Set Goal never send a view.
+    // Read for Pro 2D Assessment and Set Goal (which lists that angle's goals); Lite never sends a view.
     private static let angleDefaultsKey = "com.myservecoach.recordingAngle"
     private var _selectedAngle: RecordingAngle
     var selectedAngle: RecordingAngle {

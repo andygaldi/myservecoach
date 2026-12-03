@@ -297,3 +297,30 @@ async def test_phase_frame_none_when_goal_phase_never_detected(tmp_path):
     assert result["phase_frame"] is None
     assert result["goal_result"]["phase"] == "racket_drop"
     assert result["goal_result"] is not None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "goal,view,status",
+    [
+        ("behind_server_racket_drop_ball_left_right", "behind_server", 200),
+        ("trophy_toss_arm_straight", "behind_server", 400),
+        ("behind_server_racket_drop_ball_left_right", "open_side", 400),
+    ],
+)
+async def test_chunk_view_selects_which_angles_goals_are_accepted(tmp_path, goal, view, status):
+    # P7e: the angle travels with each chunk, and a goal of the other angle's rule set is refused.
+    video_path = tmp_path / "clip.mp4"
+    _make_video(video_path, num_frames=90)
+    _override(_wrist_ys_with_single_peak(count=30, peak_index=3))
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            f"/v1/goal/session/chunk?session_id=s9&goal_rule_id={goal}&stride=3&is_final=true&view={view}",
+            content=video_path.read_bytes(),
+        )
+
+    assert response.status_code == status
+    if status == 200:
+        result = response.json()["results"][0]["goal_result"]
+        assert result["phase"] == "racket_drop"

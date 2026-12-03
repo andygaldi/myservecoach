@@ -41,15 +41,13 @@ struct VideoSourceSelectionView: View {
                     .pickerStyle(.segmented)
                     .padding(.horizontal)
 
-                    if viewModel.selectedWorkflow == .assessment {
-                        Picker("Camera angle", selection: $viewModel.selectedAngle) {
-                            ForEach(RecordingAngle.allCases) { angle in
-                                Text(angle.title).tag(angle)
-                            }
+                    Picker("Camera angle", selection: $viewModel.selectedAngle) {
+                        ForEach(RecordingAngle.allCases) { angle in
+                            Text(angle.title).tag(angle)
                         }
-                        .pickerStyle(.segmented)
-                        .padding(.horizontal)
                     }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal)
                 }
 
                 VStack(spacing: 16) {
@@ -123,7 +121,7 @@ struct VideoSourceSelectionView: View {
                 }
             }
             .navigationDestination(isPresented: $viewModel.navigateToGoalSelection) {
-                GoalSelectionView(onGoalSelected: viewModel.selectGoal)
+                GoalSelectionView(angle: viewModel.selectedAngle, onGoalSelected: viewModel.selectGoal)
             }
             .navigationDestination(isPresented: $viewModel.navigateToSetGoalSession) {
                 if let goal = viewModel.selectedGoal {

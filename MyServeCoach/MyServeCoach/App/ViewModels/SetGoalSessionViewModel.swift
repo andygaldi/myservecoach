@@ -81,7 +81,7 @@ final class SetGoalSessionViewModel {
             defer { outstandingUploadIDs.removeAll { $0 == uploadID } }
             do {
                 let results = try await goalSessionService.uploadChunk(
-                    fileURL: url, sessionId: sessionId, goalRuleId: goal.ruleId, isFinal: isFinal
+                    fileURL: url, sessionId: sessionId, goalRuleId: goal.ruleId, angle: goal.angle, isFinal: isFinal
                 )
                 // This upload's own ID may have been evicted (dropped) by a later chunk's
                 // handleChunk call while this one was in flight — a stray late response is ignored.
@@ -146,7 +146,9 @@ final class SetGoalSessionViewModel {
 
     func persist(to context: ModelContext) {
         let encoder = JSONEncoder()
-        let session = GoalSession(goalRuleId: goal.ruleId, goalDisplayName: goal.displayName, videoURL: videoURL)
+        let session = GoalSession(
+            goalRuleId: goal.ruleId, goalDisplayName: goal.displayName, videoURL: videoURL, recordingAngle: goal.angle
+        )
         session.attempts = attempts.map { attempt in
             let record = GoalAttemptRecord(
                 segmentIndex: attempt.segmentIndex, passed: attempt.passed, spokenCue: attempt.spokenCue
