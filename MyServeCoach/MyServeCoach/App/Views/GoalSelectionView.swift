@@ -9,14 +9,16 @@ struct GoalSelectionView: View {
             Button(action: { onGoalSelected(goal) }) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(goal.displayName)
-                        .font(.body)
-                        .foregroundStyle(.primary)
+                        .font(.displayHeadline)
+                        .foregroundStyle(Theme.text)
                     Text(goal.phase)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
+            .themedRow()
         }
+        .themedScreen()
         .navigationTitle("Choose a Goal · \(angle.title)")
         .navigationBarTitleDisplayMode(.inline)
     }

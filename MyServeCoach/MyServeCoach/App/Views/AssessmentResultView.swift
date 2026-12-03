@@ -25,6 +25,7 @@ struct AssessmentResultView: View {
             }
             .padding()
         }
+        .themedScreen()
         .navigationTitle("Assessment")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()

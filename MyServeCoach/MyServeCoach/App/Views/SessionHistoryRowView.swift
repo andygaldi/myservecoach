@@ -37,14 +37,14 @@ struct SessionHistoryRowView: View {
             Group {
                 if isProSession {
                     Rectangle()
-                        .fill(Color(.systemGray5))
+                        .fill(Theme.courtLine)
                         .overlay {
                             Text("Pro 2D")
                                 .font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 3)
-                                .background(Color.accentColor, in: Capsule())
-                                .foregroundStyle(.white)
+                                .background(Theme.primary, in: Capsule())
+                                .foregroundStyle(Theme.onPrimary)
                         }
                 } else if let image = thumbnail {
                     Image(uiImage: image)
@@ -52,7 +52,7 @@ struct SessionHistoryRowView: View {
                         .scaledToFill()
                 } else {
                     Rectangle()
-                        .fill(Color(.systemGray5))
+                        .fill(Theme.courtLine)
                 }
             }
             .frame(width: 56, height: 75)
@@ -61,9 +61,10 @@ struct SessionHistoryRowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Self.dateFormatter.string(from: session.date))
                     .font(.body)
+                    .foregroundStyle(Theme.text)
                 Text(isProSession ? proSubtitle : inputTypeBadge)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }

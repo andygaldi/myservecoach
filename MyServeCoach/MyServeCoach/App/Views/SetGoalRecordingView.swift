@@ -45,7 +45,7 @@ struct SetGoalRecordingView: View {
                         .foregroundStyle(.white)
                         .font(.caption)
                         .padding(8)
-                        .background(.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 8))
+                        .background(Theme.major, in: RoundedRectangle(cornerRadius: 8))
                 }
 
                 Spacer()
@@ -69,10 +69,8 @@ struct SetGoalRecordingView: View {
 
     private var tallyHeader: some View {
         Text("\(viewModel.passCount)/\(viewModel.attemptCount) passed")
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(10)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .font(.displayTitle3)
+            .scoreboard()
     }
 
     private var recordingControls: some View {
@@ -87,11 +85,11 @@ struct SetGoalRecordingView: View {
                 viewModel.isRecording ? "Stop" : "Start Session",
                 systemImage: viewModel.isRecording ? "stop.circle.fill" : "video.circle.fill"
             )
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.white)
+            .font(.displayTitle3)
+            .foregroundStyle(Theme.onPrimary)
             .padding()
             .frame(maxWidth: .infinity)
-            .background(viewModel.isRecording ? Color.red : Color.accentColor)
+            .background(viewModel.isRecording ? Theme.major : Theme.primary)
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .disabled(viewModel.isFinalizing)
@@ -116,7 +114,9 @@ struct SetGoalRecordingView: View {
                     detections: attempt.phaseFrame?.detections ?? [],
                     highlightedCue: attempt.cue
                 )
+                .themedRow()
             }
+            .themedScreen()
             .navigationTitle("Session Summary · \(goal.angle.title)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

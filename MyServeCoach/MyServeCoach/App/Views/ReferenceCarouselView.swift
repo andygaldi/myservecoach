@@ -8,7 +8,7 @@ struct ReferenceCarouselView: View {
     var body: some View {
         if frames.isEmpty {
             Rectangle()
-                .fill(Color(.systemGray5))
+                .fill(Theme.courtLine)
                 .aspectRatio(3.0 / 4.0, contentMode: .fit)
                 .overlay {
                     VStack(spacing: 8) {
@@ -17,7 +17,7 @@ struct ReferenceCarouselView: View {
                         Text("No reference available")
                             .font(.caption)
                     }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                 }
         } else {
             TabView(selection: $selection) {
@@ -27,11 +27,11 @@ struct ReferenceCarouselView: View {
                         case .success(let image):
                             image.resizable().scaledToFill()
                         case .failure:
-                            Rectangle().fill(Color(.systemGray5))
+                            Rectangle().fill(Theme.courtLine)
                         case .empty:
                             ProgressView()
                         @unknown default:
-                            Rectangle().fill(Color(.systemGray5))
+                            Rectangle().fill(Theme.courtLine)
                         }
                     }
                     .clipped()
