@@ -62,7 +62,7 @@ Loading/progress states during pose estimation and reference frame fetch. Error 
 
 ## Pro Modes (Deferred) — Mode 2 (Pro 2D) and Mode 3 (Pro 3D)
 
-These phases build **two additional, permanent, user-selectable modes** alongside Lite (Mode 1): **Pro 2D mode** (iPhone only, 2D pose) and **Pro 3D mode** (stereo rig, 3D pose), chosen at session setup alongside Lite. Pro 2D ships first — end-to-end from foundation through coaching — before any stereo hardware is introduced. Pro 3D then adds a parallel precision mode. All three modes remain available in the final product; neither Pro mode replaces Lite, and Pro 3D does not replace Pro 2D. All Pro phases are developed Mac-hosted (the Mac is already the Lite backend; no new hardware needed to start) and are **additive** — they introduce new, mode-gated code paths and must not modify Lite-mode files (`PhaseReviewView`, the Lite pipeline/segmentation services, `ContentView`). The final phase (P17) ports the proven Pro pipeline to a Jetson Orin Nano for untethered on-court portability. P17 is explicitly deferrable; all preceding phases run identically on the Mac. No phases are scheduled yet. See `specs/offdevice-pipeline.md` for the full architecture.
+These phases build **two additional, permanent, user-selectable modes** alongside Lite (Mode 1): **Pro 2D mode** (iPhone only, 2D pose) and **Pro 3D mode** (stereo rig, 3D pose), chosen at session setup alongside Lite. Pro 2D ships first — end-to-end from foundation through coaching — before any stereo hardware is introduced. Pro 3D then adds a parallel precision mode. All three modes remain available in the final product; neither Pro mode replaces Lite, and Pro 3D does not replace Pro 2D. All Pro phases are developed Mac-hosted (the Mac is already the Lite backend; no new hardware needed to start) and are **additive** — they introduce new, mode-gated code paths and must not modify Lite-mode files (`PhaseReviewView`, the Lite pipeline/segmentation services, `ContentView`). The final phase (P17) ports the proven Pro pipeline to a Jetson Orin Nano for untethered on-court portability. P17 is explicitly deferrable; all preceding phases run identically on the Mac. See `specs/offdevice-pipeline.md` for the full architecture.
 
 **Off-Device 2D Foundation (P1–P4)** — replaces on-device Vision with a robust pose and object-detection pipeline, validated against real footage before segmentation logic is built on top of it. No new hardware needed.
 
@@ -103,7 +103,7 @@ The six detected frames map to the following stages of the Kovacs & Ellenbecker 
 
 Stages 5 (Acceleration) and 7 (Deceleration) are continuous motion phases between key frames, not single poses — they are not detected as discrete frames. Lite mode captures stages 3, 4, and 6 only (trophy pose, racket drop, contact point) and continues to do so permanently. This phase adds Start, Release, and Finish for Pro 2D/3D mode, completing the six-frame model there. Frame detection runs on 2D pose + racket signals and works for both Pro 2D and Pro 3D mode.
 
-**Pro 2D mode coaching (P5–P7b)** — the first fully usable Pro experience; iPhone-only, no stereo hardware needed. The coaching engine built in Lite Phases 3–4 is dormant in Lite mode; these phases activate it for Pro 2D mode. **A mode-selection step (Lite / Pro 2D / Pro 3D) at session setup gates which pipeline runs; Pro coaching screens introduced by P6+ are separate from the Lite `PhaseReviewView`/comparison flow and do not modify it.**
+**Pro 2D mode coaching (P5–P7e)** — the first fully usable Pro experience; iPhone-only, no stereo hardware needed. The coaching engine built in Lite Phases 3–4 is dormant in Lite mode; these phases activate it for Pro 2D mode. **A mode-selection step (Lite / Pro 2D / Pro 3D) at session setup gates which pipeline runs; Pro coaching screens introduced by P6+ are separate from the Lite `PhaseReviewView`/comparison flow and do not modify it.**
 
 ### Phase P4b — Segmentation Heuristic Refinement ✅
 
@@ -289,8 +289,6 @@ Spend calibration effort in that order. Extend `backend/tools/segmentation_groun
 
 Requires P6c (the cue/overlay surface these rules render through) and P6b (segmentation baseline). Does not require P7 — the goal engine is orthogonal — but is scheduled after it to keep the Pro 2D block contiguous. **Lite mode is untouched and remains open-side only.**
 
-**Pro 3D Mode Foundation (P8–P9)** — adds a stereo rig and true 3D angles for Mode 3 (Pro 3D). Mac + two USB webcams; no Jetson hardware needed. Benefits from P7b, which establishes per-view rule sets and angle selection before a second physical camera is introduced.
-
 > **Outcome note**: P7b shipped the behind-server angle, but the plan above was wrong in several places.
 > - **Per-view constants were not needed.** Every threshold and detector constant is unchanged. One behind-only branch was needed: trophy pose uses crouch depth alone, because from behind the toss arm reads straightest 0.2–0.5 s before trophy pose, and the combined signal fired early.
 > - **Detector risk.** The table rated racket drop riskiest and trophy pose moderate. Trophy pose was the one that broke; racket drop was early on the same serves and came right once trophy was fixed.
@@ -324,68 +322,98 @@ Requires P7b (the behind-server labels and the per-session view). **Careful revi
 - Out of scope: training a tennis-ball model or a ball-tracking network, unless the full-size setting falls short. Lite is untouched.
 - Gate: `scripts/verify.sh backend`, `scripts/verify.sh ios`, the scoring runs above, and one Assessment on a real iPhone from each angle.
 
-> **Status.** Built and scored (`phases/2026-12-02-p7d-ball-detection-phase-retune/validation.md`): full-size detector, toss-ball pick, contact weight retune; behind-server 0 of 72 label misses, open-side the same 7 known misses. The detector picks the host's GPU by default (Set Goal speed) and the two open-side toss ranges are refit on nine serves. The real-iPhone Assessment from each angle was skipped by choice; the labeled-clip scoring and simulator tests stood in for it.
+> **Outcome note**: P7d shipped the full-size detector, the toss-ball pick and the contact retune. Its findings:
+> - **Set Goal needs a GPU.** Its budget is 1.5× the processor-only speed. Detection on the Mac's Apple GPU runs 2.3–2.6× faster; the processor alone, or Docker on a Mac, runs 1.1×. The NVIDIA path is unmeasured.
+> - **Set Goal counts hold at full size.** The Set Goal path was replayed on the 18 count clips at detector sizes 640 and 1280, and every count matched at both sizes: 16 of 16 blocking clips right, and the two shadow-swing clips read 3 for 2, a known limit since P6d.
+> - **Behind toss height not added.** It reads 0.23 to 0.42 on 17 good serves. The 4-serve clip's serve 3 reads 0.06 because the ball pick finds another ball.
+> - **Open-side toss ranges refit** on nine serves.
+> - **iPhone check skipped.** The real-iPhone Assessment from each angle was skipped by choice; labeled-clip scoring and simulator tests stood in. P7e's on-court session now runs it.
 
-### Phase P7e — Set Goal from Behind the Server (2D)
+### Phase P7e — Goals for Each Camera Angle (2D) ⬜
 
-P7b kept Set Goal open-side only, because goal rules belong to a view and the backend refuses a behind-server goal. This phase lifts that limit. **Careful review:** this adds behind-server goals to Set Goal.
+Set Goal offers only open-side goals today, because goal rules belong to a view and the backend refuses a behind-server goal. This phase gives each recording angle its own goal list and adds the behind-server goals. **Careful review:** this adds behind-server goals and changes the goal list per angle.
 
-Requires P7b; benefits from P7d. Show the angle picker for Set Goal; add goals built from the six `behind_server_*` rules to the goal catalog, with spoken cues in `goal_cues.py`; send the angle with each goal-session chunk; save and show the angle on Set Goal results. Gate includes one Set Goal session from behind on a real iPhone.
+Requires P7b; benefits from P7d. The nine open-side goals stay as they are. Lite mode is untouched.
 
-### Phase P8 — Stereo Camera Rig & Calibration
+**Goal list per angle.** The goal catalog lists goals per recording angle, and the goal picker shows only the chosen angle's goals. The behind-server goals are:
+
+- **Release:** no goals.
+- **Trophy pose:** racket on the hitting side or body. Hitting elbow behind the body, about 90° between elbow and torso.
+- **Racket drop:** toss height; toss location (left or right); depth of racket drop (how far down the back the racket gets); thoracic extension.
+- **Contact:** shoulder angle at contact (the server should be kind of sideways).
+
+**Toss range.** Set an acceptable range, something like above the eyes to above the hitting shoulder. Set its numbers from the good serves, then check them on deliberate off-line tosses in the on-court session.
+
+**Step zero.** Make the toss-ball pick right on all 18 labeled behind serves, for example by following the ball from release. Then choose the steadiest left/right reading: reference point (toss shoulder, head or body middle) and moment (racket drop or the ball's highest point).
+
+**New rules.** Behind-server toss height and toss left/right at racket drop. Messages and cues say left or right, never in front.
+
+**Trophy pose.** Re-check the three trophy rules copied from the open side (elbow line, toss arm straight, toss arm upright loosened to 40 degrees) from behind. Rename, re-word or drop each.
+
+**Plumbing.** Angle picker for Set Goal; the view on `/v1/goal/session/chunk`; spoken cues in `goal_cues.py`; the angle saved and shown on Set Goal results and history.
+
+**Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; every behind rule passes on the 17 good labeled serves; Set Goal counts from behind through the Set Goal path match the baseline of 8 of 8 blocking behind-server clips right at full size; one on-court iPhone session with Set Goal from behind, plus one Assessment from each angle (the P7d check that was skipped) and the deliberate off-line tosses.
+
+### Phase P7f — Retro Tennis App Design ⬜
+
+App-wide design refresh: a retro tennis theme with tennis colors and fonts. Placeholder until its plan exists; a separate planning step writes the plan before this phase starts, and may use Claude design.
+
+**Pro 3D Mode Foundation (P8–P9)** — adds a stereo rig and true 3D angles for Mode 3 (Pro 3D). Mac + two USB webcams; no Jetson hardware needed. Benefits from P7b, which establishes per-view rule sets and angle selection before a second physical camera is introduced.
+
+### Phase P8 — Stereo Camera Rig & Calibration ⬜
 
 Two USB webcams on the Mac; OpenCV stereo intrinsics/extrinsics calibration (`cv2.calibrateCamera` per camera, then `cv2.stereoCalibrate`); synchronized dual capture; calibration matrices saved to `stereoCalibration.json` and loaded at backend startup. Introduces `backend/tools/stereo_calibrate.py`. Proves the stereo geometry without any Jetson hardware — the iPhone shifts from primary camera to controller and display on this path.
 
 **Extends the mode-selector to three-way.** Adds **Pro 3D** as a third option to the Lite/Pro-2D selector built in P6, gating which of the three capture pipelines and coaching modes runs downstream. This must not alter the Lite or Pro-2D routes already validated in P6 — the extension adds a third branch to the existing selector, it does not restructure the selector or either existing route.
 
-### Phase P9 — 3D Pose Triangulation & Angles
+### Phase P9 — 3D Pose Triangulation & Angles ⬜
 
 Triangulate 2D keypoints from both stereo views into 3D joint coordinates using `cv2.triangulatePoints`. Compute true 3D biomechanical angles — for example, the Kovacs 172° shoulder external rotation target is measured in 3D; 2D projection from a single angle systematically underestimates it. Add `compute_angle_3d` to `backend/app/engine/angles.py` *alongside* the existing 2D `compute_angle` — both functions are retained; rules consume whichever angle source matches the active mode.
 
 **Pro 3D Mode Coaching (P10–P12)** — each phase extends its Pro 2D counterpart; the shared cue UI and goal engine carry over, with the 3D angle source and re-calibrated thresholds as the key differences.
 
-### Phase P10 — Rule Calibration (3D)
+### Phase P10 — Rule Calibration (3D) ⬜
 
 Re-run `backend/tools/analyze_angles.py` against 3D angles from P9 to derive 3D-calibrated thresholds. Add a Pro-3D-mode threshold variant to `rules.json` alongside the existing Pro-2D-mode thresholds, using the variant layout chosen in the note below. Pro 3D mode now has rules that exploit the full biomechanical fidelity of triangulated joint positions.
 
 > **Rule-variant layout (chosen by P10's spec; P14 and P15 follow it).** Today `rules.json` holds 15 rules: nine open-side and six behind-server copies, each view getting its own copy of a rule by id. Serve type (P14) and 3D mode (this phase) would multiply those copies: three serve types would make 45. Before the first variant lands, pick one layout and apply the axes in this order: view, then mode, then serve type. 3D angles do not depend on camera view, so the 3D variants may need no per-view copies at all.
 
-### Phase P11 — Coaching Cues (3D)
+### Phase P11 — Coaching Cues (3D) ⬜
 
 Route Pro 3D mode through the same coaching-cue UI introduced in P6, backed by the 3D-calibrated rules from P10. Surface the active mode (Pro 2D or Pro 3D) on the results screen so the user understands which fidelity produced the cues.
 
-### Phase P12 — Goal Library & Set Goal Session Mode (3D)
+### Phase P12 — Goal Library & Set Goal Session Mode (3D) ⬜
 
 Extend the Set-Goal session mode from P7 to Pro 3D mode. Enables goals that only 3D can reliably measure — for example, true shoulder external rotation approaching the 172° Kovacs target — without the projection ambiguity of a single-camera view.
 
 **Enhancements (P13–P16)** — additional capabilities layered on the foundation; each is independently testable and can be tackled in any order.
 
-### Phase P13 — Pose Skeleton Overlay & Live Confidence Check
+### Phase P13 — Pose Skeleton Overlay & Live Confidence Check ⬜
 
 Pre-recording skeleton overlay on the live iPhone feed with a joint-confidence warning. (The results-screen keyframe skeleton overlay was delivered earlier in Phase P6c.)
 
-### Phase P14 — Serve-Type Awareness
+### Phase P14 — Serve-Type Awareness ⬜
 
 Serve-type selection (flat, slice, kick) before recording. Backend applies serve-type-specific rule thresholds. `rules.json` restructured for per-type variants alongside the per-mode (Pro 2D / Pro 3D) variants introduced in P10. Pro-mode only — Lite mode has no rule thresholds to vary.
 
 > **Rule-variant layout:** P14's serve-type variants use the single layout chosen in the note under P10 (view, then mode, then serve type). Do not copy each rule once per serve type. P7b's per-view copies already show the cost: 15 rules now, 45 if each serve type copied them.
 
-### Phase P15 — Closed-Side Camera Angle
+### Phase P15 — Closed-Side Camera Angle ⬜
 
 Adds the closed-side recording angle as a third single-camera view, reusing what P7b built rather than repeating its investigation. The left/right gate runs first with `backend/tools/left_right_check.py`. Serve counts go in `backend/tools/segmentation_count_ground_truth.json`. Hand-labeled phases go in a new `backend/tools/closed_side_phase_labels.json` with committed keypoint and detection fixtures, as P7b did for behind-server serves. The view is `ServeContext.view = "closed_side"`, the per-session context P7b added. Closed-side rules are copies of the open-side rules under new ids, `closed_side_<id>`, in the layout the note under P10 picks. Per-view detector signals are added only where hand labels show a miss, as the behind-server trophy signal was. Behind-server support and the angle selector were delivered in P7b, so this phase should be substantially smaller than P7b was. Note: the stereo rig added in P8 provides a second *simultaneous* view for 3D triangulation; this phase is about single-camera analysis-angle variants, which remain useful in Pro 2D mode without any stereo hardware.
 
-### Phase P16 — LLM Coaching Cues
+### Phase P16 — LLM Coaching Cues ⬜
 
 Integrate the Claude API in the backend. Pass rule violations and keypoints to Claude to generate natural-language coaching paragraphs. Displayed as an expandable section below the structured cue list on the results screen. Mode-agnostic within Pro — enriches whichever of Pro 2D / Pro 3D mode is active; not applicable to Lite mode (no coaching cues exist there). Explicitly the lowest-priority feature phase; can be skipped if the structured cue list is sufficient.
 
 **On-Court Deployment (P17)** — the full pipeline is developed and validated Mac-hosted. This phase is a pure portability migration with no algorithm changes.
 
-### Phase P17 — Jetson Orin Nano Migration & On-Court Portability
+### Phase P17 — Jetson Orin Nano Migration & On-Court Portability ⬜
 
 Port the proven Mac pipeline to a Jetson Orin Nano for untethered, battery-powered court use. Export RTMPose and YOLO models to TensorRT; move stereo capture from USB webcams to the Jetson's CSI camera ports; run the FastAPI backend on the Jetson over a local court Wi-Fi network or Jetson-broadcast hotspot — no cloud round-trip, all data stays on court. Update `App/Services/BackendConfig.swift` from the Mac LAN IP to the Jetson's address. No backend logic, model, or iOS app changes — only the serving runtime (TensorRT vs. ONNX Runtime) and camera I/O differ. Deferrable: can be pulled forward whenever on-court portability is wanted; everything before it runs identically on the Mac.
 
 **CV Model Rigor Upgrade (P18)** — deferred, lowest priority; doesn't block anything else on the roadmap.
 
-### Phase P18 — CV Model Ground-Truth Accuracy Benchmark
+### Phase P18 — CV Model Ground-Truth Accuracy Benchmark ⬜
 
 Extends P3's lightweight baseline with hand-labeled ground truth (keypoint annotations for pose, bounding boxes for racket/ball) on a subset of the real serve footage in `backend/tools/calibration_data/`, computing rigorous accuracy metrics — PCK (Percentage of Correct Keypoints) for pose, mAP/IoU for object detection — rather than P3's ground-truth-free detection-rate/confidence statistics. Explicitly deferred, like P17: can be pulled forward whenever rigorous accuracy numbers are actually needed (for example, before committing to a specific model ahead of the P17 Jetson export). This is the rigor upgrade a future automated CV-model-improvement loop (see `specs/mission.md` Future Differentiators) would need for confident, quantified accept/reject decisions when trialing a candidate replacement model or approach — not scheduled itself, but this phase is a prerequisite for trusting that kind of automation.
