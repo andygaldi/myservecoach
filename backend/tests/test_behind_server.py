@@ -108,10 +108,12 @@ def _fired_ids(frames, detections) -> set[str]:
 
 @pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
 def test_behind_server_rules_pass_on_the_hand_labeled_frames_of_good_serves(stem, serve_index, labels):
-    # The footage is one player's good serves, so no behind-server rule may flag the frame a
-    # person marked as that phase: the thresholds must sit outside what good serves measure.
-    # Ball boxes go in too, so the toss height and left/right rules read the ball the engine
-    # picks. The left/right rule is the captain's literal nose-to-shoulder span, so it may fire (serve 3 of the four-serve clip used to read a faint box 0.06 above the shoulder).
+    # The footage is one player's good serves, so every behind-server rule except toss left/right
+    # must stay clean on the frame a person marked as that phase: the thresholds sit outside what
+    # good serves measure. Toss left/right is the captain's literal nose-to-hitting-shoulder span
+    # and fires on many good serves by their choice. Ball boxes go in so the toss rules read the
+    # ball the engine picks (serve 3 of the four-serve clip used to read a faint box 0.06 above
+    # the shoulder).
     context = ServeContext(view="behind_server")
     segments = segment_serves(_clips()[stem], context=context)
     segment = segments[serve_index - 1]
@@ -128,7 +130,7 @@ def test_behind_server_rules_pass_on_the_hand_labeled_frames_of_good_serves(stem
 @pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
 def test_behind_server_rules_pass_on_the_frames_the_engine_picks_for_good_serves(stem, serve_index, labels):
     # Set Goal and Assessment score the frames detect_phases picks, which can sit up to 0.13 s
-    # from the hand-labeled ones, so a good serve must stay clean there too.
+    # from the hand-labeled ones, so every rule except toss left/right must stay clean there too.
     context = ServeContext(view="behind_server")
     segments = segment_serves(_clips()[stem], context=context)
     segment = segments[serve_index - 1]

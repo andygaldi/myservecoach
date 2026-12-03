@@ -62,6 +62,20 @@ enum CueOverlayGeometry {
                 minX: cue.lowerBound.map { reference.x + $0 },
                 maxX: cue.upperBound.map { reference.x + $0 }
             )
+        case "ball_outside_span_x":
+            // The ideal is the stretch between the two joints (nose to hitting shoulder), widened
+            // by the rule's margin on each side.
+            guard let first = joint(cue, 0, frame), let second = joint(cue, 1, frame) else { return nil }
+            return .verticalBand(
+                minX: cue.lowerBound.map { min(first.x, second.x) + $0 },
+                maxX: cue.upperBound.map { max(first.x, second.x) + $0 }
+            )
+        case "racket_low_offset_y":
+            guard let reference = joint(cue, 0, frame) else { return nil }
+            return .horizontalBand(
+                minY: cue.lowerBound.map { reference.y + $0 },
+                maxY: cue.upperBound.map { reference.y + $0 }
+            )
         case "ball_offset_x", "ball_offset_y":
             return ballOffsetIndicator(for: cue, metric: metric, in: frame, detections: detections)
         default:

@@ -380,6 +380,8 @@ struct CueOverlayGeometryTests {
             ("x_diff", ["right_shoulder", "left_shoulder"]),
             ("ball_offset_x", ["left_shoulder"]),
             ("ball_offset_y", ["left_shoulder"]),
+            ("ball_outside_span_x", ["nose", "right_shoulder"]),
+            ("racket_low_offset_y", ["right_shoulder"]),
         ]
 
         for (metric, joints) in specs {
