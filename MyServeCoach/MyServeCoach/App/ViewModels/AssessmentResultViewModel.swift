@@ -59,37 +59,21 @@ final class AssessmentResultViewModel {
 
         self.aggregatedCues = AssessmentDisplayBuilder.aggregate(cuesPerServe: cueDisplaysPerServe)
         self.sections = zip(serves, cueDisplaysPerServe).map { serve, cueDisplays in
-            Self.section(for: serve, cueDisplays: cueDisplays)
-        }
-    }
-
-    private static func section(
-        for serve: AssessmentServeDisplay, cueDisplays: [AssessmentCueDisplay]
-    ) -> AssessmentServeSectionDisplay {
-        let cuesByPhase = Dictionary(grouping: cueDisplays, by: \.phase)
-
-        let frames = serve.phaseFrames.compactMap { phaseFrame -> AssessmentPhaseFrameDisplay? in
-            guard let image = UIImage(data: phaseFrame.imageData) else { return nil }
-            return AssessmentPhaseFrameDisplay(
-                id: "\(serve.serveIndex)-\(phaseFrame.phase)",
-                phaseKey: phaseFrame.phase,
-                image: image,
-                frame: phaseFrame.frame,
-                detections: phaseFrame.detections,
-                cues: cuesByPhase[phaseFrame.phase] ?? []
+            AssessmentDisplayBuilder.section(
+                serveIndex: serve.serveIndex,
+                summary: serve.summary,
+                cueDisplays: cueDisplays,
+                decodedFrames: serve.phaseFrames.compactMap { phaseFrame in
+                    guard let image = UIImage(data: phaseFrame.imageData) else { return nil }
+                    return DecodedPhaseFrame(
+                        phaseKey: phaseFrame.phase,
+                        image: image,
+                        frame: phaseFrame.frame,
+                        detections: phaseFrame.detections
+                    )
+                }
             )
         }
-
-        // Any cue whose phase didn't end up with a rendered frame still gets a row — losing an
-        // image must never lose the coaching.
-        let shownPhases = Set(frames.map(\.phaseKey))
-        return AssessmentServeSectionDisplay(
-            id: serve.serveIndex,
-            serveIndex: serve.serveIndex,
-            summary: serve.summary,
-            phaseFrames: frames,
-            unpairedCues: cueDisplays.filter { !shownPhases.contains($0.phase) }
-        )
     }
 
     func persist(to context: ModelContext) {

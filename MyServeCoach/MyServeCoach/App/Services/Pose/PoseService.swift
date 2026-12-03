@@ -37,28 +37,3 @@ enum PoseConstants {
     /// Minimum frames a segment must contain to be counted as a serve.
     static let kMinServeFrames: Int = 12
 }
-
-// MARK: - Protocol
-
-/// Extracts human pose keypoints from a serve video.
-protocol PoseServiceProtocol {
-    func extractPoses(from videoURL: URL, confidenceThreshold: Float) async throws -> [PoseFrame]
-}
-
-// MARK: - Live Implementation
-
-/// Vision-framework-backed implementation. Filled in during the On-Device Pose epic.
-final class LivePoseService: PoseServiceProtocol {
-    func extractPoses(from videoURL: URL, confidenceThreshold: Float) async throws -> [PoseFrame] {
-        // TODO: Use FrameSamplerService + PoseEstimationService
-        throw PoseServiceError.notImplemented
-    }
-}
-
-// MARK: - Errors
-
-enum PoseServiceError: Error {
-    case notImplemented
-    case videoReadFailed(String)
-    case noFramesDetected
-}

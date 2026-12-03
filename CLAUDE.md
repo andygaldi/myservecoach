@@ -55,7 +55,7 @@ xcodebuild build -project MyServeCoach/MyServeCoach.xcodeproj -scheme MyServeCoa
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4' CODE_SIGNING_ALLOWED=NO
 ```
 
-**Backend** requires Python 3.12 (matches `backend/Dockerfile`):
+**Backend** requires Python 3.12 (matches `backend/Dockerfile`). Python 3.11 or later also works for the local venv:
 
 ```bash
 cd backend

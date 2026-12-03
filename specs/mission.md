@@ -22,7 +22,7 @@ The product has **three permanent, user-selectable capture modes** (see "Capture
 | **Hardware required** | iPhone + tripod | iPhone + tripod + Jetson | iPhone + tripod + Jetson + 2 cameras |
 | **Serve phase detection** | On-device guess, user manually corrects | Automatic (pose + racket/ball signals) | Automatic (3D pose + racket/ball signals) |
 | **Coaching** | None — visual comparison only | Rule-based cues, Set Goal mode | Rule-based cues (3D-calibrated), Set Goal mode |
-| **Status** | Permanent, built (Phases 1–11) | Planned (roadmap P1–P7) | Planned (roadmap P8–P12) |
+| **Status** | Permanent, built (Phases 1–11) | Built through P7d (roadmap P1–P7d); P7e (Set Goal from behind) planned | Planned (roadmap P8–P12) |
 
 **Isolation rule:** Off-device pose, object-detection, and coaching code is additive and mode-gated. It must never run inside, or replace, the Lite path. Lite's only backend dependency is `GET /reference-frames` (a static reference-frame library) — it never calls `/v1/pose` or `/v1/analyze`. Pro 2D and Pro 3D are the only consumers of the off-device endpoints. See `specs/offdevice-pipeline.md` for the full off-device architecture and this same rule restated there.
 
