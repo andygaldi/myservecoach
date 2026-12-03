@@ -327,9 +327,9 @@ Requires P7b (the behind-server labels and the per-session view). **Careful revi
 > - **Set Goal counts hold at full size.** The Set Goal path was replayed on the 18 count clips at detector sizes 640 and 1280, and every count matched at both sizes: 16 of 16 blocking clips right, and the two shadow-swing clips read 3 for 2, a known limit since P6d.
 > - **Behind toss height not added.** It reads 0.23 to 0.42 on 17 good serves. The 4-serve clip's serve 3 reads 0.06 because the ball pick finds another ball.
 > - **Open-side toss ranges refit** on nine serves.
-> - **iPhone check skipped.** The real-iPhone Assessment from each angle was skipped by choice; labeled-clip scoring and simulator tests stood in. P7e's on-court session was meant to run it, but the captain chose to ship P7e without that session, so the real-iPhone Assessment from each angle is still open.
+> - **iPhone check skipped.** The real-iPhone Assessment from each angle was skipped by choice; labeled-clip scoring and simulator tests stood in. The captain chose to ship P7e without its on-court session, so the real-iPhone Assessment from each angle is still open. It runs in the on-court session (P7g).
 
-### Phase P7e — Goals for Each Camera Angle (2D) ⬜
+### Phase P7e — Goals for Each Camera Angle (2D) ✅
 
 Set Goal offers only open-side goals today, because goal rules belong to a view and the backend refuses a behind-server goal. This phase gives each recording angle its own goal list and adds the behind-server goals. **Careful review:** this adds behind-server goals and changes the goal list per angle.
 
@@ -354,7 +354,11 @@ Requires P7b; benefits from P7d. The nine open-side goals stay as they are. Lite
 
 **Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; every behind rule passes on the 17 good labeled serves; Set Goal counts from behind through the Set Goal path match the baseline of 8 of 8 blocking behind-server clips right at full size; one on-court iPhone session with Set Goal from behind, plus one Assessment from each angle (the P7d check that was skipped) and the deliberate off-line tosses.
 
-> **Status.** Built (`phases/2026-12-02-p7e-goals-for-each-camera-angle/validation.md`). Departures from the list above: the hitting elbow "behind the body" is not measured, and "about 90 degrees" is a 35 to 110 degree range in 2D; contact "sideways" is read as the hitting shoulder raised, not body turn; the toss left/right range is the literal nose-to-hitting-shoulder span plus a 0.03 margin, which flags 13 of the 18 good serves; racket side at trophy pose and thoracic extension are not built and are filed as later goals (MYS-67, MYS-68). The on-court iPhone check was not run; the captain accepted shipping without it.
+> **Outcome note**: P7e shipped the goal list per angle and the behind-server goals in Set Goal. Its validation record is `phases/2026-12-02-p7e-goals-for-each-camera-angle/validation.md`. Its findings:
+> - **Toss left/right range.** The range is the literal nose-to-hitting-shoulder span plus a 0.03 margin. The span is small (median 0.019 of frame width), so the margin sets most of the range. It flags 13 of the 18 good serves, 12 of them on the hitting side. Taking the span from the contact frame instead still flags 12 of 18, so the flags are not a quirk of the moment chosen. The toss rule stays as it is until the rule calibration phase (P7h) re-scores it from pro footage.
+> - **Departures from the list above.** The hitting elbow "behind the body" is not measured; "about 90 degrees" is a 35 to 110 degree range in 2D; contact "sideways" is read as the hitting shoulder raised, not body turn.
+> - **Filed as later goals.** Racket side at trophy pose (MYS-67). Thoracic extension is replaced by chest facing upwards at racket drop, viewed from behind (MYS-68); its target range is set in P7h.
+> - **On-court check not run.** The real-iPhone checks (Set Goal from behind, the Assessment from each angle and the off-line tosses) are in the on-court session (P7g, MYS-69). The captain accepted shipping P7e without it.
 
 ### Phase P7f — Retro Tennis App Design ⬜
 
@@ -376,6 +380,21 @@ App-wide design refresh: a retro tennis look with tennis colors, a vintage displ
 **Gate.** `scripts/verify.sh ios`; Home checked in day and night on the simulator, then by the captain on an iPhone after piece 1; every screen and the icon after pieces 2 and 3.
 
 > **Status.** Piece 1 built (`phases/2026-12-03-p7f-retro-tennis-design/`). Pieces 2 and 3 pending.
+
+### Phase P7g — On-Court Session (2D) ⬜
+
+One on-court iPhone session, filmed by the captain only, with the captain as the only player (one player stays a known limit). It runs the real-iPhone checks that P7d and P7e skipped:
+
+- An Assessment from the open side, and one from behind (P7d's check).
+- Set Goal from behind with the toss left/right goal (P7e's check).
+- 6 deliberate off-line tosses, to check the P7e toss range.
+- 3 trophy poses with the racket off the hitting side, the deliberate-fault footage MYS-67 needs.
+
+The clips are scored afterwards. Nothing waits on this session, and it waits on nothing. Tracked as MYS-69.
+
+### Phase P7h — Rule Calibration from Pro Footage (2D) ⬜
+
+Placeholder until its plan exists; a separate planning step writes the plan before this phase starts. Calibrates the rules on both angles, behind-server and open-side, from footage of professional serves and publicly available knowledge. The toss rule stays as it is until this phase runs. This phase also sets the target range for the behind-server chest-facing-up goal (MYS-68), which is viewed from behind. Tracked as the Linear project "Phase P7h — Rule Calibration from Pro Footage (2D)".
 
 **Pro 3D Mode Foundation (P8–P9)** — adds a stereo rig and true 3D angles for Mode 3 (Pro 3D). Mac + two USB webcams; no Jetson hardware needed. Benefits from P7b, which establishes per-view rule sets and angle selection before a second physical camera is introduced.
 
@@ -415,7 +434,7 @@ Pre-recording skeleton overlay on the live iPhone feed with a joint-confidence w
 
 Serve-type selection (flat, slice, kick) before recording. Backend applies serve-type-specific rule thresholds. `rules.json` restructured for per-type variants alongside the per-mode (Pro 2D / Pro 3D) variants introduced in P10. Pro-mode only — Lite mode has no rule thresholds to vary.
 
-> **Rule-variant layout:** P14's serve-type variants use the single layout chosen in the note under P10 (view, then mode, then serve type). Do not copy each rule once per serve type. P7b's per-view copies already show the cost: 15 rules now, 45 if each serve type copied them.
+> **Rule-variant layout:** P14's serve-type variants use the single layout chosen in the note under P10 (view, then mode, then serve type). Do not copy each rule once per serve type. P7b's per-view copies already show the cost: 19 rules now, 57 if each serve type copied them.
 
 ### Phase P15 — Closed-Side Camera Angle ⬜
 
