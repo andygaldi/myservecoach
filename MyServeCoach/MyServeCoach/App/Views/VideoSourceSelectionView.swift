@@ -12,16 +12,17 @@ struct VideoSourceSelectionView: View {
                 Spacer()
 
                 VStack(spacing: 8) {
-                    Image(systemName: "figure.tennis")
-                        .font(.system(size: 56))
-                        .foregroundStyle(Color.accentColor)
+                    BallEmblem()
                     Text("Add a Serve")
-                        .font(.largeTitle.weight(.bold))
+                        .font(.displayLargeTitle)
+                        .foregroundStyle(Theme.text)
                     Text("Record a new serve or pick a clip from your library.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
+                    StripeDivider()
+                        .padding(.top, 8)
                 }
 
                 Picker("Mode", selection: $viewModel.selectedMode) {
@@ -87,6 +88,7 @@ struct VideoSourceSelectionView: View {
 
                 Spacer()
             }
+            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("New Serve")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $viewModel.navigateToRecord) {
@@ -153,9 +155,9 @@ struct VideoSourceSelectionView: View {
             }
             .font(.subheadline.weight(.semibold))
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.onPrimary)
         .padding()
-        .background(.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
+        .background(Theme.major, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func errorBanner(message: String) -> some View {
@@ -165,9 +167,9 @@ struct VideoSourceSelectionView: View {
                 .font(.subheadline)
             Spacer()
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.onPrimary)
         .padding()
-        .background(.orange.opacity(0.9), in: RoundedRectangle(cornerRadius: 12))
+        .background(Theme.minor, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func sourceButton(
@@ -179,22 +181,25 @@ struct VideoSourceSelectionView: View {
         Button(action: action) {
             HStack(spacing: 16) {
                 Image(systemName: icon)
-                    .font(.title2)
-                    .frame(width: 32)
+                    .font(.body)
+                    .foregroundStyle(Theme.onPrimary)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.primary, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.body.weight(.semibold))
+                        .font(.displayHeadline)
+                        .foregroundStyle(Theme.text)
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             .padding()
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .courtCard()
         }
         .buttonStyle(.plain)
     }

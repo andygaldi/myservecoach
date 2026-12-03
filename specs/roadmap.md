@@ -358,7 +358,24 @@ Requires P7b; benefits from P7d. The nine open-side goals stay as they are. Lite
 
 ### Phase P7f — Retro Tennis App Design ⬜
 
-App-wide design refresh: a retro tennis theme with tennis colors and fonts. Placeholder until its plan exists; a separate planning step writes the plan before this phase starts, and may use Claude design.
+App-wide design refresh: a retro tennis look with tennis colors, a vintage display font and a few tennis details. Behavior, wording and saved data do not change. Lite files change in look only; this is an explicit exception to the rule that Pro phases leave Lite files alone.
+
+**Look (approved from the Claude Design drafts).**
+
+- **Palette: Grass court**, each color a day and a night-court pair that follows the phone's appearance: background `#F3EDDA` / `#0E2217`, card `#FBF7EA` / `#163222`, text `#1B2A1F` / `#EFE8D2`, secondary text `#5A6656` / `#A3B09F`, court line `#D3C9AB` / `#2B4A37`, main color `#1F5135` / `#DDE25A`, ball yellow `#D4DA3A` / `#DDE25A`, scoreboard numbers `#E4E86A` / `#DDE25A`, major cue `#B23A2A` / `#EE7A66`, minor cue `#B86E0C` / `#E9A93A`, good line `#2E7A48` / `#6CC48A`. Text is 4.9:1 or better, severity dots 3.7:1 or better.
+- **Type:** Fraunces (open license, bundled) at heavy weight with its soft setting for titles, scoreboard numbers and main buttons. Body text stays the system font.
+- **Details:** double court-line card borders, a three-stripe divider under titles, a tennis-ball emblem, a scoreboard panel for counts, a themed tab bar.
+- **Icon:** idea A, a ball over cream and yellow stripes on court green.
+
+**Build, three pull requests into `develop`.**
+
+1. **Theme and home screen** (this phase's first piece): the `Theme` tokens, bundled font, shared card, stripe and emblem pieces, the Home screen restyle, and this text. The captain checks Home on an iPhone.
+2. **The other screens:** every remaining drawn view and the overlay colors, using the shared pieces. The captain checks every screen.
+3. **App icon and launch screen.**
+
+**Gate.** `scripts/verify.sh ios`; Home checked in day and night on the simulator, then by the captain on an iPhone after piece 1; every screen and the icon after pieces 2 and 3.
+
+> **Status.** Piece 1 built (`phases/2026-12-03-p7f-retro-tennis-design/`). Pieces 2 and 3 pending.
 
 **Pro 3D Mode Foundation (P8–P9)** — adds a stereo rig and true 3D angles for Mode 3 (Pro 3D). Mac + two USB webcams; no Jetson hardware needed. Benefits from P7b, which establishes per-view rule sets and angle selection before a second physical camera is introduced.
 

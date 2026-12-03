@@ -10,6 +10,7 @@ struct ContentView: View {
             SessionHistoryView()
                 .tabItem { Label("History", systemImage: "clock") }
         }
+        .tint(Theme.primary)
         .overlay {
             if videoSelectionVM.noPoseDetected {
                 ErrorView(
