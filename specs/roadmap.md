@@ -392,9 +392,11 @@ One on-court iPhone session, filmed by the captain only, with the captain as the
 
 The clips are scored afterwards. Nothing waits on this session, and it waits on nothing. Tracked as MYS-69.
 
-### Phase P7h — Rule Calibration from Pro Footage (2D) ⬜
+### Phase P7h — Rule Calibration from Pro Footage (2D) 🔄 piece 1 of 2
 
-Placeholder until its plan exists; a separate planning step writes the plan before this phase starts. Calibrates the rules on both angles, behind-server and open-side, from footage of professional serves and publicly available knowledge. The toss rule stays as it is until this phase runs. This phase also sets the target range for the behind-server chest-facing-up goal (MYS-68), which is viewed from behind. Gather at least 10 serves per camera angle of each pro that P7i picks (Carlos Alcaraz and Ben Shelton, left-handed footage mirrored), so P7i can build their profiles on P7h's final checkpoints. Tracked as the Linear project "Phase P7h — Rule Calibration from Pro Footage (2D)".
+Calibrates behind-the-server rules against real pro serves instead of one coach's clips. Piece 1 (this entry) builds the evidence and changes no app behavior: committed keypoint and detection fixtures for pro serves filmed from behind, hand-labeled phases in `backend/tools/pro_phase_labels.json`, `tools/analyze_angles.py` extended to measure any label file and fixture set, and a step-zero report in `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`. Piece 2 (not started) changes thresholds and adds the chest-up and open-side racket-drop checks; it carries the careful review.
+
+**Step-zero outcome.** No side-on pro serves were found, so the pro range covers the behind view only. Behind footage: 9 Alcaraz and 11 Shelton serves (the plan asked 12 each; Alcaraz is one under the 10 the plan treats as usable). The four extra pros are not built. Wider footage search: Linear MYSE-57.
 
 ### Phase P7i — Mimic a Pro (2D) ⬜
 
