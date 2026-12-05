@@ -330,6 +330,12 @@ P7b kept Set Goal open-side only, because goal rules belong to a view and the ba
 
 Requires P7b; benefits from P7d. Show the angle picker for Set Goal; add goals built from the six `behind_server_*` rules to the goal catalog, with spoken cues in `goal_cues.py`; send the angle with each goal-session chunk; save and show the angle on Set Goal results. Gate includes one Set Goal session from behind on a real iPhone.
 
+### Phase P7h — Rule Calibration from Pro Footage (2D) 🔄 piece 1 of 2
+
+Calibrates behind-the-server rules against real pro serves instead of one coach's clips. Piece 1 (this entry) builds the evidence and changes no app behavior: committed keypoint and detection fixtures for pro serves filmed from behind, hand-labeled phases in `backend/tools/pro_phase_labels.json`, `tools/analyze_angles.py` extended to measure any label file and fixture set, and a step-zero report in `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`. Piece 2 (not started) changes thresholds and adds the chest-up and open-side racket-drop checks; it carries the careful review.
+
+**Step-zero outcome.** No side-on pro serves were found, so the pro range covers the behind view only. Behind footage: 9 Alcaraz and 11 Shelton serves (the plan asked 12 each; Alcaraz is one under the 10 the plan treats as usable). The four extra pros are not built. Wider footage search: Linear MYSE-57.
+
 ### Phase P8 — Stereo Camera Rig & Calibration
 
 Two USB webcams on the Mac; OpenCV stereo intrinsics/extrinsics calibration (`cv2.calibrateCamera` per camera, then `cv2.stereoCalibrate`); synchronized dual capture; calibration matrices saved to `stereoCalibration.json` and loaded at backend startup. Introduces `backend/tools/stereo_calibrate.py`. Proves the stereo geometry without any Jetson hardware — the iPhone shifts from primary camera to controller and display on this path.
