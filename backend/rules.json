@@ -75,8 +75,8 @@
       "metric": "ball_offset_x_torso",
       "joints": ["left_shoulder"],
       "comparison": "range",
-      "threshold_min": -0.23,
-      "threshold_max": 0.56,
+      "threshold_min": -0.25,
+      "threshold_max": 0.6,
       "severity": "major",
       "view": "open_side",
       "message": "Toss the ball further in front of your non-hitting shoulder at the racket drop."

@@ -114,7 +114,8 @@ def _fired_ids(frames, detections) -> set[str]:
 def test_toss_between_nose_and_hitting_shoulder_flags_most_of_the_good_serves_as_the_captain_chose():
     # Source: the captain's P7e answer, "nose to hitting shoulder, plus a small margin", taken
     # knowing the good serves toss past the hitting shoulder (0.143 past at most). This pins the
-    # cost: 13 of the 18 labeled racket drops fire, and no other behind-server rule ever does.
+    # cost: 13 of the 18 labeled racket drops fire (it is the only rule read here; the P7h
+    # validation report records how often the other rules flag these serves).
     fired = 0
     for stem, serve_index, labels in _phase_labels():
         segments = segment_serves(_clips()[stem], context=ServeContext(view="behind_server"))
@@ -139,14 +140,15 @@ def test_serve_count_does_not_depend_on_the_view_so_set_goal_counts_from_behind_
 @pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
 def test_behind_server_racket_is_found_low_at_racket_drop_on_every_labeled_serve(stem, serve_index, labels):
     # Racket-drop depth goal: the racket's lowest edge relative to the hitting shoulder, read
-    # from the racket box at the labeled racket drop (-0.058 to 0.005 on the 18 good serves).
+    # from the racket box at the labeled racket drop, read in the rule's own torso-length form.
     context = ServeContext(view="behind_server")
     segments = segment_serves(_clips()[stem], context=context)
     segment = segments[serve_index - 1]
     segment_dets = slice_detections_by_segments(_detections(stem), segments)[serve_index - 1]
     i = min(range(len(segment)), key=lambda k: abs(segment[k].timestamp - labels["racket_drop"]))
-    depth = compute_metric_value(segment[i], "racket_low_offset_y", ["right_shoulder"], segment_dets[i])
-    assert depth is not None and depth < RULES_BY_ID["behind_server_racket_drop_racket_depth"].threshold
+    rule = RULES_BY_ID["behind_server_racket_drop_racket_depth"]
+    depth = compute_metric_value(segment[i], rule.metric, rule.joints, segment_dets[i])
+    assert depth is not None and depth < rule.threshold
 
 
 @pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)

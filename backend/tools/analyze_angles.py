@@ -13,9 +13,10 @@ phases/2026-07-09-p5-rule-calibration-2d/requirements.md's Key Decisions.
 
 P7h adds a second mode that measures committed keypoint fixtures instead of videos: any label
 file in the pro_phase_labels.json shape, any fixture and detection folder. It reports every
-rule's reading per serve in the rule's own units and in torso lengths, the measuring error from
-labeling one sampled frame early or late, and the range per pro, plus candidates for two checks
-no rule has yet (chest up from behind; racket drop with no ball).
+rule's reading per serve in the form the rule scores in (torso lengths for distances), the
+measuring error from labeling one sampled frame early or late, the range per pro, and the range a
+rule would take from the fitted pros (rules read by at least MIN_FITTED_SERVES serves), plus
+candidates for two checks no rule has yet (chest up from behind; racket drop with no ball).
 
 Usage:
     python backend/tools/analyze_angles.py
@@ -34,7 +35,6 @@ from pathlib import Path
 # Allow running from the repo root or from inside backend/.
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from app.engine.angles import torso_length  # noqa: F401  (re-exported for callers of this tool)
 from app.engine.rules import _RULES, compute_metric_value
 from app.models import Detection, Frame
 from app.services.object_detection import get_object_detection_model
@@ -154,21 +154,38 @@ def one_frame_error_p90(errors: list[float]) -> float:
     return ordered[low] + (ordered[min(low + 1, len(ordered) - 1)] - ordered[low]) * (rank - low)
 
 
+# A rule is only fitted when at least this many pro serves, outside the held-out ones, read it.
+MIN_FITTED_SERVES = 10
+
+
 def fit_pro_range(
-    fit: list[float], held_out: list[float], errors: list[float], *, ceiling: float | None = None,
+    fit: list[float], held_out: list[float], errors: list[float], *,
+    floor: float | None = None, ceiling: float | None = None,
 ) -> tuple[float, float]:
     """The range a rule accepts: the fitted pro serves' spread widened each side by the one-frame
     error (90th percentile). A held-out serve is a check on that range, not part of it: if one
-    still falls outside, the margin widens to the largest one-frame error. `ceiling` clips an
-    upper bound the metric cannot pass (an unsigned angle never exceeds 180)."""
+    still falls outside, the margin widens to the largest one-frame error. `floor` and `ceiling`
+    clip a bound the metric cannot pass (an unsigned angle is within 0 and 180)."""
     def bounds(margin: float) -> tuple[float, float]:
-        high = max(fit) + margin
-        return min(fit) - margin, high if ceiling is None else min(high, ceiling)
+        low, high = min(fit) - margin, max(fit) + margin
+        return low if floor is None else max(low, floor), high if ceiling is None else min(high, ceiling)
 
     low, high = bounds(one_frame_error_p90(errors))
     if any(not low <= v <= high for v in held_out):
         low, high = bounds(max(errors))
     return low, high
+
+
+def fit_rule_range(metric: str, fit: list[float], held_out: list[float], errors: list[float]) -> tuple[float, float]:
+    """`fit_pro_range` for one rule's metric, rounded outward as rules.json stores it: whole
+    degrees for angles (clipped to 0 to 180), two decimals for distances in torso lengths."""
+    import math
+
+    if metric in ("angle", "angle_from_vertical"):
+        low, high = fit_pro_range(fit, held_out, errors, floor=0.0, ceiling=180.0)
+        return float(math.floor(low)), float(math.ceil(high))
+    low, high = fit_pro_range(fit, held_out, errors)
+    return math.floor(low * 100) / 100, math.ceil(high * 100) / 100
 
 
 def measure_fixtures(
@@ -234,12 +251,11 @@ def print_fixture_report(results: dict, labels: dict, view: str = "behind_server
         if errors:
             print(f"  one-frame measuring error: median {statistics.median(errors):.3f}, "
                   f"90th percentile {one_frame_error_p90(errors):.3f}, max {max(errors):.3f}")
-        if fit_all:
-            ceiling = 180.0 if base in ("angle",) else None
-            low, high = fit_pro_range(fit_all, held_all, errors, ceiling=ceiling)
-            print(f"  pro-fitted range (spread plus error, held-out checked): [{low:.3f}, {high:.3f}]")
+        if len(fit_all) >= MIN_FITTED_SERVES:
+            low, high = fit_rule_range(m.metric, fit_all, held_all, errors)
+            print(f"  pro-fitted range (spread plus error, held-out checked): [{low:g}, {high:g}]")
         else:
-            print("  no fitted serves: this reading cannot be calibrated from this footage")
+            print(f"  too few serves to calibrate: {len(fit_all)} fitted, at least {MIN_FITTED_SERVES} needed")
 
 
 def nearest_frame(frames: list[Frame], target_ts: float) -> Frame:

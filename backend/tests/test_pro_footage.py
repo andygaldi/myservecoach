@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 
 from app.engine.rules import compute_metric_value
-from tools.analyze_angles import _CANDIDATE_METRICS, _NEW_CHECK_CANDIDATES, measure_serve_fixture, torso_length
+from app.engine.angles import torso_length
+from tools.analyze_angles import _CANDIDATE_METRICS, _NEW_CHECK_CANDIDATES, measure_serve_fixture
 from tools.left_right_check import check_left_right, load_fixture
 
 ROOT = Path(__file__).parent
@@ -105,7 +106,10 @@ def test_torso_length_form_divides_length_metrics_and_new_check_candidates_are_m
 from app.engine.context import ServeContext  # noqa: E402
 from app.engine.rules import RULES_BY_ID, evaluate_rules  # noqa: E402
 from app.models import Detection, Frame, ServePhase  # noqa: E402
-from tools.analyze_angles import fit_pro_range, measure_fixtures, one_frame_error_p90, rule_metrics  # noqa: E402
+from app.engine.phases import detect_phases  # noqa: E402
+from tools.analyze_angles import (  # noqa: E402
+    MIN_FITTED_SERVES, fit_pro_range, fit_rule_range, measure_fixtures, one_frame_error_p90, rule_metrics,
+)
 
 # Rules whose range comes from the pro fit: at least 10 fitted serves read them. The ball rules
 # (1 pro serve with a ball found) and racket depth (3) are only converted to torso lengths.
@@ -146,14 +150,75 @@ def test_every_labeled_and_held_out_pro_serve_passes_every_fitted_behind_server_
     assert _fired_at_labels(serve) <= {"behind_server_racket_drop_ball_left_right"}
 
 
-def test_each_fitted_range_is_at_least_as_wide_as_its_measuring_error():
-    metrics = {m.id: m for m in rule_metrics("behind_server")}
-    measured = measure_fixtures(_labels(), FIXTURES, DETECTIONS, [metrics[i] for i in _FITTED])
-    for rule_id in _FITTED:
-        rule = RULES_BY_ID[rule_id]
-        errors = [r[rule_id]["error"] for serves in measured.values() for r in serves.values() if rule_id in r]
-        if rule.comparison == "range":
-            assert rule.threshold_max - rule.threshold_min >= one_frame_error_p90(errors), rule_id
+def _fit_inputs(rule_id: str):
+    """(fitted readings, held-out readings, one-frame errors) over every pro serve for one rule."""
+    metric = next(m for m in rule_metrics("behind_server") if m.id == rule_id)
+    measured = measure_fixtures(_labels(), FIXTURES, DETECTIONS, [metric])
+    held = {s["id"] for s in _labels()["serves"] if s["held_out"]}
+    rows = [(sid, r[rule_id]) for serves in measured.values() for sid, r in serves.items() if rule_id in r]
+    return (
+        [r["value"] for sid, r in rows if sid not in held],
+        [r["value"] for sid, r in rows if sid in held],
+        [r["error"] for _, r in rows],
+    )
+
+
+@pytest.mark.parametrize("rule_id", _FITTED)
+def test_each_fitted_bound_sits_at_least_the_measuring_error_beyond_the_fitted_pros(rule_id):
+    # Source: P7h plan, "no range is narrower than the measuring error": each bound the fit sets
+    # is at least the 90th-percentile one-frame error outside the fitted serves' extreme on its
+    # side, unless it is clipped at 0 or 180 degrees.
+    fit, _, errors = _fit_inputs(rule_id)
+    margin = one_frame_error_p90(errors)
+    rule = RULES_BY_ID[rule_id]
+    low = rule.threshold if rule.comparison == "gte" else rule.threshold_min
+    high = rule.threshold if rule.comparison == "lte" else rule.threshold_max
+    if low is not None:
+        assert low == 0 or low <= min(fit) - margin + 1e-9
+    if high is not None:
+        assert high == 180 or high >= max(fit) + margin - 1e-9
+
+
+@pytest.mark.parametrize("rule_id", _FITTED)
+def test_rules_json_holds_the_range_the_analysis_tool_fits_from_the_pro_serves(rule_id):
+    # The committed number is the tool's own rounded-outward fit, so the pro-fit report and
+    # rules.json cannot drift apart.
+    fit, held, errors = _fit_inputs(rule_id)
+    rule = RULES_BY_ID[rule_id]
+    low, high = fit_rule_range(rule.metric, fit, held, errors)
+    if rule.comparison == "gte":
+        assert rule.threshold == low
+    elif rule.comparison == "lte":
+        assert rule.threshold == high
+    else:
+        assert (rule.threshold_min, rule.threshold_max) == (low, high)
+
+
+@pytest.mark.parametrize("rule_id", [
+    "behind_server_racket_drop_ball_height",
+    "behind_server_racket_drop_ball_left_right",
+    "behind_server_racket_drop_racket_depth",
+])
+def test_rules_read_by_fewer_than_ten_fitted_pro_serves_are_not_fitted(rule_id):
+    fit, _, _ = _fit_inputs(rule_id)
+    assert len(fit) < MIN_FITTED_SERVES
+
+
+@pytest.mark.parametrize("serve_id", _ids())
+def test_every_pro_serve_passes_the_fitted_rules_at_the_frames_the_engine_picks(serve_id):
+    # Source: the approved P7h plan: Assessment and Set Goal score the frames detect_phases picks,
+    # which sit up to 0.13 s from the hand-labeled ones, so the fitted ranges must hold there too.
+    context = ServeContext(view="behind_server")
+    frames, dets = _frames(serve_id), _detections(serve_id)
+    picked = detect_phases(frames, dets, context)
+    chosen = {phase: frame for phase, frame in picked.items() if frame is not None}
+    chosen_dets = {phase: dets[frames.index(frame)] for phase, frame in chosen.items()}
+    assert {ServePhase.trophy_pose, ServePhase.racket_drop, ServePhase.contact} <= set(chosen)
+    fired = {c.rule_id for c in evaluate_rules(chosen, chosen_dets, view=context.view)}
+    # Release hand-eye height is left out: on pro clips detect_phases places release up to 0.66 s
+    # from the labeled release (5 of 20 serves are over 0.15 s off) and three Shelton serves then
+    # read 0.86 to 0.89 torso lengths, past the fitted 0.82. Recorded in validation.md as open.
+    assert fired <= {"behind_server_racket_drop_ball_left_right", "behind_server_release_toss_hand_eye_height"}
 
 
 def test_fit_pro_range_widens_the_spread_by_the_ninetieth_percentile_error():
@@ -162,6 +227,7 @@ def test_fit_pro_range_widens_the_spread_by_the_ninetieth_percentile_error():
     assert one_frame_error_p90(errors) == pytest.approx(9.1)
     assert fit_pro_range([100.0, 120.0, 110.0], [105.0], errors) == pytest.approx((90.9, 129.1))
     assert fit_pro_range([100.0, 120.0], [], errors, ceiling=125.0) == pytest.approx((90.9, 125.0))
+    assert fit_pro_range([5.0, 120.0], [], errors, floor=0.0) == pytest.approx((0.0, 129.1))
 
 
 def test_fit_pro_range_widens_to_the_largest_error_when_a_held_out_serve_falls_outside():

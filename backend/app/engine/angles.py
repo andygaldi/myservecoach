@@ -44,8 +44,8 @@ def angle_xy(frame: Frame, joint_name: str, min_confidence: float = MIN_CONFIDEN
     Keypoints are normalized x by width and y by height, which squashes the image into a unit
     square and distorts any angle between them. Scaling x by width/height restores the pixel-space
     shape, so `compute_angle` on these points is the angle a person sees in the image. Every angle
-    helper and rule metric must use this, never `joint_xy`; distances and offsets that are not
-    angles stay in normalized units.
+    helper and rule metric must use this, never `joint_xy`. Distances and offsets are read in
+    normalized units and rules score them divided by `torso_length` (the `_torso` metrics).
     """
     xy = joint_xy(frame, joint_name, min_confidence)
     return None if xy is None else (xy[0] * frame_aspect(frame), xy[1])

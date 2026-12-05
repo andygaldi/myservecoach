@@ -718,18 +718,43 @@ _NINE_SERVES_TOSS_HEIGHT = [0.3805, 0.316, 0.385, 0.376, 0.2755, 0.29, 0.2715, 0
 _NINE_SERVES_TOSS_FRONT = [-0.03, 0.1005, -0.032, 0.015, 0.035, -0.004, 0.0545, 0.0525, 0.062]
 
 
-def _open_side_reference_torso() -> tuple[float, float]:
-    """Median torso length and aspect at the trophy frames of the five open-side reference
-    serves (tests/fixtures/reference_serve_phase_frames.json): the ruler that turns a frame
-    fraction from the nine serves into torso lengths. Their racket drop frames were not kept."""
+# Open-side distance rules before P7h (frame fractions): the bounds each was converted from.
+_OPEN_SIDE_BEFORE = {
+    "release_toss_hand_eye_height": ("release", False, -0.04, 0.10),
+    "racket_drop_ball_height": ("racket_drop", False, 0.24, 0.42),
+    "racket_drop_ball_front": ("racket_drop", True, -0.05, 0.12),
+    "contact_shoulders_stacked": ("contact", True, -0.09, 0.04),
+}
+_APP_CAPTURE_ASPECT = 720 / 1280  # x readings convert at the format the app records in
+
+
+def _open_side_reference_torso(phase: str) -> float:
+    """Median torso length at `phase` in the five open-side reference serves
+    (tests/fixtures/reference_serve_phase_frames.json). Their racket drop frames were not kept, so
+    the ball rules use the trophy and contact frames together."""
     import json
     import statistics
     from pathlib import Path
     from app.engine.angles import torso_length
 
     data = json.loads((Path(__file__).parent / "fixtures" / "reference_serve_phase_frames.json").read_text())
-    frames = [Frame.model_validate(clip["trophy_pose"]) for clip in data.values()]
-    return statistics.median(torso_length(f) for f in frames), statistics.median(f.aspect_ratio for f in frames)
+    phases = [phase] if phase != "racket_drop" else ["trophy_pose", "contact"]
+    return statistics.median(
+        torso_length(Frame.model_validate(clip[p])) for clip in data.values() for p in phases
+    )
+
+
+@pytest.mark.parametrize("rule_id", sorted(_OPEN_SIDE_BEFORE))
+def test_open_side_distance_ranges_are_the_old_bounds_converted_to_torso_lengths(rule_id):
+    # Source: P7h plan, rules without pro data are converted, not re-fitted: each bound is the old
+    # bound, times the capture aspect for an x reading, over the reference serves' torso.
+    phase, is_x, old_min, old_max = _OPEN_SIDE_BEFORE[rule_id]
+    ruler = _open_side_reference_torso(phase)
+    scale = (_APP_CAPTURE_ASPECT if is_x else 1.0) / ruler
+    rule = RULES_BY_ID[rule_id]
+
+    assert rule.threshold_min == pytest.approx(old_min * scale, abs=0.006)
+    assert rule.threshold_max == pytest.approx(old_max * scale, abs=0.006)
 
 
 @pytest.mark.parametrize("rule_id,values,is_x", [
@@ -737,12 +762,11 @@ def _open_side_reference_torso() -> tuple[float, float]:
     ("racket_drop_ball_front", _NINE_SERVES_TOSS_FRONT, True),
 ])
 def test_open_side_toss_ranges_in_torso_lengths_still_accept_the_nine_good_serves(rule_id, values, is_x):
-    # Source: P7h plan, "distance rules move to torso lengths": the move converts the P7d range
-    # without re-measuring it, so the nine serves it was fitted on must still pass.
+    # Source: P7d, the nine serves the ranges were fitted on must still pass after the conversion.
     rule = RULES_BY_ID[rule_id]
-    torso, aspect = _open_side_reference_torso()
+    ruler = _open_side_reference_torso("racket_drop")
 
-    in_torsos = [v * (aspect if is_x else 1.0) / torso for v in values]
+    in_torsos = [v * (_APP_CAPTURE_ASPECT if is_x else 1.0) / ruler for v in values]
 
     assert all(rule.threshold_min <= v <= rule.threshold_max for v in in_torsos)
 
@@ -795,8 +819,6 @@ def test_a_torso_metric_is_unavailable_when_a_torso_joint_is_missing():
     assert compute_metric_value(frame, "y_diff_torso", ["nose", "left_hip"]) is None
 
 
-def test_every_distance_rule_scores_in_torso_lengths():
+def test_no_rule_scores_a_distance_in_frame_fractions():
     distance = {"y_diff", "x_diff", "ball_offset_x", "ball_offset_y", "racket_low_offset_y", "ball_outside_span_x"}
-    in_frame_fractions = [r.id for r in RULES_BY_ID.values() if r.metric in distance]
-    in_torsos = [r.id for r in RULES_BY_ID.values() if r.metric.removesuffix("_torso") in distance]
-    assert in_frame_fractions == [] and len(in_torsos) == 8
+    assert [r.id for r in RULES_BY_ID.values() if r.metric in distance] == []

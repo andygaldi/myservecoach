@@ -28,8 +28,9 @@ class _Rule(BaseModel):
     metric: Literal[
         "y_diff", "x_diff", "angle", "angle_from_vertical", "ball_offset_x", "ball_offset_y",
         "racket_low_offset_y", "ball_outside_span_x",
-        # Each distance metric again in torso lengths. The frame-fraction names above stay
-        # computable so a result saved before P7h keeps showing the numbers it was scored with.
+        # Each distance metric again in torso lengths. The frame-fraction names above are the raw
+        # readings the torso forms divide, so `compute_metric_value` and the calibration tools
+        # still call them; rules.json scores every distance rule in torso lengths.
         "y_diff_torso", "x_diff_torso", "ball_offset_x_torso", "ball_offset_y_torso",
         "racket_low_offset_y_torso", "ball_outside_span_x_torso",
     ]

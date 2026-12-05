@@ -61,42 +61,46 @@ Two pros only; far-end behind footage (server 430 to 500 px tall); no side-on pr
 
 ## Changes to `rules.json`
 
-Margin: 90th-percentile one-frame error on each side of the fitted pros' spread (18 fitted pro serves, 4 held out; the held-out serves must pass, otherwise the margin widens to the largest error). Angle bounds round outward to whole degrees and never pass 180.
+Margin: 90th-percentile one-frame error on each side of the fitted pros' spread (16 fitted serves: 7 Alcaraz, 9 Shelton; 4 held out, which must pass, otherwise the margin widens to the largest error). Angle bounds round outward to whole degrees and stay within 0 to 180. The pro-fit command prints these numbers; `test_rules_json_holds_the_range_the_analysis_tool_fits_from_the_pro_serves` ties them to rules.json. Torso readings are shoulder-midpoint to hip-midpoint lengths in image-height units (`angles.torso_length`), a new ruler and not the one `phases.py` uses. Published values (Kovacs and Ellenbecker 2011; Jacquier-Bret and Gorce 2024) were not consulted: the check the plan asks for is not done.
 
-| Rule (behind-server unless noted) | Was | Now | How |
-|---|---|---|---|
-| release toss arm straight | gte 140° | gte 122° | pro fit (error p90 15°) |
-| release hand-eye height | -0.08 to 0.10 frame height | -1.62 to 0.82 torso | pro fit |
-| trophy toss arm straight | gte 155° | gte 153° | pro fit |
-| trophy toss arm vertical | lte 40° | lte 31° | pro fit; widened to the largest error because a held-out Shelton serve read 26.7° |
-| trophy hitting elbow to torso | 35 to 110° | 0 to 106° | pro fit; the pros span 2 to 93°, so the lower bound no longer bites |
-| contact shoulder angle | 80 to 125° | 70 to 180° | pro fit; the pros are more open (98 to 160°) |
-| contact left hip angle | 120 to 180° | 116 to 180° | pro fit |
-| ball height at racket drop | 0.20 to 0.45 | 1.71 to 3.85 torso | converted: the ball was found in 1 of 20 pro serves |
-| toss left/right | ±0.03 | ±0.14 torso | converted; the captain's P7e choice stands |
-| racket depth | lte 0.04 | lte 0.34 torso | converted: 3 pro serves read it (-2.3 to -0.8 torso, inside) |
-| open side: hand-eye height, ball height, ball front, shoulders stacked | frame fractions | torso lengths (-0.38 to 0.95, 2.12 to 3.71, -0.23 to 0.56, -0.45 to 0.20) | converted with the open-side reference serves' torso; no open-side pro footage exists |
-| open side: the other 5 rules | unchanged | unchanged | no open-side pro footage |
+| Behind-server rule | Old range | Pros' range (fitted) | Error median / p90 | New range | The captain's 18 serves flagged |
+|---|---|---|---|---|---|
+| release toss arm straight | gte 140° | Alcaraz 149 to 176, Shelton 137 to 175 | 7.5 / 15.1° | gte 122° | 0 |
+| release hand-eye height | -0.08 to 0.10 frame | Alcaraz -1.31 to 0.06, Shelton -1.19 to 0.51 torso | 0.24 / 0.30 | -1.62 to 0.82 torso | 0 |
+| trophy toss arm straight | gte 155° | Alcaraz 160 to 175, Shelton 168 to 176 | 2.1 / 6.3° | gte 153° | 0 |
+| trophy toss arm vertical | lte 40° | Alcaraz 0.9 to 14.7, Shelton 10.1 to 20.5 | 2.4 / 5.1° | lte 31° (widened to the largest error: a held-out Shelton serve read 26.7°) | 0 before, 1 after |
+| trophy elbow to torso | 35 to 110° | Alcaraz 2 to 78, Shelton 13 to 93 | 8.4 / 12.9° | 0 to 106° | 0 |
+| contact shoulder angle | 80 to 125° | Alcaraz 98 to 160, Shelton 98 to 145 | 9.6 / 26.9° | 70 to 180° | 0 |
+| contact left hip angle | 120 to 180° | Alcaraz 131 to 177, Shelton 129 to 177 | 6.2 / 13.0° | 116 to 180° | 0 |
+| ball height at racket drop | 0.20 to 0.45 frame | no pro ball found | | 1.71 to 3.85 torso (converted) | 0 |
+| toss left/right | ±0.03 frame | no pro ball found | | ±0.14 torso (converted; the P7e choice stands) | 13 before, 13 after |
+| racket depth | lte 0.04 frame | Shelton 3 serves: -2.26 to -0.85 torso | | lte 0.34 torso (converted) | 0 |
 
-Conversion divides each bound by the median torso length of the clips it was fitted on at that phase (multiplied by the frame aspect for x readings): 0.133 (release), 0.117 (racket drop) from the captain's 18 behind serves; 0.105 to 0.113 from the five open-side reference serves.
+Open-side rules (no open-side pro footage; the captain's five open-side reference serves, release, trophy pose and contact frames only, flag nothing before or after):
 
-## The captain's serves under the new ranges (recorded, not pinned)
-
-18 labeled good behind-server serves, scored at the hand-labeled frames (at the frames the engine picks in brackets):
-
-| Rule | Before | After |
+| Rule | Old range | New range |
 |---|---|---|
-| toss left/right | 13 (12) | 13 (12) |
-| trophy toss arm vertical | 0 (0) | 1 (1) |
-| every other behind-server rule | 0 | 0 |
+| release hand-eye height | -0.04 to 0.10 frame | -0.38 to 0.95 torso |
+| racket drop ball height | 0.24 to 0.42 frame | 2.12 to 3.71 torso |
+| racket drop ball front | -0.05 to 0.12 frame | -0.25 to 0.60 torso |
+| contact shoulders stacked | -0.09 to 0.04 frame | -0.45 to 0.20 torso |
+| the other 5 | unchanged | unchanged |
 
-The new ranges are wider on six rules and tighter only on trophy toss arm vertical, so the captain's serves are flagged only once more. The pros' footage is far-end behind clips (server 430 to 500 px tall), which makes their spread wide: the hand-eye and contact-shoulder ranges now flag almost nothing from behind.
+Conversion basis for every converted rule: old bound divided by the median torso length at that phase in the clips the rule was set on, times 0.5625 (the app's 720 by 1280 capture) for x readings. Behind-server: 0.133 at release and 0.117 at racket drop (the captain's 18 behind serves). Open side: 0.105 at release and 0.113 at trophy pose and contact together (five reference serves; their racket drop frames were not kept, so the ball rules use that second value). `test_open_side_distance_ranges_are_the_old_bounds_converted_to_torso_lengths` pins each open-side bound to this basis.
+
+The captain's serves, scored at the hand-labeled frames (12 toss left/right and 1 trophy toss arm vertical at the frames the engine picks): recorded here, not pinned.
+
+## Known problems left open
+
+- **Elbow to torso lower bound is 0.** The lowest fitted serves read 2° and 13° with every joint at confidence 0.6 to 0.8: the elbow is foreshortened toward the camera, which no confidence test calls a pose failure, and no footage is on this machine to look at the frames. So no serve was dropped. The Set Goal goal "hitting elbow out from torso" can no longer ask the player to lift the elbow (a miss below the range cannot happen).
+- **Release hand-eye height at engine-picked frames.** On pro clips `detect_phases` places release up to 0.66 s from the labeled release (5 of 20 serves are over 0.15 s off), and three Shelton serves then read 0.86 to 0.89, past the fitted 0.82. The picked-frame test leaves that rule out until release detection is retuned (not in this piece).
+- **Chest up** was not built (the captain's answer: behind only, backlog). The candidate reading (trunk from vertical at trophy pose) was measured: fitted pros 0 to 25°, one-frame error median 1.3° and p90 2.2°, so from behind the error is small against the spread; the captain's condition for skipping it (that the reading cannot be told from measuring error) was not shown.
+- Distance rules now need both shoulders and both hips readable; an unreadable rule is skipped, and Set Goal counts a skipped goal rule as passed.
 
 ## Where this differs from the approved plan
 
-- The plan counted on six pros and 88 serves; piece 1 delivered 20 (9 Alcaraz, 11 Shelton), so ranges rest on two pros and 18 fitted serves.
+- The plan counted on six pros and 88 serves; piece 1 delivered 20 (9 Alcaraz, 11 Shelton), so ranges rest on two pros and 16 fitted serves.
 - Nothing from the side exists, so no open-side rule was re-fitted. MYSE-57 tracks the wider footage search.
 - The ball was found in 1 of 20 pro serves, so the toss rules were converted, not re-scored on pros.
-- Chest up is not built (the captain's answer: behind only, the goal waits in the backlog).
 - The open-side racket drop check that reads no ball is not built: no open-side racket drop data. MYSE-50 stays blocked on it.
 - Published values (Kovacs and Ellenbecker 2011; Jacquier-Bret and Gorce 2024) were not consulted for direction or size.
