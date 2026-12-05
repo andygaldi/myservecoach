@@ -48,3 +48,55 @@
 ## Known limitations
 
 Two pros only; far-end behind footage (server 430 to 500 px tall); no side-on pro data; Alcaraz one serve short of the plan's floor.
+
+# Piece 2 — Recalibrated rules
+
+## Definition of Done
+
+| Check | How to verify |
+|---|---|
+| Every labeled and held-out pro serve passes the 7 fitted rules; ranges are at least as wide as the measuring error; torso-length metrics read right and old names still compute | `scripts/verify.sh backend` (`tests/test_pro_footage.py`, `tests/test_rules.py`) |
+| Overlay bands and captions read torso-length cues | `scripts/verify.sh ios` (`CueOverlayGeometryTests`, `CueDeviationFormatterTests`) |
+| Pro-fitted ranges reproduce | `python tools/analyze_angles.py --labels tools/pro_phase_labels.json --fixtures tests/fixtures/pro_serves --detections tests/fixtures/pro_serves_detections` |
+
+## Changes to `rules.json`
+
+Margin: 90th-percentile one-frame error on each side of the fitted pros' spread (18 fitted pro serves, 4 held out; the held-out serves must pass, otherwise the margin widens to the largest error). Angle bounds round outward to whole degrees and never pass 180.
+
+| Rule (behind-server unless noted) | Was | Now | How |
+|---|---|---|---|
+| release toss arm straight | gte 140° | gte 122° | pro fit (error p90 15°) |
+| release hand-eye height | -0.08 to 0.10 frame height | -1.62 to 0.82 torso | pro fit |
+| trophy toss arm straight | gte 155° | gte 153° | pro fit |
+| trophy toss arm vertical | lte 40° | lte 31° | pro fit; widened to the largest error because a held-out Shelton serve read 26.7° |
+| trophy hitting elbow to torso | 35 to 110° | 0 to 106° | pro fit; the pros span 2 to 93°, so the lower bound no longer bites |
+| contact shoulder angle | 80 to 125° | 70 to 180° | pro fit; the pros are more open (98 to 160°) |
+| contact left hip angle | 120 to 180° | 116 to 180° | pro fit |
+| ball height at racket drop | 0.20 to 0.45 | 1.71 to 3.85 torso | converted: the ball was found in 1 of 20 pro serves |
+| toss left/right | ±0.03 | ±0.14 torso | converted; the captain's P7e choice stands |
+| racket depth | lte 0.04 | lte 0.34 torso | converted: 3 pro serves read it (-2.3 to -0.8 torso, inside) |
+| open side: hand-eye height, ball height, ball front, shoulders stacked | frame fractions | torso lengths (-0.38 to 0.95, 2.12 to 3.71, -0.23 to 0.56, -0.45 to 0.20) | converted with the open-side reference serves' torso; no open-side pro footage exists |
+| open side: the other 5 rules | unchanged | unchanged | no open-side pro footage |
+
+Conversion divides each bound by the median torso length of the clips it was fitted on at that phase (multiplied by the frame aspect for x readings): 0.133 (release), 0.117 (racket drop) from the captain's 18 behind serves; 0.105 to 0.113 from the five open-side reference serves.
+
+## The captain's serves under the new ranges (recorded, not pinned)
+
+18 labeled good behind-server serves, scored at the hand-labeled frames (at the frames the engine picks in brackets):
+
+| Rule | Before | After |
+|---|---|---|
+| toss left/right | 13 (12) | 13 (12) |
+| trophy toss arm vertical | 0 (0) | 1 (1) |
+| every other behind-server rule | 0 | 0 |
+
+The new ranges are wider on six rules and tighter only on trophy toss arm vertical, so the captain's serves are flagged only once more. The pros' footage is far-end behind clips (server 430 to 500 px tall), which makes their spread wide: the hand-eye and contact-shoulder ranges now flag almost nothing from behind.
+
+## Where this differs from the approved plan
+
+- The plan counted on six pros and 88 serves; piece 1 delivered 20 (9 Alcaraz, 11 Shelton), so ranges rest on two pros and 18 fitted serves.
+- Nothing from the side exists, so no open-side rule was re-fitted. MYSE-57 tracks the wider footage search.
+- The ball was found in 1 of 20 pro serves, so the toss rules were converted, not re-scored on pros.
+- Chest up is not built (the captain's answer: behind only, the goal waits in the backlog).
+- The open-side racket drop check that reads no ball is not built: no open-side racket drop data. MYSE-50 stays blocked on it.
+- Published values (Kovacs and Ellenbecker 2011; Jacquier-Bret and Gorce 2024) were not consulted for direction or size.

@@ -51,6 +51,19 @@ def angle_xy(frame: Frame, joint_name: str, min_confidence: float = MIN_CONFIDEN
     return None if xy is None else (xy[0] * frame_aspect(frame), xy[1])
 
 
+def torso_length(frame: Frame) -> float | None:
+    """Distance from the shoulder midpoint to the hip midpoint, in units of the image height (x
+    scaled by the frame's aspect, as `angle_xy` does). The ruler for every distance rule: players
+    stand at different distances from the camera, so a distance is only comparable across
+    clips as a share of the torso. None when any of the four joints is low-confidence."""
+    pts = [angle_xy(frame, j) for j in ("left_shoulder", "right_shoulder", "left_hip", "right_hip")]
+    if any(p is None for p in pts):
+        return None
+    sx, sy = (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2
+    hx, hy = (pts[2][0] + pts[3][0]) / 2, (pts[2][1] + pts[3][1]) / 2
+    return math.hypot(sx - hx, sy - hy) or None
+
+
 def keypoint_y(frame: Frame, joint_name: str, min_confidence: float = MIN_CONFIDENCE) -> float | None:
     """Normalized y-coordinate of a joint, or None if below confidence threshold."""
     kp = frame.keypoints.get(joint_name)

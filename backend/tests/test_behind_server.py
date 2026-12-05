@@ -106,40 +106,9 @@ def _fired_ids(frames, detections) -> set[str]:
     return {d.rule_id for d in evaluate_rules(frames, detections, view="behind_server")}
 
 
-@pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
-def test_behind_server_rules_pass_on_the_hand_labeled_frames_of_good_serves(stem, serve_index, labels):
-    # The footage is one player's good serves, so every behind-server rule except toss left/right
-    # must stay clean on the frame a person marked as that phase: the thresholds sit outside what
-    # good serves measure. Toss left/right is the captain's literal nose-to-hitting-shoulder span
-    # and fires on many good serves by their choice. Ball boxes go in so the toss rules read the
-    # ball the engine picks (serve 3 of the four-serve clip used to read a faint box 0.06 above
-    # the shoulder).
-    context = ServeContext(view="behind_server")
-    segments = segment_serves(_clips()[stem], context=context)
-    segment = segments[serve_index - 1]
-    segment_dets = slice_detections_by_segments(_detections(stem), segments)[serve_index - 1]
-    labeled = {
-        ServePhase(name): min(range(len(segment)), key=lambda i: abs(segment[i].timestamp - labels[name]))
-        for name in ("release", "trophy_pose", "racket_drop", "contact")
-    }
-    frames = {phase: segment[i] for phase, i in labeled.items()}
-    detections = {phase: segment_dets[i] for phase, i in labeled.items()}
-    assert _fired_ids(frames, detections) <= {TOSS_SPAN_RULE}
-
-
-@pytest.mark.parametrize("stem,serve_index,labels", _LABELED_SERVES)
-def test_behind_server_rules_pass_on_the_frames_the_engine_picks_for_good_serves(stem, serve_index, labels):
-    # Set Goal and Assessment score the frames detect_phases picks, which can sit up to 0.13 s
-    # from the hand-labeled ones, so every rule except toss left/right must stay clean there too.
-    context = ServeContext(view="behind_server")
-    segments = segment_serves(_clips()[stem], context=context)
-    segment = segments[serve_index - 1]
-    segment_dets = slice_detections_by_segments(_detections(stem), segments)[serve_index - 1]
-    picked = detect_phases(segment, segment_dets, context)
-    frames = {phase: frame for phase, frame in picked.items() if frame is not None}
-    detections = {phase: segment_dets[segment.index(frame)] for phase, frame in frames.items()}
-    assert set(frames) >= {ServePhase.trophy_pose, ServePhase.racket_drop, ServePhase.contact}
-    assert _fired_ids(frames, detections) <= {TOSS_SPAN_RULE}
+# P7h: the captain's own good serves no longer have to pass every behind-server rule. Ranges now
+# come from pro serves (tests/test_pro_footage.py checks every pro serve passes), and how often
+# the captain's serves are flagged per rule is recorded in the P7h validation report, not pinned.
 
 
 def test_toss_between_nose_and_hitting_shoulder_flags_most_of_the_good_serves_as_the_captain_chose():

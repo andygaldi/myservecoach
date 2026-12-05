@@ -392,11 +392,13 @@ One on-court iPhone session, filmed by the captain only, with the captain as the
 
 The clips are scored afterwards. Nothing waits on this session, and it waits on nothing. Tracked as MYS-69.
 
-### Phase P7h — Rule Calibration from Pro Footage (2D) 🔄 piece 1 of 2
+### Phase P7h — Rule Calibration from Pro Footage (2D) ✅ pieces 1 and 2
 
-Calibrates behind-the-server rules against real pro serves instead of one coach's clips. Piece 1 (this entry) builds the evidence and changes no app behavior: committed keypoint and detection fixtures for pro serves filmed from behind, hand-labeled phases in `backend/tools/pro_phase_labels.json`, `tools/analyze_angles.py` extended to measure any label file and fixture set, and a step-zero report in `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`. Piece 2 (not started) changes thresholds and adds the chest-up and open-side racket-drop checks; it carries the careful review.
+Calibrates behind-the-server rules against real pro serves instead of one coach's clips. Piece 1 builds the evidence and changes no app behavior: committed keypoint and detection fixtures for pro serves filmed from behind, hand-labeled phases in `backend/tools/pro_phase_labels.json`, `tools/analyze_angles.py` extended to measure any label file and fixture set, and a step-zero report in `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`. Piece 2 changes thresholds and units and carried the careful review.
 
 **Step-zero outcome.** No side-on pro serves were found, so the pro range covers the behind view only. Behind footage: 9 Alcaraz and 11 Shelton serves (the plan asked 12 each; Alcaraz is one under the 10 the plan treats as usable). The four extra pros are not built. Wider footage search: Linear MYSE-57.
+
+**Piece 2 outcome.** The 8 distance rules now read in torso lengths (the old frame-fraction readings stay computable so saved results replay). The 7 behind-server rules that at least 10 fitted pro serves read take the pros' spread widened by the measuring error; the rest are converted. Only 20 pro serves and no side-on footage exist, so no open-side rule was re-fitted, toss left/right was not re-scored (the ball was found in 1 of 20 pro serves), and two planned checks are not built: chest up (the captain kept it behind-only, in the backlog) and the open-side racket drop check that reads no ball (MYSE-50 waits on it; footage search MYSE-57). Detail: `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`.
 
 ### Phase P7i — Mimic a Pro (2D) ⬜
 

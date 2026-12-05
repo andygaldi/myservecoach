@@ -95,3 +95,77 @@ def test_torso_length_form_divides_length_metrics_and_new_check_candidates_are_m
     wrist = got["candidate_racket_drop_hitting_wrist_below_shoulder"]
     i = min(range(len(frames)), key=lambda k: abs(frames[k].timestamp - serve["phases"]["racket_drop"]))
     assert wrist["torso"] == pytest.approx(wrist["value"] / torso_length(frames[i]))
+
+
+# --- P7h piece 2: rules re-set to the pros' spread ---
+# Intent: the captain's P7e-review words (ranges come from pros, not one coach) and the approved
+# P7h plan: every labeled and held-out pro serve passes the rules, each range is at least as wide
+# as the measuring error, and a rule with too few pro serves is not re-fitted.
+
+from app.engine.context import ServeContext  # noqa: E402
+from app.engine.rules import RULES_BY_ID, evaluate_rules  # noqa: E402
+from app.models import Detection, Frame, ServePhase  # noqa: E402
+from tools.analyze_angles import fit_pro_range, measure_fixtures, one_frame_error_p90, rule_metrics  # noqa: E402
+
+# Rules whose range comes from the pro fit: at least 10 fitted serves read them. The ball rules
+# (1 pro serve with a ball found) and racket depth (3) are only converted to torso lengths.
+_FITTED = [
+    "behind_server_release_toss_arm_straight",
+    "behind_server_release_toss_hand_eye_height",
+    "behind_server_trophy_toss_arm_straight",
+    "behind_server_trophy_toss_arm_vertical",
+    "behind_server_trophy_hitting_elbow_torso",
+    "behind_server_contact_shoulder_angle",
+    "behind_server_contact_left_hip_angle",
+]
+
+
+@functools.cache
+def _detections(serve_id: str) -> list[list[Detection]]:
+    import gzip
+
+    with gzip.open(DETECTIONS / f"{serve_id}.json.gz", "rt") as f:
+        return [[Detection.model_validate(d) for d in frame] for frame in json.load(f)]
+
+
+def _fired_at_labels(serve: dict) -> set[str]:
+    frames, dets = _frames(serve["id"]), _detections(serve["id"])
+    by_phase: dict[ServePhase, Frame] = {}
+    det_by_phase = {}
+    for phase in PHASES:
+        i = min(range(len(frames)), key=lambda k: abs(frames[k].timestamp - serve["phases"][phase]))
+        by_phase[ServePhase(phase)], det_by_phase[ServePhase(phase)] = frames[i], dets[i]
+    return {c.rule_id for c in evaluate_rules(by_phase, det_by_phase, view=ServeContext(view="behind_server").view)}
+
+
+@pytest.mark.parametrize("serve_id", _ids())
+def test_every_labeled_and_held_out_pro_serve_passes_every_fitted_behind_server_rule(serve_id):
+    serve = next(s for s in _labels()["serves"] if s["id"] == serve_id)
+    # Toss left/right is the captain's literal nose-to-hitting-shoulder span (P7e), flagged on
+    # purpose and not fitted to pros; the one pro serve with a ball found does fire it.
+    assert _fired_at_labels(serve) <= {"behind_server_racket_drop_ball_left_right"}
+
+
+def test_each_fitted_range_is_at_least_as_wide_as_its_measuring_error():
+    metrics = {m.id: m for m in rule_metrics("behind_server")}
+    measured = measure_fixtures(_labels(), FIXTURES, DETECTIONS, [metrics[i] for i in _FITTED])
+    for rule_id in _FITTED:
+        rule = RULES_BY_ID[rule_id]
+        errors = [r[rule_id]["error"] for serves in measured.values() for r in serves.values() if rule_id in r]
+        if rule.comparison == "range":
+            assert rule.threshold_max - rule.threshold_min >= one_frame_error_p90(errors), rule_id
+
+
+def test_fit_pro_range_widens_the_spread_by_the_ninetieth_percentile_error():
+    # Typed example: spread 100..120, errors 1..10 so the 90th percentile is 9.1.
+    errors = [float(e) for e in range(1, 11)]
+    assert one_frame_error_p90(errors) == pytest.approx(9.1)
+    assert fit_pro_range([100.0, 120.0, 110.0], [105.0], errors) == pytest.approx((90.9, 129.1))
+    assert fit_pro_range([100.0, 120.0], [], errors, ceiling=125.0) == pytest.approx((90.9, 125.0))
+
+
+def test_fit_pro_range_widens_to_the_largest_error_when_a_held_out_serve_falls_outside():
+    errors = [float(e) for e in range(1, 11)]
+    # 128 is inside 90.9..129.1; 130 is outside it, so the margin becomes the largest error (10).
+    assert fit_pro_range([100.0, 120.0], [128.0], errors) == pytest.approx((90.9, 129.1))
+    assert fit_pro_range([100.0, 120.0], [130.0], errors) == pytest.approx((90.0, 130.0))

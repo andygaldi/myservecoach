@@ -31,8 +31,13 @@ enum CueDeviationFormatter {
     }
 
     private static func format(_ value: Double, metric: String?, includeUnit: Bool = true) -> String {
+        if let metric, metric.hasSuffix("_torso") {
+            // P7h distance metrics are shares of the player's torso length, so the unit is the
+            // torso: "1.20 torso". Results saved before P7h keep the bare frame fraction below.
+            return String(format: "%.2f", value) + (includeUnit ? " torso" : "")
+        }
         guard let metric, angleMetrics.contains(metric) else {
-            // The diff/offset metrics are in normalized frame units — 2 decimals, no unit,
+            // The older diff/offset metrics are in normalized frame units — 2 decimals, no unit,
             // because "0.31 of the frame's height" has no natural real-world unit to show.
             return String(format: "%.2f", value)
         }

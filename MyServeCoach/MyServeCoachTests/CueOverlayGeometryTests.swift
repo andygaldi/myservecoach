@@ -405,6 +405,7 @@ struct CueOverlayGeometryTests {
         let f = frame([
             "left_shoulder": (0.4, 0.6), "left_elbow": (0.5, 0.7), "left_wrist": (0.7, 0.9),
             "right_shoulder": (0.6, 0.6), "nose": (0.4, 0.9),
+            "left_hip": (0.4, 0.3), "right_hip": (0.6, 0.3),
         ])
         let specs: [(String, [String])] = [
             ("angle", ["left_shoulder", "left_elbow", "left_wrist"]),
@@ -415,6 +416,12 @@ struct CueOverlayGeometryTests {
             ("ball_offset_y", ["left_shoulder"]),
             ("ball_outside_span_x", ["nose", "right_shoulder"]),
             ("racket_low_offset_y", ["right_shoulder"]),
+            ("y_diff_torso", ["left_wrist", "nose"]),
+            ("x_diff_torso", ["right_shoulder", "left_shoulder"]),
+            ("ball_offset_x_torso", ["left_shoulder"]),
+            ("ball_offset_y_torso", ["left_shoulder"]),
+            ("ball_outside_span_x_torso", ["nose", "right_shoulder"]),
+            ("racket_low_offset_y_torso", ["right_shoulder"]),
         ]
 
         for (metric, joints) in specs {

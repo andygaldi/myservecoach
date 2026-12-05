@@ -8,10 +8,12 @@ from app.models import Cue, Detection, Frame, ServePhase, Severity
 from app.engine.angles import (
     angle_xy,
     compute_angle,
+    frame_aspect,
     joint_xy,
     keypoint_x,
     keypoint_y,
     segment_angle_from_vertical,
+    torso_length,
     MIN_CONFIDENCE,
 )
 from app.engine.context import DEFAULT_CONTEXT
@@ -23,7 +25,14 @@ _RULES_PATH = Path(__file__).parent.parent.parent / "rules.json"
 class _Rule(BaseModel):
     id: str
     phase: ServePhase
-    metric: Literal["y_diff", "x_diff", "angle", "angle_from_vertical", "ball_offset_x", "ball_offset_y", "racket_low_offset_y", "ball_outside_span_x"]
+    metric: Literal[
+        "y_diff", "x_diff", "angle", "angle_from_vertical", "ball_offset_x", "ball_offset_y",
+        "racket_low_offset_y", "ball_outside_span_x",
+        # Each distance metric again in torso lengths. The frame-fraction names above stay
+        # computable so a result saved before P7h keeps showing the numbers it was scored with.
+        "y_diff_torso", "x_diff_torso", "ball_offset_x_torso", "ball_offset_y_torso",
+        "racket_low_offset_y_torso", "ball_outside_span_x_torso",
+    ]
     joints: list[str]
     comparison: Literal["gte", "lte", "range"]
     threshold: float | None = None
@@ -64,6 +73,12 @@ RULE_IDS: frozenset[str] = frozenset(rule.id for rule in _RULES)
 RULES_BY_ID: dict[str, _Rule] = {rule.id: rule for rule in _RULES}
 
 
+# Distance metrics whose raw reading is a normalized x offset (width) rather than a y offset
+# (height); torso lengths are measured in image heights, so these are scaled by the aspect first.
+_X_METRICS = {"x_diff", "ball_offset_x", "ball_outside_span_x"}
+_TORSO_SUFFIX = "_torso"
+
+
 def compute_metric_value(
     frame: Frame, metric: str, joints: list[str], detections: list[Detection] | None = None
 ) -> float | None:
@@ -72,7 +87,16 @@ def compute_metric_value(
     Shared by `evaluate_rules` (reads `rule.metric`/`rule.joints`) and
     `tools/analyze_angles.py` (reads its own candidate metric specs) so calibration math and
     runtime rule-evaluation math stay identical by construction.
+
+    A metric ending in `_torso` is the same reading divided by the frame's torso length.
     """
+    if metric.endswith(_TORSO_SUFFIX):
+        base = metric.removesuffix(_TORSO_SUFFIX)
+        raw = compute_metric_value(frame, base, joints, detections)
+        torso = torso_length(frame)
+        if raw is None or torso is None:
+            return None
+        return (raw * frame_aspect(frame) if base in _X_METRICS else raw) / torso
     if metric == "y_diff":
         y0 = keypoint_y(frame, joints[0])
         y1 = keypoint_y(frame, joints[1])
