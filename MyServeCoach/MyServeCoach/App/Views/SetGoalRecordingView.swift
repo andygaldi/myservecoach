@@ -121,7 +121,7 @@ struct SetGoalRecordingView: View {
                 .themedRow()
             }
             .themedScreen()
-            .navigationTitle("Session Summary · \(swing.describing(goal.angle.title))")
+            .goalScreenTitle("Session Summary · \(goal.angle.title)", swing: swing)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
