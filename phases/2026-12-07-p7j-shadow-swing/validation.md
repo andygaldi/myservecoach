@@ -17,5 +17,6 @@
 - Ball boxes matter once in the corpus: on behind-server swing 3 a ball box near the racket moves contact from 31.13 s to 31.07 s when kept. Shadow mode ignores it.
 - The behind-server racket depth check reads the practice swing as passing in torso lengths. The plan's figure (-0.079 against a 0.04 limit) was in frame heights before P7h moved distance rules to torso lengths.
 - MYS-80 also changes court Set Goal: on the open-side corpus clip, the practice swing (ball held in hand) used to say "Nice serve — goal met!" for the toss height and toss placement goals; it now says "Couldn't see the ball — keep it in view." Court Assessment results do not change.
-- Rule-variant layout: P7j adds no rule variants. Shadow mode is a filter over the existing per-view rules (skip what reads the ball or release), so no rule is copied and the layout choice stays with P7i.
+- Rule-variant layout: P7j adds no rule variants. Shadow mode is a filter over the existing per-view rules (skip what reads the ball or release), so no rule is copied. The captain chose to reword the roadmap: the first phase that adds a rule variant picks the layout.
+- The Swing choice is not saved across launches: the app opens on On court each time (captain's choice after review), so a player back on court does not score real serves as shadow swings.
 - The setup choice reads "On court" and "Shadow swing"; "On court" matches the hint text and reads better beside the camera angle than "Court".

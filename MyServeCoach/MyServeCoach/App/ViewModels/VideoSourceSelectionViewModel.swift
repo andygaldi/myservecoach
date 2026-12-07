@@ -65,16 +65,10 @@ final class VideoSourceSelectionViewModel {
         }
     }
 
-    // Same pattern again. Read for Pro 2D Assessment and Set Goal; Lite has no shadow swing.
-    private static let swingDefaultsKey = "com.myservecoach.swingKind"
-    private var _selectedSwing: SwingKind
-    var selectedSwing: SwingKind {
-        get { _selectedSwing }
-        set {
-            _selectedSwing = newValue
-            defaults.set(newValue.rawValue, forKey: Self.swingDefaultsKey)
-        }
-    }
+    // Not saved across launches, unlike mode and angle: the app opens on On court so a player back
+    // on court after home practice does not score real serves as shadow swings (no toss checks).
+    // Read for Pro 2D Assessment and Set Goal; Lite has no shadow swing.
+    var selectedSwing: SwingKind = .court
 
     private let exporter = LibraryVideoExporter()
     private let coordinator: PipelineCoordinator
@@ -101,7 +95,6 @@ final class VideoSourceSelectionViewModel {
         self.defaults = defaults
         self._selectedMode = SessionMode(rawValue: defaults.string(forKey: Self.modeDefaultsKey) ?? "") ?? .lite
         self._selectedAngle = RecordingAngle(persisted: defaults.string(forKey: Self.angleDefaultsKey) ?? "")
-        self._selectedSwing = SwingKind(persisted: defaults.string(forKey: Self.swingDefaultsKey) ?? "")
     }
 
     func handleLibraryButtonTap() async {

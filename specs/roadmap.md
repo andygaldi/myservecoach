@@ -425,9 +425,9 @@ Lets the user pick a professional to mimic in Pro 2D setup. Each pro is a profil
 
 **Footage and assets.** The builder finds public practice-court and fan clips, measures them on the Mac, and keeps the footage out of the project like the other calibration footage. Where a site needs the captain's sign-in, the builder asks. Only numbers and skeleton points ship in the app, never pro video or photos. If the app is ever published, naming real players needs a check first. Shelton's footage is mirrored and his left and right joint names are swapped, because the app supports right-handed servers only.
 
-**Rule-variant layout.** This phase picks the layout that the P10 and P14 notes ask for, applying the axes in this order: view, then mode, then serve type, then pro, unless P7j has already picked it.
+**Rule-variant layout.** If this phase is the first to add a rule variant, it picks the layout that the P10 and P14 notes ask for, applying the axes in this order: view, then mode, then serve type, then pro. P7j added no variants: shadow swing skips existing checks instead.
 
-**Waiting and coordination.** Parts 2 to 5 wait for side-on pro footage. The footage search (MYS-76) found square open-side clips for both pros; their fixtures hold 5 Alcaraz and 4 Shelton serves (P7h validation.md, "Open-side pro serves"), short of 10 per angle. P7j (shadow swing) also changes which checkpoints run and shares this layout. Whichever is built first applies the layout, and the other follows it.
+**Waiting and coordination.** Parts 2 to 5 wait for side-on pro footage. The footage search (MYS-76) found square open-side clips for both pros; their fixtures hold 5 Alcaraz and 4 Shelton serves (P7h validation.md, "Open-side pro serves"), short of 10 per angle. P7j (shadow swing) also changes which checkpoints run, by skipping the ones that read the ball or release, and adds no rule variants.
 
 **Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; the step-zero report; each pro's held-out serves grade match on most included checkpoints; one on-court Assessment with a pro picked. Side-on footage (MYS-76) and release timing on far-end pro clips (MYS-77) come first. Tests use realistic fixtures from the pro clips, and each is shown failing against broken code. Tracked as the Linear project "Phase P7i — Mimic a Pro (2D)".
 
@@ -441,7 +441,7 @@ Lets a player practise at home without a ball. Pro 2D setup gets a Swing choice,
 
 **Goal fix.** A Set Goal goal that cannot be measured is no longer counted as met. It is MYS-80, folded in because the racket-depth goal needs it.
 
-**Rule-variant layout.** If P7j is built first, it picks the layout that P7i and the P10 and P14 notes describe, applying the axes in this order: view, then mode, then serve type, then pro.
+**Rule-variant layout.** P7j adds no rule variants: shadow swing skips the checks that read the ball or release and keeps one copy of every other rule. The first phase that adds a rule variant picks the layout.
 
 **Careful review.** The shadow-swing scoring, which runs inside every Pro 2D scoring call.
 
@@ -465,7 +465,7 @@ Triangulate 2D keypoints from both stereo views into 3D joint coordinates using 
 
 Re-run `backend/tools/analyze_angles.py` against 3D angles from P9 to derive 3D-calibrated thresholds. Add a Pro-3D-mode threshold variant to `rules.json` alongside the existing Pro-2D-mode thresholds, using the variant layout chosen in the note below. Pro 3D mode now has rules that exploit the full biomechanical fidelity of triangulated joint positions.
 
-> **Rule-variant layout (chosen by whichever of P7j and P7i is built first; P14 and P15 follow it).** Today `rules.json` holds 19 rules: nine open-side and ten behind-server (five copied from the open side, five behind-only), each view getting its own copy of a rule by id. Serve type (P14) and 3D mode (this phase) would multiply those copies: three serve types would make 57. P7j or P7i picks one layout before the first variant lands, applying the axes in this order: view, then mode, then serve type, then pro. 3D angles do not depend on camera view, so the 3D variants may need no per-view copies at all.
+> **Rule-variant layout (chosen by the first phase that adds a rule variant; P14 and P15 follow it).** Today `rules.json` holds 19 rules: nine open-side and ten behind-server (five copied from the open side, five behind-only), each view getting its own copy of a rule by id. Serve type (P14) and 3D mode (this phase) would multiply those copies: three serve types would make 57. That phase picks one layout as the first variant lands, applying the axes in this order: view, then mode, then serve type, then pro. 3D angles do not depend on camera view, so the 3D variants may need no per-view copies at all.
 
 ### Phase P11 — Coaching Cues (3D) ⬜
 
@@ -485,7 +485,7 @@ Pre-recording skeleton overlay on the live iPhone feed with a joint-confidence w
 
 Serve-type selection (flat, slice, kick) before recording. Backend applies serve-type-specific rule thresholds. `rules.json` restructured for per-type variants alongside the per-mode (Pro 2D / Pro 3D) variants introduced in P10. Pro-mode only — Lite mode has no rule thresholds to vary.
 
-> **Rule-variant layout:** P14's serve-type variants use the single layout chosen by whichever of P7j and P7i is built first, as the note under P10 describes (view, then mode, then serve type, then pro). Do not copy each rule once per serve type. P7b's per-view copies already show the cost: 19 rules now, 57 if each serve type copied them.
+> **Rule-variant layout:** P14's serve-type variants use the single layout chosen by the first phase that adds a rule variant, as the note under P10 describes (view, then mode, then serve type, then pro). Do not copy each rule once per serve type. P7b's per-view copies already show the cost: 19 rules now, 57 if each serve type copied them.
 
 ### Phase P15 — Closed-Side Camera Angle ⬜
 

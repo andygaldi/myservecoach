@@ -48,8 +48,8 @@ struct ShadowSwingTests {
         #expect(SwingKind(persisted: "shadow") == .shadow)
     }
 
-    @Test("the chosen swing kind reaches the Pro pipeline, is kept for results and persists as the next default")
-    func chosenSwingReachesPipelineAndPersists() async {
+    @Test("the chosen swing kind reaches the Pro pipeline and is kept for results; the next launch starts on On court (captain's review answer)")
+    func chosenSwingReachesPipelineAndResetsAtLaunch() async {
         let defaults = UserDefaults(suiteName: "com.myservecoach.tests.\(UUID().uuidString)")!
         let proMock = ShadowMockProServeAnalyzing()
         func make() -> VideoSourceSelectionViewModel {
@@ -64,7 +64,7 @@ struct ShadowSwingTests {
 
         #expect(await proMock.receivedSwing == .shadow)
         #expect(vm.pendingSwing == .shadow)
-        #expect(make().selectedSwing == .shadow)
+        #expect(make().selectedSwing == .court)
     }
 
     @Test("the coaching request and every goal chunk carry the swing kind")
