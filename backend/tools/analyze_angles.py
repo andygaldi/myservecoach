@@ -16,7 +16,7 @@ file in the pro_phase_labels.json shape, any fixture and detection folder. It re
 rule's reading per serve in the form the rule scores in (torso lengths for distances), the
 measuring error from labeling one sampled frame early or late, the range per pro, and the range a
 rule would take from the fitted pros (rules read by at least MIN_FITTED_SERVES serves), plus
-candidates for two checks no rule has yet (chest up from behind; racket drop with no ball).
+candidates for two checks no rule has yet (chest up from behind, read as the torso at racket drop over the standing torso; racket drop with no ball).
 
 Usage:
     python backend/tools/analyze_angles.py
@@ -35,6 +35,7 @@ from pathlib import Path
 # Allow running from the repo root or from inside backend/.
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from app.engine.angles import torso_length
 from app.engine.rules import _RULES, compute_metric_value
 from app.models import Detection, Frame
 from app.services.object_detection import get_object_detection_model
@@ -214,6 +215,61 @@ def measure_fixtures(
     return results
 
 
+# Frames before release that count as the server standing: from this long before release to
+# `_STANDING_GAP` before it, so the toss preparation does not count.
+_STANDING_WINDOW = 2.0
+_STANDING_GAP = 0.3
+_MIN_STANDING_FRAMES = 5
+
+
+def chest_up_ratio(frames: list[Frame], phases: dict[str, float]) -> dict[str, float] | None:
+    """The approved plan's chest-up reading from behind: torso length at racket drop over the
+    server's standing torso length (median over the frames from `_STANDING_WINDOW` to
+    `_STANDING_GAP` before release). `value` is the ratio at the sampled frame nearest the label,
+    `error` the largest change from reading one sampled frame earlier or later, and
+    `standing_spread` the standing torso's standard deviation over its median: a high one means the
+    camera or the server moved, so the reference is not one length. None when the serve has too few
+    readable standing frames or the racket-drop torso is unreadable."""
+    release = phases["release"]
+    standing = [
+        t for f in frames
+        if release - _STANDING_WINDOW <= f.timestamp <= release - _STANDING_GAP and (t := torso_length(f))
+    ]
+    if len(standing) < _MIN_STANDING_FRAMES:
+        return None
+    reference = statistics.median(standing)
+    index = frames.index(nearest_frame(frames, phases["racket_drop"]))
+    torsos = [torso_length(frames[j]) if 0 <= j < len(frames) else None for j in (index - 1, index, index + 1)]
+    if torsos[1] is None:
+        return None
+    centre = torsos[1] / reference
+    return {
+        "value": centre,
+        "error": max((abs(t / reference - centre) for t in (torsos[0], torsos[2]) if t), default=0.0),
+        "standing_spread": statistics.pstdev(standing) / reference,
+    }
+
+
+def print_chest_up_report(labels: dict, fixtures_dir: Path) -> None:
+    from tools.left_right_check import load_fixture  # local: pulls in the segmentation stack
+
+    held = {s["id"] for s in labels["serves"] if s.get("held_out")}
+    rows = []
+    for serve in labels["serves"]:
+        path = fixtures_dir / f"{serve['id']}.json.gz"
+        if path.exists() and (r := chest_up_ratio(load_fixture(path), serve["phases"])):
+            rows.append((serve["id"], r))
+    print("\nchest_up_ratio (torso length at racket drop over standing torso length)")
+    for sid, r in rows:
+        tag = " (held out)" if sid in held else ""
+        print(f"  {sid}: {r['value']:.3f}{tag} +/-{r['error']:.3f} for one frame, standing torso spread {r['standing_spread']:.3f}")
+    if rows:
+        errors = [r["error"] for _, r in rows]
+        values = [r["value"] for sid, r in rows if sid not in held]
+        print(f"  fitted serves {len(values)}: range [{min(values):.3f}, {max(values):.3f}]; one-frame error median "
+              f"{statistics.median(errors):.3f}, 90th percentile {one_frame_error_p90(errors):.3f}, max {max(errors):.3f}")
+
+
 def rule_metrics(view: str) -> list[CandidateMetric]:
     """Every rule of `view` as a metric to measure, in the torso-length form it scores in (the
     fixture report reads `value` in the form the rule uses and, for the older frame-fraction
@@ -365,6 +421,7 @@ def main() -> None:
         view = labels["serves"][0]["view"]
         metrics = rule_metrics(view) + _NEW_CHECK_CANDIDATES
         print_fixture_report(measure_fixtures(labels, args.fixtures, args.detections, metrics), labels, view)
+        print_chest_up_report(labels, args.fixtures)
         return
 
     ground_truth = json.loads(args.ground_truth.read_text())

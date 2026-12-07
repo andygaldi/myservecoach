@@ -32,7 +32,7 @@ Re-set the rules to the pros' spread and move distance rules to torso lengths. C
 ## Decisions from the captain
 
 - Pro pool: six pros. Not met: only Alcaraz and Shelton were built in piece 1 (see validation.md).
-- Chest up: behind view only; the goal waits in the backlog, so no chest-up rule is added.
+- Chest up: behind view only. The captain chose to measure the plan's reading and add the goal now only if it works. Measured: it does not separate the pros from the measuring error, so no rule is added and the goal stays in the backlog (see validation.md, "Chest up from behind").
 - Ranges come from pros; the captain's own serves may be flagged more often than before.
 
 ## What the footage allows (differences from the approved plan)

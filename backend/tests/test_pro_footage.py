@@ -108,8 +108,10 @@ from app.engine.rules import RULES_BY_ID, evaluate_rules  # noqa: E402
 from app.models import Detection, Frame, ServePhase  # noqa: E402
 from app.engine.phases import detect_phases  # noqa: E402
 from tools.analyze_angles import (  # noqa: E402
-    MIN_FITTED_SERVES, fit_pro_range, fit_rule_range, measure_fixtures, one_frame_error_p90, rule_metrics,
+    MIN_FITTED_SERVES, chest_up_ratio, fit_pro_range, fit_rule_range, measure_fixtures, one_frame_error_p90,
+    print_fixture_report, rule_metrics,
 )
+from tests.conftest import make_frame  # noqa: E402
 
 # Rules whose range comes from the pro fit: at least 10 fitted serves read them. The ball rules
 # (1 pro serve with a ball found) and racket depth (3) are only converted to torso lengths.
@@ -194,20 +196,54 @@ def test_rules_json_holds_the_range_the_analysis_tool_fits_from_the_pro_serves(r
         assert (rule.threshold_min, rule.threshold_max) == (low, high)
 
 
-@pytest.mark.parametrize("rule_id", [
-    "behind_server_racket_drop_ball_height",
-    "behind_server_racket_drop_ball_left_right",
-    "behind_server_racket_drop_racket_depth",
-])
-def test_rules_read_by_fewer_than_ten_fitted_pro_serves_are_not_fitted(rule_id):
-    fit, _, _ = _fit_inputs(rule_id)
-    assert len(fit) < MIN_FITTED_SERVES
+def _report_section(output: str, rule_id: str) -> str:
+    start = output.index(f"\n{rule_id} (")
+    end = output.find("\n\n", start + 1)
+    return output[start:] if end == -1 else output[start:end]
+
+
+def test_the_fit_report_prints_no_range_for_rules_read_by_fewer_than_ten_fitted_pro_serves(capsys):
+    # Source: P7h plan, a rule is fitted only from at least 10 fitted pro serves: racket depth is
+    # read on 3 serves and the ball rules on 1.
+    metrics = rule_metrics("behind_server")
+    print_fixture_report(measure_fixtures(_labels(), FIXTURES, DETECTIONS, metrics), _labels(), "behind_server")
+    output = capsys.readouterr().out
+    for rule_id in (
+        "behind_server_racket_drop_ball_height",
+        "behind_server_racket_drop_ball_left_right",
+        "behind_server_racket_drop_racket_depth",
+    ):
+        section = _report_section(output, rule_id)
+        assert "too few serves to calibrate" in section
+        assert "pro-fitted range" not in section
+    assert "pro-fitted range" in _report_section(output, "behind_server_trophy_toss_arm_vertical")
+
+
+def test_chest_up_ratio_is_the_racket_drop_torso_over_the_standing_torso():
+    # Typed example: a 0.30 standing torso from 0 to 2.0 s (release at 2.5 s), 0.24 at racket
+    # drop (3.0 s), 0.27 and 0.21 one sampled frame (0.1 s) either side.
+    def at(t: float, torso: float):
+        return make_frame({
+            "left_shoulder": {"x": 0.4, "y": 0.5 + torso, "confidence": 0.9},
+            "right_shoulder": {"x": 0.6, "y": 0.5 + torso, "confidence": 0.9},
+            "left_hip": {"x": 0.4, "y": 0.5, "confidence": 0.9},
+            "right_hip": {"x": 0.6, "y": 0.5, "confidence": 0.9},
+        }, timestamp=t)
+
+    frames = [at(round(i * 0.1, 1), 0.30) for i in range(0, 25)]
+    frames += [at(2.5, 0.30), at(2.9, 0.27), at(3.0, 0.24), at(3.1, 0.21)]
+    reading = chest_up_ratio(frames, {"release": 2.5, "racket_drop": 3.0})
+    assert reading["value"] == pytest.approx(0.8)
+    assert reading["error"] == pytest.approx(0.1)
+    assert reading["standing_spread"] == pytest.approx(0.0)
+    assert chest_up_ratio(frames[:3], {"release": 2.5, "racket_drop": 3.0}) is None
 
 
 @pytest.mark.parametrize("serve_id", _ids())
 def test_every_pro_serve_passes_the_fitted_rules_at_the_frames_the_engine_picks(serve_id):
     # Source: the approved P7h plan: Assessment and Set Goal score the frames detect_phases picks,
-    # which sit up to 0.13 s from the hand-labeled ones, so the fitted ranges must hold there too.
+    # which can sit far from the hand-labeled ones (release up to 0.66 s, below), so the fitted
+    # ranges must hold there too.
     context = ServeContext(view="behind_server")
     frames, dets = _frames(serve_id), _detections(serve_id)
     picked = detect_phases(frames, dets, context)

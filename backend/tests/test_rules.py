@@ -783,8 +783,8 @@ def test_racket_low_offset_reads_the_most_confident_racket_boxes_lowest_edge_aga
 
 
 # --- P7h: distance metrics in torso lengths ---
-# Source: the P7h plan ("the 8 distance rules move to new torso-length readings; the old readings
-# stay, so saved results replay with their old numbers").
+# Source: the P7h plan ("the 8 distance rules move to new torso-length readings"). The old
+# frame-fraction names stay as the raw readings the torso forms divide and the calibration tools call.
 
 _TORSO_FRAME = {
     "left_shoulder": {"x": 0.4, "y": 0.7, "confidence": 0.9},

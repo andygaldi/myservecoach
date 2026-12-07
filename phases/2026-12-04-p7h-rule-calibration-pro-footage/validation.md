@@ -61,7 +61,7 @@ Two pros only; far-end behind footage (server 430 to 500 px tall); no side-on pr
 
 ## Changes to `rules.json`
 
-Margin: 90th-percentile one-frame error on each side of the fitted pros' spread (16 fitted serves: 7 Alcaraz, 9 Shelton; 4 held out, which must pass, otherwise the margin widens to the largest error). Angle bounds round outward to whole degrees and stay within 0 to 180. The pro-fit command prints these numbers; `test_rules_json_holds_the_range_the_analysis_tool_fits_from_the_pro_serves` ties them to rules.json. Torso readings are shoulder-midpoint to hip-midpoint lengths in image-height units (`angles.torso_length`), a new ruler and not the one `phases.py` uses. Published values (Kovacs and Ellenbecker 2011; Jacquier-Bret and Gorce 2024) were not consulted: the check the plan asks for is not done.
+Margin: 90th-percentile one-frame error on each side of the fitted pros' spread (16 fitted serves: 7 Alcaraz, 9 Shelton; 4 held out, which must pass, otherwise the margin widens to the largest error). Angle bounds round outward to whole degrees and stay within 0 to 180. The pro-fit command prints these numbers; `test_rules_json_holds_the_range_the_analysis_tool_fits_from_the_pro_serves` ties them to rules.json. Torso readings are shoulder-midpoint to hip-midpoint lengths in image-height units (`angles.torso_length`), a new ruler and not the one `phases.py` uses. Published values are a direction-and-size check, never a 2D number (see "Published values" below).
 
 | Behind-server rule | Old range | Pros' range (fitted) | Error median / p90 | New range | The captain's 18 serves flagged |
 |---|---|---|---|---|---|
@@ -94,8 +94,33 @@ The captain's serves, scored at the hand-labeled frames (12 toss left/right and 
 
 - **Elbow to torso lower bound is 0.** The lowest fitted serves read 2° and 13° with every joint at confidence 0.6 to 0.8: the elbow is foreshortened toward the camera, which no confidence test calls a pose failure, and no footage is on this machine to look at the frames. So no serve was dropped. The Set Goal goal "hitting elbow out from torso" can no longer ask the player to lift the elbow (a miss below the range cannot happen).
 - **Release hand-eye height at engine-picked frames.** On pro clips `detect_phases` places release up to 0.66 s from the labeled release (5 of 20 serves are over 0.15 s off), and three Shelton serves then read 0.86 to 0.89, past the fitted 0.82. The picked-frame test leaves that rule out until release detection is retuned (not in this piece).
-- **Chest up** was not built (the captain's answer: behind only, backlog). The candidate reading (trunk from vertical at trophy pose) was measured: fitted pros 0 to 25°, one-frame error median 1.3° and p90 2.2°, so from behind the error is small against the spread; the captain's condition for skipping it (that the reading cannot be told from measuring error) was not shown.
+- **Chest up** is not built, after measuring (see "Chest up from behind" below). The captain's answer was to measure the plan's reading and add the goal only if it works; it does not.
 - Distance rules now need both shoulders and both hips readable; an unreadable rule is skipped, and Set Goal counts a skipped goal rule as passed.
+
+## Chest up from behind
+
+The captain chose to measure the plan's reading and add the chest-up goal now only if it works. The reading is the torso length (shoulder midpoint to hip midpoint) at racket drop over the server's standing torso length (median over the frames from 2.0 s to 0.3 s before release); a chest tilted up shortens the torso seen from behind. `analyze_angles.chest_up_ratio` measures it; the pro-fit command prints it (`evidence/chest-up-pro-report.txt` of this task).
+
+| Serves | Ratio at racket drop | One-frame error |
+|---|---|---|
+| 16 fitted pro serves | 0.79 to 2.31 (the standing torso itself varies by up to 64% within a serve) | median 0.05, p90 0.11, max 0.30 |
+| the pro serves whose standing torso is steady (spread under 10%, 12 of 16) | 0.79 to 1.73 | |
+| the captain's 18 behind serves (30 and 60 fps phone clips) | 0.87 to 1.03 | up to 0.14 |
+
+Result: **it does not work.** The pros' ratios mostly sit at 0.79 to 0.98 and the captain's at 0.87 to 1.03, a gap of about one one-frame error (0.11). The broad pro range (to 2.31) comes from the camera zooming or cutting and the server walking in, not from the chest: the standing reference is not one length. A range wide enough to hold every pro would pass every serve; a tight one flags pros and the captain's serves alike. So no rule, spoken cue, goal or overlay was added, and the goal stays in the backlog (MYS-68). A fixed-camera reading (a side view, or a standing torso taken from the same still camera) would be the next thing to try. The earlier candidate (trunk angle from vertical at trophy pose, pros 0 to 25°, error p90 2.2°) reads the trunk's sideways lean from behind, not the chest, so it is not the check the captain asked about.
+
+## Published values
+
+Direction and size only; none sets a 2D number.
+
+| Published reading | Rule it speaks to | Our range | Direction and size |
+|---|---|---|---|
+| Impact shoulder elevation 110.7 ± 16.9° (Kovacs and Ellenbecker 2011) | behind contact shoulder angle | 70 to 180° | Direction agrees (a raised hitting shoulder at contact); our range is far wider than the published ±17°, as the 2D error from far-end footage (p90 26.9°) requires. It passes almost every serve. |
+| Trophy trunk inclination 25.0 ± 7.1° | none (chest up is not a rule) | | The pros' 0 to 25° trunk-from-vertical at trophy is the same size and sits at the low end. |
+| Elbow bend 30.1 ± 15.9° | none: no rule reads the hitting elbow's bend | | |
+| Trunk tilt at contact 48 ± 7° (Jacquier-Bret and Gorce 2024) | none: the hip rule reads shoulder-hip-knee, not trunk tilt | | |
+
+Rules with no published counterpart: the other 18. The ball and racket rules have no published 2D value.
 
 ## Where this differs from the approved plan
 
@@ -103,4 +128,4 @@ The captain's serves, scored at the hand-labeled frames (12 toss left/right and 
 - Nothing from the side exists, so no open-side rule was re-fitted. MYSE-57 tracks the wider footage search.
 - The ball was found in 1 of 20 pro serves, so the toss rules were converted, not re-scored on pros.
 - The open-side racket drop check that reads no ball is not built: no open-side racket drop data. MYSE-50 stays blocked on it.
-- Published values (Kovacs and Ellenbecker 2011; Jacquier-Bret and Gorce 2024) were not consulted for direction or size.
+- Chest up: measured, not built, because the reading does not clear the measuring error (below).
