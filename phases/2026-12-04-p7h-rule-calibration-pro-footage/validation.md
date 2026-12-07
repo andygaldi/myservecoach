@@ -111,16 +111,18 @@ Result: **it does not work.** The pros' ratios mostly sit at 0.79 to 0.98 and th
 
 ## Published values
 
-Direction and size only; none sets a 2D number.
+Direction and size only; none sets a 2D number. Sources: Kovacs and Ellenbecker 2011 (K&E) and Jacquier-Bret and Gorce 2024 (J-B&G), as the approved plan cites them. Most published readings are 3D and are not the 2D reading a rule takes, so a row says where the readings differ instead of claiming agreement.
 
 | Published reading | Rule it speaks to | Our range | Direction and size |
 |---|---|---|---|
-| Impact shoulder elevation 110.7 ± 16.9° (Kovacs and Ellenbecker 2011) | behind contact shoulder angle | 70 to 180° | Direction agrees (a raised hitting shoulder at contact); our range is far wider than the published ±17°, as the 2D error from far-end footage (p90 26.9°) requires. It passes almost every serve. |
-| Trophy trunk inclination 25.0 ± 7.1° | none (chest up is not a rule) | | The pros' 0 to 25° trunk-from-vertical at trophy is the same size and sits at the low end. |
-| Elbow bend 30.1 ± 15.9° | none: no rule reads the hitting elbow's bend | | |
-| Trunk tilt at contact 48 ± 7° (Jacquier-Bret and Gorce 2024) | none: the hip rule reads shoulder-hip-knee, not trunk tilt | | |
+| Toss slightly to the side of overhead (K&E; no size given) | behind toss left/right | within ±0.14 torso lengths of the nose-to-hitting-shoulder span | Direction only. The rule accepts the ball on either side of the span, so it does not encode "to the side"; the old band flagged 13 of the captain's 18 serves, 12 of them on the hitting side. Converted, not re-scored (ball found in 1 of 20 pro serves). |
+| Shoulder elevation at impact 110.7 ± 16.9° (J-B&G) | behind contact shoulder angle | 70 to 180° | Different reading: the paper measures the hitting arm's elevation against the trunk, the rule the shoulder line against the left side of the trunk (left hip, left shoulder, right shoulder). No agreement is claimed; our range is far wider than ±17°, as the 2D error from far-end footage (p90 26.9°) requires, and passes almost every serve. |
+| Trunk inclination at trophy pose 25.0 ± 7.1° (J-B&G) | none | | No rule reads it. The trophy trunk-from-vertical candidate (pros 0 to 25°) reads the trunk's sideways lean from behind, a different quantity. |
+| Front knee at trophy pose 64.5 ± 9.7° (J-B&G) and front knee bend over 15° (K&E) | none | | No rule reads a knee bend; the hip rule reads shoulder-hip-knee. |
+| Elbow bend at impact 30.1 ± 15.9° (J-B&G) | none | | No rule reads the hitting elbow's bend. |
+| Trunk tilt at contact 48 ± 7° (K&E) | none | | No rule reads trunk tilt at contact. |
 
-Rules with no published counterpart: the other 18. The ball and racket rules have no published 2D value.
+Rules with a published counterpart: two (toss left/right in direction only, contact shoulder angle in a different reading). The other 17 have none; no source gives the ball, racket or most arm readings in 2D.
 
 ## Where this differs from the approved plan
 
