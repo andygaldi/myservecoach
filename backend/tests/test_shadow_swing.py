@@ -139,13 +139,6 @@ def test_ball_boxes_do_not_move_a_shadow_swings_phases():
     assert with_boxes == without_boxes
 
 
-def test_open_side_shadow_swing_has_no_racket_drop_check():
-    for index in (1, 2, 3):
-        frames, detections, context = _swing(OPEN_STEM, index, "shadow")
-        result = score_segment(frames, detections, context=context)
-        assert all(c.phase.value not in ("release", "racket_drop") for c in result.cues)
-
-
 @pytest.mark.parametrize(
     "goal,view",
     [

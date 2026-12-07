@@ -18,6 +18,12 @@ The API will be available at `http://localhost:8000`.
 - The segment endpoints carry `view` as session context only; serve segmentation is the same for both views today, so it does not yet change their output.
 - `POST /v1/goal/session/chunk` takes the same optional `view`. Its `goal_rule_id` must belong to that view: a goal of the other view is rejected with 400.
 
+## Shadow swing
+
+`POST /v1/analyze` takes an optional `swing` in its body, and `POST /v1/goal/session/chunk` takes it as a query parameter: `court` (default) or `shadow`. A shadow swing is a practice swing with no ball. It ignores every ball box, does not report the release phase, and skips every rule on the release phase or one that reads the ball. A `goal_rule_id` for such a rule is rejected with 400 in shadow mode.
+
+A goal result carries `measured`. It is `false` when the goal could not be read on that swing (its phase was not found, or the racket, the ball or a joint was not seen). An unmeasured goal has `passed: false` and a cue saying what was not seen.
+
 ## Sample Request
 
 ```bash
