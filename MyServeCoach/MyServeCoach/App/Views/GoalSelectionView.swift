@@ -2,10 +2,11 @@ import SwiftUI
 
 struct GoalSelectionView: View {
     let angle: RecordingAngle
+    var swing: SwingKind = .court
     var onGoalSelected: (GoalDefinition) -> Void
 
     var body: some View {
-        List(GoalCatalog.goals(for: angle)) { goal in
+        List(GoalCatalog.goals(for: angle, swing: swing)) { goal in
             Button(action: { onGoalSelected(goal) }) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(goal.displayName)
@@ -19,7 +20,7 @@ struct GoalSelectionView: View {
             .themedRow()
         }
         .themedScreen()
-        .navigationTitle("Choose a Goal · \(angle.title)")
+        .navigationTitle("Choose a Goal · \(swing.describing(angle.title))")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -3,15 +3,17 @@ import SwiftUI
 
 struct SetGoalRecordingView: View {
     let goal: GoalDefinition
+    let swing: SwingKind
     var onDone: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @State private var viewModel: SetGoalSessionViewModel
 
-    init(goal: GoalDefinition, onDone: @escaping () -> Void) {
+    init(goal: GoalDefinition, swing: SwingKind = .court, onDone: @escaping () -> Void) {
         self.goal = goal
+        self.swing = swing
         self.onDone = onDone
-        _viewModel = State(initialValue: SetGoalSessionViewModel(goal: goal))
+        _viewModel = State(initialValue: SetGoalSessionViewModel(goal: goal, swing: swing))
     }
 
     var body: some View {
@@ -109,6 +111,8 @@ struct SetGoalRecordingView: View {
                     segmentIndex: attempt.segmentIndex,
                     passed: attempt.passed,
                     spokenCue: attempt.spokenCue,
+                    measured: attempt.measured,
+                    swingKind: swing,
                     stillImage: attempt.stillImage,
                     poseFrame: attempt.phaseFrame?.frame,
                     detections: attempt.phaseFrame?.detections ?? [],
@@ -117,7 +121,7 @@ struct SetGoalRecordingView: View {
                 .themedRow()
             }
             .themedScreen()
-            .navigationTitle("Session Summary · \(goal.angle.title)")
+            .navigationTitle("Session Summary · \(swing.describing(goal.angle.title))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

@@ -26,6 +26,8 @@ CLEAN_SERVE_FRAMES = [
             "right_wrist": Keypoint(x=0.6, y=0.7, confidence=0.9),
             "right_hip": Keypoint(x=0.5, y=0.3, confidence=0.9),
             "left_wrist": Keypoint(x=0.3, y=0.8, confidence=0.9),
+            # On the shoulder-wrist line, so the toss arm reads straight (180 degrees).
+            "left_elbow": Keypoint(x=0.35, y=0.725, confidence=0.9),
             "left_shoulder": Keypoint(x=0.4, y=0.65, confidence=0.9),
         },
     ),

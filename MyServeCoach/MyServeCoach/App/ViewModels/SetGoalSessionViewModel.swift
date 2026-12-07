@@ -8,6 +8,7 @@ import UIKit
 @Observable
 final class SetGoalSessionViewModel {
     let goal: GoalDefinition
+    let swing: SwingKind
     let cameraViewModel: CameraViewModel
     private(set) var attempts: [GoalAttemptDisplay] = []
     private(set) var isRecording = false
@@ -24,6 +25,7 @@ final class SetGoalSessionViewModel {
 
     init(
         goal: GoalDefinition,
+        swing: SwingKind = .court,
         cameraViewModel: CameraViewModel = CameraViewModel(sessionMode: .pro2D),
         goalSessionService: any GoalSessionServicing = LiveGoalSessionService(),
         spokenFeedback: any SpokenFeedbackServicing = SpokenFeedbackService(),
@@ -31,6 +33,7 @@ final class SetGoalSessionViewModel {
         imageProvider: any PhaseFrameImageProviding = PhaseFrameImageExtractor()
     ) {
         self.goal = goal
+        self.swing = swing
         self.cameraViewModel = cameraViewModel
         self.goalSessionService = goalSessionService
         self.spokenFeedback = spokenFeedback
@@ -81,7 +84,7 @@ final class SetGoalSessionViewModel {
             defer { outstandingUploadIDs.removeAll { $0 == uploadID } }
             do {
                 let results = try await goalSessionService.uploadChunk(
-                    fileURL: url, sessionId: sessionId, goalRuleId: goal.ruleId, angle: goal.angle, isFinal: isFinal
+                    fileURL: url, sessionId: sessionId, goalRuleId: goal.ruleId, angle: goal.angle, swing: swing, isFinal: isFinal
                 )
                 // This upload's own ID may have been evicted (dropped) by a later chunk's
                 // handleChunk call while this one was in flight — a stray late response is ignored.
@@ -92,14 +95,15 @@ final class SetGoalSessionViewModel {
                         passed: result.goalResult.passed,
                         spokenCue: result.goalResult.spokenCue,
                         phaseFrame: result.phaseFrame,
-                        cue: result.goalResult.cue
+                        cue: result.goalResult.cue,
+                        measured: result.goalResult.measured
                     )
                     attempts.append(display)
                     spokenFeedback.speak(display.spokenCue)
                 }
             } catch {
                 guard outstandingUploadIDs.contains(uploadID) else { return }
-                errorMessage = "Could not analyze that serve. Continuing session."
+                errorMessage = "Could not analyze that \(swing.noun). Continuing session."
                 print("[SetGoalSession] chunk upload failed: \(error)")
             }
         } else {
@@ -147,11 +151,13 @@ final class SetGoalSessionViewModel {
     func persist(to context: ModelContext) {
         let encoder = JSONEncoder()
         let session = GoalSession(
-            goalRuleId: goal.ruleId, goalDisplayName: goal.displayName, videoURL: videoURL, recordingAngle: goal.angle
+            goalRuleId: goal.ruleId, goalDisplayName: goal.displayName, videoURL: videoURL, recordingAngle: goal.angle,
+            swingKind: swing
         )
         session.attempts = attempts.map { attempt in
             let record = GoalAttemptRecord(
-                segmentIndex: attempt.segmentIndex, passed: attempt.passed, spokenCue: attempt.spokenCue
+                segmentIndex: attempt.segmentIndex, passed: attempt.passed, spokenCue: attempt.spokenCue,
+                measured: attempt.measured
             )
             // A missing phaseFrame/stillImage (never extracted, or extraction failed) just costs
             // the overlay, not the attempt itself — the pass/fail row still persists above.

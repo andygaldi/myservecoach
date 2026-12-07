@@ -13,7 +13,7 @@ async def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
             request.frames,
             request.detections,
             goal_rule_id=request.goal_rule_id,
-            context=ServeContext(view=request.view),
+            context=ServeContext(view=request.view, swing=request.swing),
         )
     except UnknownGoalRuleId as e:
         raise HTTPException(400, str(e))

@@ -10,12 +10,18 @@ final class GoalSession {
     var videoURL: URL?
     /// `RecordingAngle` raw value. Defaulted so sessions saved before P7e read as open side.
     var recordingAngle: String = RecordingAngle.openSide.rawValue
+    /// `SwingKind` raw value. Defaulted so sessions saved before P7j read as on court.
+    var swingKind: String = SwingKind.court.rawValue
     @Relationship(deleteRule: .cascade) var attempts: [GoalAttemptRecord] = []
 
-    init(goalRuleId: String, goalDisplayName: String, videoURL: URL?, recordingAngle: RecordingAngle = .openSide) {
+    init(
+        goalRuleId: String, goalDisplayName: String, videoURL: URL?, recordingAngle: RecordingAngle = .openSide,
+        swingKind: SwingKind = .court
+    ) {
         self.goalRuleId = goalRuleId
         self.goalDisplayName = goalDisplayName
         self.videoURL = videoURL
         self.recordingAngle = recordingAngle.rawValue
+        self.swingKind = swingKind.rawValue
     }
 }

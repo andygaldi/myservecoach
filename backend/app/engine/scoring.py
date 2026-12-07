@@ -2,10 +2,13 @@ from app.engine.context import DEFAULT_CONTEXT, ServeContext
 from app.models import AnalyzeResponse, Detection, Frame, GoalResult, PhaseDetection, ServePhase
 from app.engine.goal_cues import directional_spoken_cue
 from app.engine.phases import detect_phases
-from app.engine.rules import RULE_IDS, RULES_BY_ID, evaluate_rules
+from app.engine.rules import RULE_IDS, RULES_BY_ID, compute_metric_value, evaluate_rules, skipped_in_shadow
 
-_GOAL_PASS_MESSAGE = "Nice serve — goal met!"
-_CLEAN_SERVE_SUMMARY = "No major issues detected — good serve!"
+_GOAL_PASS_MESSAGE = {"court": "Nice serve — goal met!", "shadow": "Nice swing — goal met!"}
+_CLEAN_SERVE_SUMMARY = {
+    "court": "No major issues detected — good serve!",
+    "shadow": "No major issues detected — good swing!",
+}
 
 
 class UnknownGoalRuleId(ValueError):
@@ -19,6 +22,25 @@ def validate_goal_rule_id(goal_rule_id: str, context: ServeContext) -> None:
         raise UnknownGoalRuleId(f"unknown goal_rule_id: {goal_rule_id!r}")
     if RULES_BY_ID[goal_rule_id].view != context.view:
         raise UnknownGoalRuleId(f"goal_rule_id {goal_rule_id!r} does not apply to view {context.view!r}")
+    if context.shadow and skipped_in_shadow(RULES_BY_ID[goal_rule_id]):
+        raise UnknownGoalRuleId(f"goal_rule_id {goal_rule_id!r} needs the ball, so it does not apply to a shadow swing")
+
+
+def without_ball(detections: list[list[Detection]] | None) -> list[list[Detection]] | None:
+    """Every frame's detections minus its ball boxes. A shadow swing has no tossed ball; a box that
+    is found is a ball held in the hand or lying in the room, and would place release and contact
+    as if it were tossed."""
+    if detections is None:
+        return None
+    return [[d for d in dets if d.label != "ball"] for dets in detections]
+
+
+def _unmeasured_cue(rule_metric: str, noun: str) -> str:
+    if rule_metric.startswith("racket"):
+        return "Couldn't see your racket at racket drop — keep it in view."
+    if rule_metric.startswith("ball"):
+        return "Couldn't see the ball — keep it in view."
+    return f"Couldn't read that {noun} — keep your whole body in view."
 
 
 def score_segment(
@@ -35,7 +57,14 @@ def score_segment(
     if goal_rule_id is not None:
         validate_goal_rule_id(goal_rule_id, context)
 
+    if context.shadow:
+        detections = without_ball(detections)
+
     phase_frames = detect_phases(frames, detections, context)
+    if context.shadow:
+        # Release is still found from the tossing hand inside detect_phases, where it bounds the
+        # trophy pose search, but a shadow swing has no ball to release, so it is not reported.
+        phase_frames[ServePhase.release] = None
 
     # Both joins below key on object identity rather than timestamp: detect_phases returns the
     # very Frame objects it was handed, and two frames sharing a timestamp would otherwise
@@ -48,7 +77,7 @@ def score_segment(
         for phase, frame in phase_frames.items()
         if frame is not None
     }
-    cues = evaluate_rules(phase_frames, phase_detections, view=context.view)
+    cues = evaluate_rules(phase_frames, phase_detections, view=context.view, swing=context.swing)
 
     # Where each detected phase landed, in ServePhase declaration order.
     phases = [
@@ -59,14 +88,24 @@ def score_segment(
     ]
 
     trophy_detected = phase_frames.get(ServePhase.trophy_pose) is not None
-    summary = _CLEAN_SERVE_SUMMARY if (not cues and trophy_detected) else None
+    summary = _CLEAN_SERVE_SUMMARY[context.swing] if (not cues and trophy_detected) else None
 
     goal_result = None
     if goal_rule_id is not None:
         firing = next((c for c in cues if c.rule_id == goal_rule_id), None)
         goal_rule = RULES_BY_ID[goal_rule_id]
-        if firing is None:
-            spoken_cue = _GOAL_PASS_MESSAGE
+        goal_frame = phase_frames.get(goal_rule.phase)
+        measured = firing is not None or (
+            goal_frame is not None
+            and compute_metric_value(
+                goal_frame, goal_rule.metric, goal_rule.joints, phase_detections.get(goal_rule.phase)
+            )
+            is not None
+        )
+        if not measured:
+            spoken_cue = _unmeasured_cue(goal_rule.metric, "swing" if context.shadow else "serve")
+        elif firing is None:
+            spoken_cue = _GOAL_PASS_MESSAGE[context.swing]
         elif firing.measured_value is not None:
             spoken_cue = directional_spoken_cue(
                 goal_rule, firing.measured_value, phase_frames.get(goal_rule.phase)
@@ -74,7 +113,8 @@ def score_segment(
         else:
             spoken_cue = firing.message
         goal_result = GoalResult(
-            passed=firing is None,
+            passed=measured and firing is None,
+            measured=measured,
             spoken_cue=spoken_cue,
             phase=goal_rule.phase,
             cue=firing,

@@ -7,6 +7,10 @@ from pydantic import BaseModel, Field
 # anatomical, so a camera move changes which motion cues are readable, not which joint is which.
 ServeView = Literal["open_side", "behind_server"]
 
+# What the player is hitting. "shadow" is a swing with no ball (practice at home): the engine ignores
+# ball boxes, does not report release and skips every check that reads the ball or release.
+Swing = Literal["court", "shadow"]
+
 
 class Keypoint(BaseModel):
     x: float
@@ -42,6 +46,7 @@ class AnalyzeRequest(BaseModel):
     session_id: str | None = None
     goal_rule_id: str | None = None
     view: ServeView = "open_side"
+    swing: Swing = "court"
 
 
 class SegmentRequest(BaseModel):
@@ -107,6 +112,10 @@ class PhaseDetection(BaseModel):
 class GoalResult(BaseModel):
     passed: bool
     spoken_cue: str
+    # False when the goal's phase was not found or its reading needed something not seen (the
+    # ball, the racket, a joint). Such a swing is neither a pass nor a miss: `passed` is False and
+    # the spoken cue says what could not be seen.
+    measured: bool = True
     # Always populated — the ServePhase the goal's own rule targets (not always contact). `cue`
     # is the full firing Cue on a miss (for the failing-joint highlight), None on a pass.
     phase: ServePhase

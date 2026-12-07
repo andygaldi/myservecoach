@@ -8,13 +8,14 @@ struct AssessmentHeaderView: View {
     let majorCount: Int
     let minorCount: Int
     let angleTitle: String
+    var swingKind: SwingKind = .court
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Camera angle: \(angleTitle)")
+            Text("Camera angle: \(swingKind.describing(angleTitle))")
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
-            Text("\(serveCount) serve\(serveCount == 1 ? "" : "s") analyzed")
+            Text("\(swingKind.counted(serveCount)) analyzed")
                 .font(.displayTitle)
                 .foregroundStyle(Theme.text)
             Text("\(majorCount) major · \(minorCount) minor")

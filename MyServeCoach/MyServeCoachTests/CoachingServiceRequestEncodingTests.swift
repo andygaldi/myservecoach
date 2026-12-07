@@ -30,7 +30,7 @@ struct CoachingServiceRequestEncodingTests {
         _ = try await service.analyze(frames: [frame], detections: [[]], sessionId: "abc")
 
         let json = try decodeBody(for: baseURL)
-        #expect(Set(json.keys) == ["frames", "detections", "session_id", "view"])
+        #expect(Set(json.keys) == ["frames", "detections", "session_id", "view", "swing"])
     }
 
     @Test("nil detections and session_id are omitted from the request body (Codable's encodeIfPresent) — Pydantic's Optional defaults accept a missing key identically to an explicit null")
@@ -40,7 +40,7 @@ struct CoachingServiceRequestEncodingTests {
         _ = try await service.analyze(frames: [frame], detections: nil, sessionId: nil)
 
         let json = try decodeBody(for: baseURL)
-        #expect(Set(json.keys) == ["frames", "view"])
+        #expect(Set(json.keys) == ["frames", "view", "swing"])
     }
 
     @Test("the request's view defaults to open_side and carries the chosen recording angle")

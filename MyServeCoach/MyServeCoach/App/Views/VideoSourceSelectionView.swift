@@ -49,6 +49,24 @@ struct VideoSourceSelectionView: View {
                     }
                     .pickerStyle(.segmented)
                     .padding(.horizontal)
+
+                    VStack(spacing: 6) {
+                        Picker("Swing", selection: $viewModel.selectedSwing) {
+                            ForEach(SwingKind.allCases) { swing in
+                                Text(swing.title).tag(swing)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        if viewModel.selectedSwing == .shadow {
+                            // The open-side trophy pose finder reads the tossing arm, so a mimed
+                            // toss is what lets it find the pose.
+                            Text("No ball needed. Mime the toss with your other arm.")
+                                .font(.caption)
+                                .foregroundStyle(Theme.secondaryText)
+                        }
+                    }
+                    .padding(.horizontal)
                 }
 
                 VStack(spacing: 16) {
@@ -116,18 +134,21 @@ struct VideoSourceSelectionView: View {
                             results: results,
                             inputType: viewModel.pendingInputType,
                             videoURL: viewModel.pendingVideoURL,
-                            recordingAngle: viewModel.pendingAngle
+                            recordingAngle: viewModel.pendingAngle,
+                            swingKind: viewModel.pendingSwing
                         ),
                         onDone: { viewModel.dismissAssessmentResults() }
                     )
                 }
             }
             .navigationDestination(isPresented: $viewModel.navigateToGoalSelection) {
-                GoalSelectionView(angle: viewModel.selectedAngle, onGoalSelected: viewModel.selectGoal)
+                GoalSelectionView(
+                    angle: viewModel.selectedAngle, swing: viewModel.selectedSwing, onGoalSelected: viewModel.selectGoal
+                )
             }
             .navigationDestination(isPresented: $viewModel.navigateToSetGoalSession) {
                 if let goal = viewModel.selectedGoal {
-                    SetGoalRecordingView(goal: goal, onDone: viewModel.dismissSetGoalSession)
+                    SetGoalRecordingView(goal: goal, swing: viewModel.selectedSwing, onDone: viewModel.dismissSetGoalSession)
                 }
             }
             .photosPicker(

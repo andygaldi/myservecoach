@@ -22,6 +22,7 @@ final class VideoSourceSelectionViewModel {
     private(set) var assessmentResults: [AssessmentServeResult]?
     private(set) var pendingInputType: String = "imported"
     private(set) var pendingAngle: RecordingAngle = .openSide
+    private(set) var pendingSwing: SwingKind = .court
 
     // Not persisted (unlike selectedMode) — resets to Assessment each visit. Only read when
     // selectedMode == .pro2D.
@@ -64,6 +65,17 @@ final class VideoSourceSelectionViewModel {
         }
     }
 
+    // Same pattern again. Read for Pro 2D Assessment and Set Goal; Lite has no shadow swing.
+    private static let swingDefaultsKey = "com.myservecoach.swingKind"
+    private var _selectedSwing: SwingKind
+    var selectedSwing: SwingKind {
+        get { _selectedSwing }
+        set {
+            _selectedSwing = newValue
+            defaults.set(newValue.rawValue, forKey: Self.swingDefaultsKey)
+        }
+    }
+
     private let exporter = LibraryVideoExporter()
     private let coordinator: PipelineCoordinator
     private let proPipeline: any ProServeAnalyzing
@@ -89,6 +101,7 @@ final class VideoSourceSelectionViewModel {
         self.defaults = defaults
         self._selectedMode = SessionMode(rawValue: defaults.string(forKey: Self.modeDefaultsKey) ?? "") ?? .lite
         self._selectedAngle = RecordingAngle(persisted: defaults.string(forKey: Self.angleDefaultsKey) ?? "")
+        self._selectedSwing = SwingKind(persisted: defaults.string(forKey: Self.swingDefaultsKey) ?? "")
     }
 
     func handleLibraryButtonTap() async {
@@ -193,14 +206,16 @@ final class VideoSourceSelectionViewModel {
 
         do {
             let angle = selectedAngle
-            let results = try await proPipeline.analyze(videoURL: analysisURL, angle: angle)
+            let swing = selectedSwing
+            let results = try await proPipeline.analyze(videoURL: analysisURL, angle: angle, swing: swing)
             pendingVideoURL = analysisURL
             pendingAngle = angle
+            pendingSwing = swing
             pendingInputType = inputType
             assessmentResults = results
             navigateToAssessmentResults = true
         } catch ProServeAnalysisError.noSegmentsDetected {
-            errorMessage = "No serves detected in this clip. Try a different clip."
+            errorMessage = "No \(selectedSwing.noun)s detected in this clip. Try a different clip."
             try? FileManager.default.removeItem(at: analysisURL)
         } catch {
             errorMessage = "Could not analyze video. Try again."

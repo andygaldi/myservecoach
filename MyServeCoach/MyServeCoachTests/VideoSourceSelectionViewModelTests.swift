@@ -500,15 +500,17 @@ private actor MockProServeAnalyzing: ProServeAnalyzing {
     var error: Error?
     private(set) var wasCalled = false
     private(set) var receivedAngle: RecordingAngle?
+    private(set) var receivedSwing: SwingKind?
 
     init(results: [AssessmentServeResult] = [], error: Error? = nil) {
         self.results = results
         self.error = error
     }
 
-    func analyze(videoURL: URL, angle: RecordingAngle) async throws -> [AssessmentServeResult] {
+    func analyze(videoURL: URL, angle: RecordingAngle, swing: SwingKind) async throws -> [AssessmentServeResult] {
         wasCalled = true
         receivedAngle = angle
+        receivedSwing = swing
         if let error { throw error }
         return results
     }

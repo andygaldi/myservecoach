@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from app.models import ServeView
+from app.models import ServeView, Swing
 
 Handedness = Literal["right"]
 
@@ -17,6 +17,11 @@ class ServeContext:
 
     view: ServeView = "open_side"
     handedness: Handedness = "right"
+    swing: Swing = "court"
+
+    @property
+    def shadow(self) -> bool:
+        return self.swing == "shadow"
 
     @property
     def hitting(self) -> str:

@@ -9,6 +9,7 @@ struct PersistedGoalAttemptDisplay {
     let segmentIndex: Int
     let passed: Bool
     let spokenCue: String
+    let measured: Bool
     /// `nil` when the attempt has no persisted `GoalPhaseFrameRecord` (older sessions saved
     /// before this existed) or its image data won't decode — the row still shows, pass/fail only.
     let stillImage: UIImage?
@@ -22,6 +23,7 @@ struct PersistedGoalAttemptDisplay {
         segmentIndex = attempt.segmentIndex
         passed = attempt.passed
         spokenCue = attempt.spokenCue
+        measured = attempt.measured
 
         guard let phaseFrame = attempt.phaseFrame,
               let decoded = PhaseFrameDecoding.decode(

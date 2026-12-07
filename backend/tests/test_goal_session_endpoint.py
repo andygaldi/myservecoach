@@ -6,7 +6,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.main import app
-from app.models import Keypoint
+from app.models import BoundingBox, Detection, Keypoint
 from app.services import goal_session_buffer
 from app.services.object_detection import get_object_detection_model
 from app.services.pose_model import get_pose_model
@@ -61,8 +61,11 @@ class ScriptedPoseModel:
 
 
 class StubDetectionModel:
+    def __init__(self, detections: list[Detection] | None = None):
+        self._detections = detections or []
+
     def infer_with_person(self, image):
-        return [], [0.0, 0.0, 10.0, 10.0]
+        return list(self._detections), [0.0, 0.0, 10.0, 10.0]
 
 
 def _wrist_ys_with_single_peak(count: int, peak_index: int) -> list[float]:
@@ -71,9 +74,9 @@ def _wrist_ys_with_single_peak(count: int, peak_index: int) -> list[float]:
     return ys
 
 
-def _override(wrist_ys: list[float], left_arm: str | None = None):
+def _override(wrist_ys: list[float], left_arm: str | None = None, detections: list[Detection] | None = None):
     app.dependency_overrides[get_pose_model] = lambda: ScriptedPoseModel(wrist_ys, left_arm=left_arm)
-    app.dependency_overrides[get_object_detection_model] = lambda: StubDetectionModel()
+    app.dependency_overrides[get_object_detection_model] = lambda: StubDetectionModel(detections)
 
 
 @pytest.fixture(autouse=True)
@@ -296,7 +299,9 @@ async def test_phase_frame_none_when_goal_phase_never_detected(tmp_path):
     result = response.json()["results"][0]
     assert result["phase_frame"] is None
     assert result["goal_result"]["phase"] == "racket_drop"
-    assert result["goal_result"] is not None
+    # MYS-80: a goal whose phase was never found is not met.
+    assert result["goal_result"]["passed"] is False
+    assert result["goal_result"]["measured"] is False
 
 
 @pytest.mark.asyncio
@@ -324,3 +329,51 @@ async def test_chunk_view_selects_which_angles_goals_are_accepted(tmp_path, goal
     if status == 200:
         result = response.json()["results"][0]["goal_result"]
         assert result["phase"] == "racket_drop"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "goal,view,status",
+    [
+        ("trophy_toss_arm_straight", "open_side", 200),
+        ("behind_server_racket_drop_racket_depth", "behind_server", 200),
+        ("racket_drop_ball_height", "open_side", 400),
+        ("release_toss_hand_eye_height", "open_side", 400),
+        ("behind_server_racket_drop_ball_height", "behind_server", 400),
+    ],
+)
+async def test_chunk_swing_refuses_goals_that_need_the_ball(tmp_path, goal, view, status):
+    # P7j: a shadow swing has no ball, so a goal that reads the ball or release is refused.
+    video_path = tmp_path / "clip.mp4"
+    _make_video(video_path, num_frames=90)
+    _override(_wrist_ys_with_single_peak(count=30, peak_index=3))
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            f"/v1/goal/session/chunk?session_id=s10&goal_rule_id={goal}&stride=3&is_final=true&view={view}&swing=shadow",
+            content=video_path.read_bytes(),
+        )
+
+    assert response.status_code == status
+
+
+@pytest.mark.asyncio
+async def test_shadow_chunk_phase_frame_draws_no_ball_box(tmp_path):
+    # P7j: a shadow swing's goal frame shows no ball box, even when the detector finds one (a ball
+    # held in the hand or lying in the room); the racket box stays.
+    box = BoundingBox(x_min=0.4, y_min=0.4, x_max=0.45, y_max=0.45)
+    seen = [Detection(label="ball", confidence=0.8, bbox=box), Detection(label="racket", confidence=0.8, bbox=box)]
+    video_path = tmp_path / "clip.mp4"
+    _make_video(video_path, num_frames=90)
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        labels = {}
+        for swing in ("court", "shadow"):
+            _override(_wrist_ys_with_single_peak(count=30, peak_index=3), left_arm="straight", detections=seen)
+            response = await client.post(
+                f"/v1/goal/session/chunk?session_id=s11-{swing}&goal_rule_id={GOAL_RULE_ID}&stride=3&is_final=true&swing={swing}",
+                content=video_path.read_bytes(),
+            )
+            labels[swing] = {d["label"] for d in response.json()["results"][0]["phase_frame"]["detections"]}
+
+    assert labels == {"court": {"ball", "racket"}, "shadow": {"racket"}}
