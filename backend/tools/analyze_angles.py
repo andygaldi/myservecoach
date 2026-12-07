@@ -11,9 +11,17 @@ aggregate min/max/mean/stdev per metric — the basis for setting backend/rules.
 thresholds by hand. Margins are chosen by inspection, not computed here — see
 phases/2026-07-09-p5-rule-calibration-2d/requirements.md's Key Decisions.
 
+P7h adds a second mode that measures committed keypoint fixtures instead of videos: any label
+file in the pro_phase_labels.json shape, any fixture and detection folder. It reports every
+rule's reading per serve in the rule's own units and in torso lengths, the measuring error from
+labeling one sampled frame early or late, and the range per pro, plus candidates for two checks
+no rule has yet (chest up from behind; racket drop with no ball).
+
 Usage:
     python backend/tools/analyze_angles.py
     python backend/tools/analyze_angles.py --videos serve_2.mov serve_3.mov
+    python backend/tools/analyze_angles.py --labels backend/tools/pro_phase_labels.json \
+        --fixtures backend/tests/fixtures/pro_serves --detections backend/tests/fixtures/pro_serves_detections
 """
 
 import argparse
@@ -26,8 +34,9 @@ from pathlib import Path
 # Allow running from the repo root or from inside backend/.
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from app.engine.angles import joint_xy
 from app.engine.rules import compute_metric_value
-from app.models import Frame
+from app.models import Detection, Frame
 from app.services.object_detection import get_object_detection_model
 from app.services.pose_model import get_pose_model
 from tools.pose_benchmark import _TOOLS_DIR
@@ -77,6 +86,123 @@ _CANDIDATE_METRICS: list[CandidateMetric] = [
     CandidateMetric("contact_shoulders_stacked", "contact", "x_diff",
                      ["right_shoulder", "left_shoulder"], "range"),
 ]
+
+
+# Candidates for the two checks P7h's plan names that no rule covers yet. Both are read at the
+# phase the check would judge.
+_NEW_CHECK_CANDIDATES: list[CandidateMetric] = [
+    CandidateMetric("candidate_trophy_chest_up_from_behind", "trophy_pose", "angle_from_vertical",
+                     ["left_hip", "left_shoulder"], "range"),
+    CandidateMetric("candidate_racket_drop_hitting_wrist_below_shoulder", "racket_drop", "y_diff",
+                     ["right_wrist", "right_shoulder"], "range"),
+]
+
+_RULE_UNIT = {
+    "angle": "degrees", "angle_from_vertical": "degrees",
+    "y_diff": "frame height", "x_diff": "frame width",
+    "ball_offset_x": "frame width", "ball_offset_y": "frame height",
+}
+# Metrics that are lengths read off the frame; they divide by torso length to compare across people.
+_LENGTH_METRICS = {"y_diff", "x_diff", "ball_offset_x", "ball_offset_y"}
+
+
+def torso_length(frame: Frame) -> float | None:
+    """Mean-shoulder to mean-hip distance, in joint_xy's aspect-corrected units."""
+    pts = [joint_xy(frame, j) for j in ("left_shoulder", "right_shoulder", "left_hip", "right_hip")]
+    if any(p is None for p in pts):
+        return None
+    sx, sy = (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2
+    hx, hy = (pts[2][0] + pts[3][0]) / 2, (pts[2][1] + pts[3][1]) / 2
+    length = ((sx - hx) ** 2 + (sy - hy) ** 2) ** 0.5
+    return length or None
+
+
+def measure_serve_fixture(
+    frames: list[Frame], detections: list[list[Detection]], phases: dict[str, float],
+    metrics: list[CandidateMetric],
+) -> dict[str, dict[str, float | None]]:
+    """Per metric: the reading at the sampled frame nearest the label (`value`), its torso-length
+    form (`torso`, None for angles) and the largest change from reading one sampled frame earlier
+    or later (`error`): what mislabeling the phase by one frame would do."""
+    by_ts = {f.timestamp: d for f, d in zip(frames, detections)}
+    index = {f.timestamp: i for i, f in enumerate(frames)}
+    out: dict[str, dict[str, float | None]] = {}
+    for m in metrics:
+        target = phases.get(m.phase)
+        if target is None:
+            continue
+        frame = nearest_frame(frames, target)
+        i = index[frame.timestamp]
+
+        def read(f: Frame) -> float | None:
+            return compute_metric_value(f, m.metric, m.joints, by_ts.get(f.timestamp))
+
+        value = read(frame)
+        if value is None:
+            continue
+        neighbours = [read(frames[j]) for j in (i - 1, i + 1) if 0 <= j < len(frames)]
+        error = max((abs(n - value) for n in neighbours if n is not None), default=0.0)
+        torso = torso_length(frame)
+        out[m.id] = {
+            "value": value,
+            "error": error,
+            "torso": value / torso if m.metric in _LENGTH_METRICS and torso else None,
+        }
+    return out
+
+
+def measure_fixtures(
+    labels: dict, fixtures_dir: Path, detections_dir: Path | None, metrics: list[CandidateMetric] | None = None,
+) -> dict[str, dict[str, dict[str, dict[str, float | None]]]]:
+    """`{pro: {serve_id: {metric_id: {value, error, torso}}}}` for every labeled serve whose
+    fixture exists. Held-out serves are measured too; callers pick what to fit on."""
+    from tools.left_right_check import load_fixture  # local: pulls in the segmentation stack
+
+    metrics = metrics or (_CANDIDATE_METRICS + _NEW_CHECK_CANDIDATES)
+    results: dict[str, dict[str, dict[str, dict[str, float | None]]]] = {}
+    for serve in labels["serves"]:
+        path = fixtures_dir / f"{serve['id']}.json.gz"
+        if not path.exists():
+            continue
+        frames = load_fixture(path)
+        detections: list[list[Detection]] = [[] for _ in frames]
+        if detections_dir is not None and (detections_dir / path.name).exists():
+            import gzip
+
+            with gzip.open(detections_dir / path.name, "rt") as f:
+                detections = [[Detection.model_validate(d) for d in frame] for frame in json.load(f)]
+        results.setdefault(serve["pro"], {})[serve["id"]] = measure_serve_fixture(
+            frames, detections, serve["phases"], metrics
+        )
+    return results
+
+
+def print_fixture_report(results: dict, labels: dict) -> None:
+    held = {s["id"] for s in labels["serves"] if s.get("held_out")}
+    metrics = _CANDIDATE_METRICS + _NEW_CHECK_CANDIDATES
+    for m in metrics:
+        unit = _RULE_UNIT.get(m.metric, "")
+        print(f"\n{m.id} ({m.metric}, {unit}, phase={m.phase})")
+        errors: list[float] = []
+        for pro, serves in results.items():
+            rows = [(sid, r[m.id]) for sid, r in serves.items() if m.id in r]
+            if not rows:
+                print(f"  {pro}: no values measured")
+                continue
+            fit = [r["value"] for sid, r in rows if sid not in held]
+            errors += [r["error"] for _, r in rows]
+            line = f"  {pro}: n={len(rows)}"
+            if fit:
+                line += f" fit-range [{min(fit):.3f}, {max(fit):.3f}] mean {statistics.mean(fit):.3f}"
+            torsos = [r["torso"] for sid, r in rows if sid not in held and r["torso"] is not None]
+            if torsos:
+                line += f" | torso lengths [{min(torsos):.3f}, {max(torsos):.3f}]"
+            print(line)
+            for sid, r in rows:
+                tag = " (held out)" if sid in held else ""
+                print(f"    {sid}: {r['value']:.3f}{tag} +/-{r['error']:.3f} for one frame")
+        if errors:
+            print(f"  one-frame measuring error: median {statistics.median(errors):.3f}, max {max(errors):.3f}")
 
 
 def nearest_frame(frames: list[Frame], target_ts: float) -> Frame:
@@ -169,12 +295,22 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Path to segmentation_ground_truth.json.",
     )
     parser.add_argument("--stride", type=int, default=2, help="Sample every Nth video frame.")
+    parser.add_argument("--labels", type=Path, help="Label file in pro_phase_labels.json shape: measures fixtures, not videos.")
+    parser.add_argument("--fixtures", type=Path, help="Folder of <serve id>.json.gz keypoint fixtures (with --labels).")
+    parser.add_argument("--detections", type=Path, help="Folder of <serve id>.json.gz detection fixtures (with --labels).")
     return parser
 
 
 def main() -> None:
     parser = _build_arg_parser()
     args = parser.parse_args()
+
+    if args.labels:
+        if not args.fixtures:
+            parser.error("--labels needs --fixtures")
+        labels = json.loads(args.labels.read_text())
+        print_fixture_report(measure_fixtures(labels, args.fixtures, args.detections), labels)
+        return
 
     ground_truth = json.loads(args.ground_truth.read_text())
     pose_model = get_pose_model()
