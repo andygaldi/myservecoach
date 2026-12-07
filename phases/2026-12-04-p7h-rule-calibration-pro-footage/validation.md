@@ -93,7 +93,7 @@ The captain's serves, scored at the hand-labeled frames (12 toss left/right and 
 ## Known problems left open
 
 - **Elbow to torso lower bound is 0.** The lowest fitted serves read 2° and 13° with every joint at confidence 0.6 to 0.8: the elbow is foreshortened toward the camera, which no confidence test calls a pose failure, and no footage is on this machine to look at the frames. So no serve was dropped. The Set Goal goal "hitting elbow out from torso" can no longer ask the player to lift the elbow (a miss below the range cannot happen).
-- **Release hand-eye height at engine-picked frames.** On pro clips `detect_phases` places release up to 0.66 s from the labeled release (5 of 20 serves are over 0.15 s off), and three Shelton serves then read 0.86 to 0.89, past the fitted 0.82. The picked-frame test leaves that rule out until release detection is retuned (not in this piece).
+- **Release hand-eye height at engine-picked frames.** On pro clips `detect_phases` places release up to 0.66 s from the labeled release (5 of 20 serves are over 0.15 s off), and three Shelton serves then read 0.86 to 0.89, past the fitted 0.82. The picked-frame test leaves that rule out until release detection is retuned. The captain chose to leave it out of P7h and file the release-timing fix for the roadmap review (MYSE-62).
 - **Chest up** is not built, after measuring (see "Chest up from behind" below). The captain's answer was to measure the plan's reading and add the goal only if it works; it does not.
 - Distance rules now need both shoulders and both hips readable; an unreadable rule is skipped, and Set Goal counts a skipped goal rule as passed.
 
