@@ -45,7 +45,21 @@ enum CueOverlayGeometry {
     ) -> IdealIndicator? {
         guard let metric = cue.metric else { return nil }
 
-        switch metric {
+        // A `_torso` metric measures the same distance in torso lengths (the backend's P7h move),
+        // so each bound is scaled by the torso drawn in this frame: `yScale` converts torso
+        // lengths to a normalized y offset, `xScale` to a normalized x offset. The older
+        // frame-fraction metrics (results saved before P7h) need no scaling.
+        let isTorso = metric.hasSuffix(torsoSuffix)
+        let base = isTorso ? String(metric.dropLast(torsoSuffix.count)) : metric
+        var yScale: CGFloat = 1
+        var xScale: CGFloat = 1
+        if isTorso {
+            guard let torso = torsoLength(in: frame) else { return nil }
+            yScale = torso
+            xScale = torso / CGFloat(frame.effectiveAspectRatio)
+        }
+
+        switch base {
         case "angle":
             return angleIndicator(for: cue, in: frame)
         case "angle_from_vertical":
@@ -53,34 +67,52 @@ enum CueOverlayGeometry {
         case "y_diff":
             guard let reference = joint(cue, 1, frame) else { return nil }
             return .horizontalBand(
-                minY: cue.lowerBound.map { reference.y + $0 },
-                maxY: cue.upperBound.map { reference.y + $0 }
+                minY: cue.lowerBound.map { reference.y + $0 * yScale },
+                maxY: cue.upperBound.map { reference.y + $0 * yScale }
             )
         case "x_diff":
             guard let reference = joint(cue, 1, frame) else { return nil }
             return .verticalBand(
-                minX: cue.lowerBound.map { reference.x + $0 },
-                maxX: cue.upperBound.map { reference.x + $0 }
+                minX: cue.lowerBound.map { reference.x + $0 * xScale },
+                maxX: cue.upperBound.map { reference.x + $0 * xScale }
             )
         case "ball_outside_span_x":
             // The ideal is the stretch between the two joints (nose to hitting shoulder), widened
             // by the rule's margin on each side.
             guard let first = joint(cue, 0, frame), let second = joint(cue, 1, frame) else { return nil }
             return .verticalBand(
-                minX: cue.lowerBound.map { min(first.x, second.x) + $0 },
-                maxX: cue.upperBound.map { max(first.x, second.x) + $0 }
+                minX: cue.lowerBound.map { min(first.x, second.x) + $0 * xScale },
+                maxX: cue.upperBound.map { max(first.x, second.x) + $0 * xScale }
             )
         case "racket_low_offset_y":
             guard let reference = joint(cue, 0, frame) else { return nil }
             return .horizontalBand(
-                minY: cue.lowerBound.map { reference.y + $0 },
-                maxY: cue.upperBound.map { reference.y + $0 }
+                minY: cue.lowerBound.map { reference.y + $0 * yScale },
+                maxY: cue.upperBound.map { reference.y + $0 * yScale }
             )
         case "ball_offset_x", "ball_offset_y":
-            return ballOffsetIndicator(for: cue, metric: metric, in: frame, detections: detections)
+            return ballOffsetIndicator(
+                for: cue, metric: base, in: frame, detections: detections, xScale: xScale, yScale: yScale
+            )
         default:
             return nil
         }
+    }
+
+    private static let torsoSuffix = "_torso"
+
+    /// Shoulder midpoint to hip midpoint, in units of the image height — the backend's
+    /// `torso_length` (`backend/app/engine/angles.py`). `nil` when any of the four joints is
+    /// missing or low-confidence.
+    static func torsoLength(in frame: BackendFrame) -> CGFloat? {
+        let names = ["left_shoulder", "right_shoulder", "left_hip", "right_hip"]
+        let points = names.compactMap { PoseSkeletonGeometry.joint($0, in: frame) }
+        guard points.count == names.count else { return nil }
+        let aspect = CGFloat(frame.effectiveAspectRatio)
+        let shoulders = CGPoint(x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2)
+        let hips = CGPoint(x: (points[2].x + points[3].x) / 2, y: (points[2].y + points[3].y) / 2)
+        let length = hypot((shoulders.x - hips.x) * aspect, shoulders.y - hips.y)
+        return length > 0 ? length : nil
     }
 
     // MARK: - Per-metric construction
@@ -152,7 +184,8 @@ enum CueOverlayGeometry {
     }
 
     private static func ballOffsetIndicator(
-        for cue: Cue, metric: String, in frame: BackendFrame, detections: [BackendDetection]
+        for cue: Cue, metric: String, in frame: BackendFrame, detections: [BackendDetection],
+        xScale: CGFloat, yScale: CGFloat
     ) -> IdealIndicator? {
         guard let reference = joint(cue, 0, frame) else { return nil }
 
@@ -161,8 +194,10 @@ enum CueOverlayGeometry {
         // An open-ended comparison (gte/lte) has no far edge. Run the box out to the frame
         // boundary rather than closing it at an arbitrary width — a `gte 0.30` rule drawn as
         // 0.30–0.42 would imply 0.50 is out of range when the rule accepts it.
-        let lower = cue.lowerBound ?? -1
-        let upper = cue.upperBound ?? 1
+        // Bounds are in the rule's units; the scales turn torso lengths into normalized offsets.
+        let scale = metric == "ball_offset_y" ? yScale : xScale
+        let lower = cue.lowerBound.map { $0 * scale } ?? -1
+        let upper = cue.upperBound.map { $0 * scale } ?? 1
 
         let rect: CGRect
         if metric == "ball_offset_y" {
@@ -190,7 +225,8 @@ enum CueOverlayGeometry {
         let offset: (CGPoint) -> CGFloat = { metric == "ball_offset_y" ? $0.y - reference.y : $0.x - reference.x }
         let ball: CGPoint?
         if let measured = cue.measuredValue {
-            ball = centres.min { abs(offset($0) - CGFloat(measured)) < abs(offset($1) - CGFloat(measured)) }
+            let measuredOffset = CGFloat(measured) * scale
+            ball = centres.min { abs(offset($0) - measuredOffset) < abs(offset($1) - measuredOffset) }
         } else {
             ball = centres.first
         }

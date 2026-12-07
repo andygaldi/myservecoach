@@ -13,9 +13,10 @@ phases/2026-07-09-p5-rule-calibration-2d/requirements.md's Key Decisions.
 
 P7h adds a second mode that measures committed keypoint fixtures instead of videos: any label
 file in the pro_phase_labels.json shape, any fixture and detection folder. It reports every
-rule's reading per serve in the rule's own units and in torso lengths, the measuring error from
-labeling one sampled frame early or late, and the range per pro, plus candidates for two checks
-no rule has yet (chest up from behind; racket drop with no ball).
+rule's reading per serve in the form the rule scores in (torso lengths for distances), the
+measuring error from labeling one sampled frame early or late, the range per pro, and the range a
+rule would take from the fitted pros (rules read by at least MIN_FITTED_SERVES serves), plus
+candidates for two checks no rule has yet (chest up from behind, read as the torso at racket drop over the standing torso; racket drop with no ball).
 
 Usage:
     python backend/tools/analyze_angles.py
@@ -34,8 +35,8 @@ from pathlib import Path
 # Allow running from the repo root or from inside backend/.
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from app.engine.angles import joint_xy
-from app.engine.rules import compute_metric_value
+from app.engine.angles import torso_length
+from app.engine.rules import _RULES, compute_metric_value
 from app.models import Detection, Frame
 from app.services.object_detection import get_object_detection_model
 from app.services.pose_model import get_pose_model
@@ -103,18 +104,7 @@ _RULE_UNIT = {
     "ball_offset_x": "frame width", "ball_offset_y": "frame height",
 }
 # Metrics that are lengths read off the frame; they divide by torso length to compare across people.
-_LENGTH_METRICS = {"y_diff", "x_diff", "ball_offset_x", "ball_offset_y"}
-
-
-def torso_length(frame: Frame) -> float | None:
-    """Mean-shoulder to mean-hip distance, in joint_xy's aspect-corrected units."""
-    pts = [joint_xy(frame, j) for j in ("left_shoulder", "right_shoulder", "left_hip", "right_hip")]
-    if any(p is None for p in pts):
-        return None
-    sx, sy = (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2
-    hx, hy = (pts[2][0] + pts[3][0]) / 2, (pts[2][1] + pts[3][1]) / 2
-    length = ((sx - hx) ** 2 + (sy - hy) ** 2) ** 0.5
-    return length or None
+_LENGTH_METRICS = {"y_diff", "x_diff", "ball_offset_x", "ball_offset_y", "racket_low_offset_y", "ball_outside_span_x"}
 
 
 def measure_serve_fixture(
@@ -123,7 +113,8 @@ def measure_serve_fixture(
 ) -> dict[str, dict[str, float | None]]:
     """Per metric: the reading at the sampled frame nearest the label (`value`), its torso-length
     form (`torso`, None for angles) and the largest change from reading one sampled frame earlier
-    or later (`error`): what mislabeling the phase by one frame would do."""
+    or later (`error`, and `torso_error` for the torso form): what mislabeling the phase by one
+    frame would do."""
     by_ts = {f.timestamp: d for f, d in zip(frames, detections)}
     index = {f.timestamp: i for i, f in enumerate(frames)}
     out: dict[str, dict[str, float | None]] = {}
@@ -134,21 +125,68 @@ def measure_serve_fixture(
         frame = nearest_frame(frames, target)
         i = index[frame.timestamp]
 
-        def read(f: Frame) -> float | None:
-            return compute_metric_value(f, m.metric, m.joints, by_ts.get(f.timestamp))
+        def read(f: Frame, metric: str = m.metric) -> float | None:
+            return compute_metric_value(f, metric, m.joints, by_ts.get(f.timestamp))
+
+        def one_frame_error(metric: str, centre: float) -> float:
+            neighbours = [read(frames[j], metric) for j in (i - 1, i + 1) if 0 <= j < len(frames)]
+            return max((abs(n - centre) for n in neighbours if n is not None), default=0.0)
 
         value = read(frame)
         if value is None:
             continue
-        neighbours = [read(frames[j]) for j in (i - 1, i + 1) if 0 <= j < len(frames)]
-        error = max((abs(n - value) for n in neighbours if n is not None), default=0.0)
-        torso = torso_length(frame)
+        torso = read(frame, f"{m.metric}_torso") if m.metric in _LENGTH_METRICS else None
         out[m.id] = {
             "value": value,
-            "error": error,
-            "torso": value / torso if m.metric in _LENGTH_METRICS and torso else None,
+            "error": one_frame_error(m.metric, value),
+            "torso": torso,
+            "torso_error": one_frame_error(f"{m.metric}_torso", torso) if torso is not None else None,
         }
     return out
+
+
+def one_frame_error_p90(errors: list[float]) -> float:
+    """The 90th percentile of the one-frame errors: the margin P7h puts around a pro range.
+    The maximum is dominated by a single mislabeled or occluded frame (41 degrees on one contact
+    shoulder reading), the median undershoots serves that sit near a limit."""
+    ordered = sorted(errors)
+    rank = (len(ordered) - 1) * 0.9
+    low = int(rank)
+    return ordered[low] + (ordered[min(low + 1, len(ordered) - 1)] - ordered[low]) * (rank - low)
+
+
+# A rule is only fitted when at least this many pro serves, outside the held-out ones, read it.
+MIN_FITTED_SERVES = 10
+
+
+def fit_pro_range(
+    fit: list[float], held_out: list[float], errors: list[float], *,
+    floor: float | None = None, ceiling: float | None = None,
+) -> tuple[float, float]:
+    """The range a rule accepts: the fitted pro serves' spread widened each side by the one-frame
+    error (90th percentile). A held-out serve is a check on that range, not part of it: if one
+    still falls outside, the margin widens to the largest one-frame error. `floor` and `ceiling`
+    clip a bound the metric cannot pass (an unsigned angle is within 0 and 180)."""
+    def bounds(margin: float) -> tuple[float, float]:
+        low, high = min(fit) - margin, max(fit) + margin
+        return low if floor is None else max(low, floor), high if ceiling is None else min(high, ceiling)
+
+    low, high = bounds(one_frame_error_p90(errors))
+    if any(not low <= v <= high for v in held_out):
+        low, high = bounds(max(errors))
+    return low, high
+
+
+def fit_rule_range(metric: str, fit: list[float], held_out: list[float], errors: list[float]) -> tuple[float, float]:
+    """`fit_pro_range` for one rule's metric, rounded outward as rules.json stores it: whole
+    degrees for angles (clipped to 0 to 180), two decimals for distances in torso lengths."""
+    import math
+
+    if metric in ("angle", "angle_from_vertical"):
+        low, high = fit_pro_range(fit, held_out, errors, floor=0.0, ceiling=180.0)
+        return float(math.floor(low)), float(math.ceil(high))
+    low, high = fit_pro_range(fit, held_out, errors)
+    return math.floor(low * 100) / 100, math.ceil(high * 100) / 100
 
 
 def measure_fixtures(
@@ -177,13 +215,79 @@ def measure_fixtures(
     return results
 
 
-def print_fixture_report(results: dict, labels: dict) -> None:
+# Frames before release that count as the server standing: from this long before release to
+# `_STANDING_GAP` before it, so the toss preparation does not count.
+_STANDING_WINDOW = 2.0
+_STANDING_GAP = 0.3
+_MIN_STANDING_FRAMES = 5
+
+
+def chest_up_ratio(frames: list[Frame], phases: dict[str, float]) -> dict[str, float] | None:
+    """The approved plan's chest-up reading from behind: torso length at racket drop over the
+    server's standing torso length (median over the frames from `_STANDING_WINDOW` to
+    `_STANDING_GAP` before release). `value` is the ratio at the sampled frame nearest the label,
+    `error` the largest change from reading one sampled frame earlier or later, and
+    `standing_spread` the standing torso's standard deviation over its median: a high one means the
+    camera or the server moved, so the reference is not one length. None when the serve has too few
+    readable standing frames or the racket-drop torso is unreadable."""
+    release = phases["release"]
+    standing = [
+        t for f in frames
+        if release - _STANDING_WINDOW <= f.timestamp <= release - _STANDING_GAP and (t := torso_length(f))
+    ]
+    if len(standing) < _MIN_STANDING_FRAMES:
+        return None
+    reference = statistics.median(standing)
+    index = frames.index(nearest_frame(frames, phases["racket_drop"]))
+    torsos = [torso_length(frames[j]) if 0 <= j < len(frames) else None for j in (index - 1, index, index + 1)]
+    if torsos[1] is None:
+        return None
+    centre = torsos[1] / reference
+    return {
+        "value": centre,
+        "error": max((abs(t / reference - centre) for t in (torsos[0], torsos[2]) if t), default=0.0),
+        "standing_spread": statistics.pstdev(standing) / reference,
+    }
+
+
+def print_chest_up_report(labels: dict, fixtures_dir: Path) -> None:
+    from tools.left_right_check import load_fixture  # local: pulls in the segmentation stack
+
     held = {s["id"] for s in labels["serves"] if s.get("held_out")}
-    metrics = _CANDIDATE_METRICS + _NEW_CHECK_CANDIDATES
+    rows = []
+    for serve in labels["serves"]:
+        path = fixtures_dir / f"{serve['id']}.json.gz"
+        if path.exists() and (r := chest_up_ratio(load_fixture(path), serve["phases"])):
+            rows.append((serve["id"], r))
+    print("\nchest_up_ratio (torso length at racket drop over standing torso length)")
+    for sid, r in rows:
+        tag = " (held out)" if sid in held else ""
+        print(f"  {sid}: {r['value']:.3f}{tag} +/-{r['error']:.3f} for one frame, standing torso spread {r['standing_spread']:.3f}")
+    if rows:
+        errors = [r["error"] for _, r in rows]
+        values = [r["value"] for sid, r in rows if sid not in held]
+        print(f"  fitted serves {len(values)}: range [{min(values):.3f}, {max(values):.3f}]; one-frame error median "
+              f"{statistics.median(errors):.3f}, 90th percentile {one_frame_error_p90(errors):.3f}, max {max(errors):.3f}")
+
+
+def rule_metrics(view: str) -> list[CandidateMetric]:
+    """Every rule of `view` as a metric to measure, in the torso-length form it scores in (the
+    fixture report reads `value` in the form the rule uses and, for the older frame-fraction
+    form, the same reading before dividing by torso length)."""
+    return [CandidateMetric(r.id, r.phase.value, r.metric, r.joints, r.comparison) for r in _RULES if r.view == view]
+
+
+def print_fixture_report(results: dict, labels: dict, view: str = "behind_server") -> None:
+    held = {s["id"] for s in labels["serves"] if s.get("held_out")}
+    metrics = rule_metrics(view) + _NEW_CHECK_CANDIDATES
     for m in metrics:
-        unit = _RULE_UNIT.get(m.metric, "")
+        base = m.metric.removesuffix("_torso")
+        in_torso = m.metric.endswith("_torso")
+        unit = "torso lengths" if in_torso else _RULE_UNIT.get(base, "")
         print(f"\n{m.id} ({m.metric}, {unit}, phase={m.phase})")
         errors: list[float] = []
+        fit_all: list[float] = []
+        held_all: list[float] = []
         for pro, serves in results.items():
             rows = [(sid, r[m.id]) for sid, r in serves.items() if m.id in r]
             if not rows:
@@ -191,18 +295,23 @@ def print_fixture_report(results: dict, labels: dict) -> None:
                 continue
             fit = [r["value"] for sid, r in rows if sid not in held]
             errors += [r["error"] for _, r in rows]
+            fit_all += fit
+            held_all += [r["value"] for sid, r in rows if sid in held]
             line = f"  {pro}: n={len(rows)}"
             if fit:
                 line += f" fit-range [{min(fit):.3f}, {max(fit):.3f}] mean {statistics.mean(fit):.3f}"
-            torsos = [r["torso"] for sid, r in rows if sid not in held and r["torso"] is not None]
-            if torsos:
-                line += f" | torso lengths [{min(torsos):.3f}, {max(torsos):.3f}]"
             print(line)
             for sid, r in rows:
                 tag = " (held out)" if sid in held else ""
                 print(f"    {sid}: {r['value']:.3f}{tag} +/-{r['error']:.3f} for one frame")
         if errors:
-            print(f"  one-frame measuring error: median {statistics.median(errors):.3f}, max {max(errors):.3f}")
+            print(f"  one-frame measuring error: median {statistics.median(errors):.3f}, "
+                  f"90th percentile {one_frame_error_p90(errors):.3f}, max {max(errors):.3f}")
+        if len(fit_all) >= MIN_FITTED_SERVES:
+            low, high = fit_rule_range(m.metric, fit_all, held_all, errors)
+            print(f"  pro-fitted range (spread plus error, held-out checked): [{low:g}, {high:g}]")
+        else:
+            print(f"  too few serves to calibrate: {len(fit_all)} fitted, at least {MIN_FITTED_SERVES} needed")
 
 
 def nearest_frame(frames: list[Frame], target_ts: float) -> Frame:
@@ -309,7 +418,10 @@ def main() -> None:
         if not args.fixtures:
             parser.error("--labels needs --fixtures")
         labels = json.loads(args.labels.read_text())
-        print_fixture_report(measure_fixtures(labels, args.fixtures, args.detections), labels)
+        view = labels["serves"][0]["view"]
+        metrics = rule_metrics(view) + _NEW_CHECK_CANDIDATES
+        print_fixture_report(measure_fixtures(labels, args.fixtures, args.detections, metrics), labels, view)
+        print_chest_up_report(labels, args.fixtures)
         return
 
     ground_truth = json.loads(args.ground_truth.read_text())

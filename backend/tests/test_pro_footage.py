@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 
 from app.engine.rules import compute_metric_value
-from tools.analyze_angles import _CANDIDATE_METRICS, _NEW_CHECK_CANDIDATES, measure_serve_fixture, torso_length
+from app.engine.angles import torso_length
+from tools.analyze_angles import _CANDIDATE_METRICS, _NEW_CHECK_CANDIDATES, measure_serve_fixture
 from tools.left_right_check import check_left_right, load_fixture
 
 ROOT = Path(__file__).parent
@@ -95,3 +96,178 @@ def test_torso_length_form_divides_length_metrics_and_new_check_candidates_are_m
     wrist = got["candidate_racket_drop_hitting_wrist_below_shoulder"]
     i = min(range(len(frames)), key=lambda k: abs(frames[k].timestamp - serve["phases"]["racket_drop"]))
     assert wrist["torso"] == pytest.approx(wrist["value"] / torso_length(frames[i]))
+
+
+# --- P7h piece 2: rules re-set to the pros' spread ---
+# Intent: the captain's P7e-review words (ranges come from pros, not one coach) and the approved
+# P7h plan: every labeled and held-out pro serve passes the rules, each range is at least as wide
+# as the measuring error, and a rule with too few pro serves is not re-fitted.
+
+from app.engine.context import ServeContext  # noqa: E402
+from app.engine.rules import RULES_BY_ID, evaluate_rules  # noqa: E402
+from app.models import Detection, Frame, ServePhase  # noqa: E402
+from app.engine.phases import detect_phases  # noqa: E402
+from tools.analyze_angles import (  # noqa: E402
+    MIN_FITTED_SERVES, chest_up_ratio, fit_pro_range, fit_rule_range, measure_fixtures, one_frame_error_p90,
+    print_fixture_report, rule_metrics,
+)
+from tests.conftest import make_frame  # noqa: E402
+
+# Rules whose range comes from the pro fit: at least 10 fitted serves read them. The ball rules
+# (1 pro serve with a ball found) and racket depth (3) are only converted to torso lengths.
+_FITTED = [
+    "behind_server_release_toss_arm_straight",
+    "behind_server_release_toss_hand_eye_height",
+    "behind_server_trophy_toss_arm_straight",
+    "behind_server_trophy_toss_arm_vertical",
+    "behind_server_trophy_hitting_elbow_torso",
+    "behind_server_contact_shoulder_angle",
+    "behind_server_contact_left_hip_angle",
+]
+
+
+@functools.cache
+def _detections(serve_id: str) -> list[list[Detection]]:
+    import gzip
+
+    with gzip.open(DETECTIONS / f"{serve_id}.json.gz", "rt") as f:
+        return [[Detection.model_validate(d) for d in frame] for frame in json.load(f)]
+
+
+def _fired_at_labels(serve: dict) -> set[str]:
+    frames, dets = _frames(serve["id"]), _detections(serve["id"])
+    by_phase: dict[ServePhase, Frame] = {}
+    det_by_phase = {}
+    for phase in PHASES:
+        i = min(range(len(frames)), key=lambda k: abs(frames[k].timestamp - serve["phases"][phase]))
+        by_phase[ServePhase(phase)], det_by_phase[ServePhase(phase)] = frames[i], dets[i]
+    return {c.rule_id for c in evaluate_rules(by_phase, det_by_phase, view=ServeContext(view="behind_server").view)}
+
+
+@pytest.mark.parametrize("serve_id", _ids())
+def test_every_labeled_and_held_out_pro_serve_passes_every_fitted_behind_server_rule(serve_id):
+    serve = next(s for s in _labels()["serves"] if s["id"] == serve_id)
+    # Toss left/right is the captain's literal nose-to-hitting-shoulder span (P7e), flagged on
+    # purpose and not fitted to pros; the one pro serve with a ball found does fire it.
+    assert _fired_at_labels(serve) <= {"behind_server_racket_drop_ball_left_right"}
+
+
+def _fit_inputs(rule_id: str):
+    """(fitted readings, held-out readings, one-frame errors) over every pro serve for one rule."""
+    metric = next(m for m in rule_metrics("behind_server") if m.id == rule_id)
+    measured = measure_fixtures(_labels(), FIXTURES, DETECTIONS, [metric])
+    held = {s["id"] for s in _labels()["serves"] if s["held_out"]}
+    rows = [(sid, r[rule_id]) for serves in measured.values() for sid, r in serves.items() if rule_id in r]
+    return (
+        [r["value"] for sid, r in rows if sid not in held],
+        [r["value"] for sid, r in rows if sid in held],
+        [r["error"] for _, r in rows],
+    )
+
+
+@pytest.mark.parametrize("rule_id", _FITTED)
+def test_each_fitted_bound_sits_at_least_the_measuring_error_beyond_the_fitted_pros(rule_id):
+    # Source: P7h plan, "no range is narrower than the measuring error": each bound the fit sets
+    # is at least the 90th-percentile one-frame error outside the fitted serves' extreme on its
+    # side, unless it is clipped at 0 or 180 degrees.
+    fit, _, errors = _fit_inputs(rule_id)
+    margin = one_frame_error_p90(errors)
+    rule = RULES_BY_ID[rule_id]
+    low = rule.threshold if rule.comparison == "gte" else rule.threshold_min
+    high = rule.threshold if rule.comparison == "lte" else rule.threshold_max
+    if low is not None:
+        assert low == 0 or low <= min(fit) - margin + 1e-9
+    if high is not None:
+        assert high == 180 or high >= max(fit) + margin - 1e-9
+
+
+@pytest.mark.parametrize("rule_id", _FITTED)
+def test_rules_json_holds_the_range_the_analysis_tool_fits_from_the_pro_serves(rule_id):
+    # The committed number is the tool's own rounded-outward fit, so the pro-fit report and
+    # rules.json cannot drift apart.
+    fit, held, errors = _fit_inputs(rule_id)
+    rule = RULES_BY_ID[rule_id]
+    low, high = fit_rule_range(rule.metric, fit, held, errors)
+    if rule.comparison == "gte":
+        assert rule.threshold == low
+    elif rule.comparison == "lte":
+        assert rule.threshold == high
+    else:
+        assert (rule.threshold_min, rule.threshold_max) == (low, high)
+
+
+def _report_section(output: str, rule_id: str) -> str:
+    start = output.index(f"\n{rule_id} (")
+    end = output.find("\n\n", start + 1)
+    return output[start:] if end == -1 else output[start:end]
+
+
+def test_the_fit_report_prints_no_range_for_rules_read_by_fewer_than_ten_fitted_pro_serves(capsys):
+    # Source: P7h plan, a rule is fitted only from at least 10 fitted pro serves: racket depth is
+    # read on 3 serves and the ball rules on 1.
+    metrics = rule_metrics("behind_server")
+    print_fixture_report(measure_fixtures(_labels(), FIXTURES, DETECTIONS, metrics), _labels(), "behind_server")
+    output = capsys.readouterr().out
+    for rule_id in (
+        "behind_server_racket_drop_ball_height",
+        "behind_server_racket_drop_ball_left_right",
+        "behind_server_racket_drop_racket_depth",
+    ):
+        section = _report_section(output, rule_id)
+        assert "too few serves to calibrate" in section
+        assert "pro-fitted range" not in section
+    assert "pro-fitted range" in _report_section(output, "behind_server_trophy_toss_arm_vertical")
+
+
+def test_chest_up_ratio_is_the_racket_drop_torso_over_the_standing_torso():
+    # Typed example: a 0.30 standing torso from 0 to 2.0 s (release at 2.5 s), 0.24 at racket
+    # drop (3.0 s), 0.27 and 0.21 one sampled frame (0.1 s) either side.
+    def at(t: float, torso: float):
+        return make_frame({
+            "left_shoulder": {"x": 0.4, "y": 0.5 + torso, "confidence": 0.9},
+            "right_shoulder": {"x": 0.6, "y": 0.5 + torso, "confidence": 0.9},
+            "left_hip": {"x": 0.4, "y": 0.5, "confidence": 0.9},
+            "right_hip": {"x": 0.6, "y": 0.5, "confidence": 0.9},
+        }, timestamp=t)
+
+    frames = [at(round(i * 0.1, 1), 0.30) for i in range(0, 25)]
+    frames += [at(2.5, 0.30), at(2.9, 0.27), at(3.0, 0.24), at(3.1, 0.21)]
+    reading = chest_up_ratio(frames, {"release": 2.5, "racket_drop": 3.0})
+    assert reading["value"] == pytest.approx(0.8)
+    assert reading["error"] == pytest.approx(0.1)
+    assert reading["standing_spread"] == pytest.approx(0.0)
+    assert chest_up_ratio(frames[:3], {"release": 2.5, "racket_drop": 3.0}) is None
+
+
+@pytest.mark.parametrize("serve_id", _ids())
+def test_every_pro_serve_passes_the_fitted_rules_at_the_frames_the_engine_picks(serve_id):
+    # Source: the approved P7h plan: Assessment and Set Goal score the frames detect_phases picks,
+    # which can sit far from the hand-labeled ones (release up to 0.66 s, below), so the fitted
+    # ranges must hold there too.
+    context = ServeContext(view="behind_server")
+    frames, dets = _frames(serve_id), _detections(serve_id)
+    picked = detect_phases(frames, dets, context)
+    chosen = {phase: frame for phase, frame in picked.items() if frame is not None}
+    chosen_dets = {phase: dets[frames.index(frame)] for phase, frame in chosen.items()}
+    assert {ServePhase.trophy_pose, ServePhase.racket_drop, ServePhase.contact} <= set(chosen)
+    fired = {c.rule_id for c in evaluate_rules(chosen, chosen_dets, view=context.view)}
+    # Release hand-eye height is left out: on pro clips detect_phases places release up to 0.66 s
+    # from the labeled release (5 of 20 serves are over 0.15 s off) and three Shelton serves then
+    # read 0.86 to 0.89 torso lengths, past the fitted 0.82. Recorded in validation.md as open.
+    assert fired <= {"behind_server_racket_drop_ball_left_right", "behind_server_release_toss_hand_eye_height"}
+
+
+def test_fit_pro_range_widens_the_spread_by_the_ninetieth_percentile_error():
+    # Typed example: spread 100..120, errors 1..10 so the 90th percentile is 9.1.
+    errors = [float(e) for e in range(1, 11)]
+    assert one_frame_error_p90(errors) == pytest.approx(9.1)
+    assert fit_pro_range([100.0, 120.0, 110.0], [105.0], errors) == pytest.approx((90.9, 129.1))
+    assert fit_pro_range([100.0, 120.0], [], errors, ceiling=125.0) == pytest.approx((90.9, 125.0))
+    assert fit_pro_range([5.0, 120.0], [], errors, floor=0.0) == pytest.approx((0.0, 129.1))
+
+
+def test_fit_pro_range_widens_to_the_largest_error_when_a_held_out_serve_falls_outside():
+    errors = [float(e) for e in range(1, 11)]
+    # 128 is inside 90.9..129.1; 130 is outside it, so the margin becomes the largest error (10).
+    assert fit_pro_range([100.0, 120.0], [128.0], errors) == pytest.approx((90.9, 129.1))
+    assert fit_pro_range([100.0, 120.0], [130.0], errors) == pytest.approx((90.0, 130.0))

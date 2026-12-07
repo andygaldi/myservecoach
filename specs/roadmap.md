@@ -355,9 +355,9 @@ Requires P7b; benefits from P7d. The nine open-side goals stay as they are. Lite
 **Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; every behind rule passes on the 17 good labeled serves; Set Goal counts from behind through the Set Goal path match the baseline of 8 of 8 blocking behind-server clips right at full size; one on-court iPhone session with Set Goal from behind, plus one Assessment from each angle (the P7d check that was skipped) and the deliberate off-line tosses.
 
 > **Outcome note**: P7e shipped the goal list per angle and the behind-server goals in Set Goal. Its validation record is `phases/2026-12-02-p7e-goals-for-each-camera-angle/validation.md`. Its findings:
-> - **Toss left/right range.** The range is the literal nose-to-hitting-shoulder span plus a 0.03 margin. The span is small (median 0.019 of frame width), so the margin sets most of the range. It flags 13 of the 18 good serves, 12 of them on the hitting side. Taking the span from the contact frame instead still flags 12 of 18, so the flags are not a quirk of the moment chosen. The toss rule stays as it is until the rule calibration phase (P7h) re-scores it from pro footage.
+> - **Toss left/right range.** The range is the literal nose-to-hitting-shoulder span plus a 0.03 margin. The span is small (median 0.019 of frame width), so the margin sets most of the range. It flags 13 of the 18 good serves, 12 of them on the hitting side. Taking the span from the contact frame instead still flags 12 of 18, so the flags are not a quirk of the moment chosen. The toss rule stays as it is: P7h found the ball in 1 of 20 pro serves, so it could not re-score it from pro footage and only converted it to torso lengths.
 > - **Departures from the list above.** The hitting elbow "behind the body" is not measured; "about 90 degrees" is a 35 to 110 degree range in 2D; contact "sideways" is read as the hitting shoulder raised, not body turn.
-> - **Filed as later goals.** Racket side at trophy pose (MYS-67). Thoracic extension is replaced by chest facing upwards at racket drop, viewed from behind (MYS-68); its target range is set in P7h.
+> - **Filed as later goals.** Racket side at trophy pose (MYS-67). Thoracic extension is replaced by chest facing upwards at racket drop, viewed from behind (MYS-68); P7h measured the plan's reading from behind and it does not separate the pros from the measuring error, so no range was set and the goal stays in the backlog.
 > - **On-court check not run.** The real-iPhone checks (Set Goal from behind, the Assessment from each angle and the off-line tosses) are in the on-court session (P7g, MYS-69). The captain accepted shipping P7e without it.
 
 ### Phase P7f — Retro Tennis App Design ⬜
@@ -392,11 +392,13 @@ One on-court iPhone session, filmed by the captain only, with the captain as the
 
 The clips are scored afterwards. Nothing waits on this session, and it waits on nothing. Tracked as MYS-69.
 
-### Phase P7h — Rule Calibration from Pro Footage (2D) 🔄 piece 1 of 2
+### Phase P7h — Rule Calibration from Pro Footage (2D) ✅ pieces 1 and 2
 
-Calibrates behind-the-server rules against real pro serves instead of one coach's clips. Piece 1 (this entry) builds the evidence and changes no app behavior: committed keypoint and detection fixtures for pro serves filmed from behind, hand-labeled phases in `backend/tools/pro_phase_labels.json`, `tools/analyze_angles.py` extended to measure any label file and fixture set, and a step-zero report in `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`. Piece 2 (not started) changes thresholds and adds the chest-up and open-side racket-drop checks; it carries the careful review.
+Calibrates behind-the-server rules against real pro serves instead of one coach's clips. Piece 1 builds the evidence and changes no app behavior: committed keypoint and detection fixtures for pro serves filmed from behind, hand-labeled phases in `backend/tools/pro_phase_labels.json`, `tools/analyze_angles.py` extended to measure any label file and fixture set, and a step-zero report in `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`. Piece 2 changes thresholds and units and carried the careful review.
 
 **Step-zero outcome.** No side-on pro serves were found, so the pro range covers the behind view only. Behind footage: 9 Alcaraz and 11 Shelton serves (the plan asked 12 each; Alcaraz is one under the 10 the plan treats as usable). The four extra pros are not built. Wider footage search: Linear MYSE-57.
+
+**Piece 2 outcome.** The 8 distance rules now read in torso lengths (the frame-fraction readings stay in the engine only as the raw readings the torso forms divide and the calibration tools call). The 7 behind-server rules that at least 10 fitted pro serves read take the pros' spread widened by the measuring error; the rest are converted. Only 20 pro serves and no side-on footage exist, so no open-side rule was re-fitted, toss left/right was not re-scored (the ball was found in 1 of 20 pro serves), and two planned checks are not built: chest up (the captain chose to measure the plan's reading and add the goal only if it worked; it did not, see validation.md) and the open-side racket drop check that reads no ball (MYSE-50 waits on it; footage search MYSE-57). Detail: `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`.
 
 ### Phase P7i — Mimic a Pro (2D) ⬜
 

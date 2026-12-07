@@ -14,11 +14,11 @@
     {
       "id": "release_toss_hand_eye_height",
       "phase": "release",
-      "metric": "y_diff",
+      "metric": "y_diff_torso",
       "joints": ["left_wrist", "nose"],
       "comparison": "range",
-      "threshold_min": -0.04,
-      "threshold_max": 0.10,
+      "threshold_min": -0.38,
+      "threshold_max": 0.95,
       "severity": "major",
       "view": "open_side",
       "message": "Release the ball at roughly eye level — not too low or too high."
@@ -60,11 +60,11 @@
     {
       "id": "racket_drop_ball_height",
       "phase": "racket_drop",
-      "metric": "ball_offset_y",
+      "metric": "ball_offset_y_torso",
       "joints": ["left_shoulder"],
       "comparison": "range",
-      "threshold_min": 0.24,
-      "threshold_max": 0.42,
+      "threshold_min": 2.12,
+      "threshold_max": 3.71,
       "severity": "major",
       "view": "open_side",
       "message": "Toss the ball not too high or too low above your non-hitting shoulder at the racket drop."
@@ -72,11 +72,11 @@
     {
       "id": "racket_drop_ball_front",
       "phase": "racket_drop",
-      "metric": "ball_offset_x",
+      "metric": "ball_offset_x_torso",
       "joints": ["left_shoulder"],
       "comparison": "range",
-      "threshold_min": -0.05,
-      "threshold_max": 0.12,
+      "threshold_min": -0.25,
+      "threshold_max": 0.6,
       "severity": "major",
       "view": "open_side",
       "message": "Toss the ball further in front of your non-hitting shoulder at the racket drop."
@@ -96,11 +96,11 @@
     {
       "id": "contact_shoulders_stacked",
       "phase": "contact",
-      "metric": "x_diff",
+      "metric": "x_diff_torso",
       "joints": ["right_shoulder", "left_shoulder"],
       "comparison": "range",
-      "threshold_min": -0.09,
-      "threshold_max": 0.04,
+      "threshold_min": -0.45,
+      "threshold_max": 0.2,
       "severity": "major",
       "view": "open_side",
       "message": "Keep your hitting shoulder stacked above your non-hitting shoulder at contact."
@@ -111,7 +111,7 @@
       "metric": "angle",
       "joints": ["left_shoulder", "left_elbow", "left_wrist"],
       "comparison": "gte",
-      "threshold": 140,
+      "threshold": 122,
       "severity": "major",
       "view": "behind_server",
       "message": "Straighten your tossing arm at release — avoid bending at the elbow."
@@ -119,11 +119,11 @@
     {
       "id": "behind_server_release_toss_hand_eye_height",
       "phase": "release",
-      "metric": "y_diff",
+      "metric": "y_diff_torso",
       "joints": ["left_wrist", "nose"],
       "comparison": "range",
-      "threshold_min": -0.08,
-      "threshold_max": 0.1,
+      "threshold_min": -1.62,
+      "threshold_max": 0.82,
       "severity": "major",
       "view": "behind_server",
       "message": "Release the ball at roughly eye level — not too low or too high."
@@ -134,7 +134,7 @@
       "metric": "angle",
       "joints": ["left_shoulder", "left_elbow", "left_wrist"],
       "comparison": "gte",
-      "threshold": 155,
+      "threshold": 153,
       "severity": "major",
       "view": "behind_server",
       "message": "Keep your tossing arm straight at the trophy pose — avoid bending at the elbow."
@@ -145,7 +145,7 @@
       "metric": "angle_from_vertical",
       "joints": ["left_shoulder", "left_wrist"],
       "comparison": "lte",
-      "threshold": 40,
+      "threshold": 31,
       "severity": "major",
       "view": "behind_server",
       "message": "Keep your tossing arm more vertical at the trophy pose."
@@ -156,8 +156,8 @@
       "metric": "angle",
       "joints": ["right_hip", "right_shoulder", "right_elbow"],
       "comparison": "range",
-      "threshold_min": 35,
-      "threshold_max": 110,
+      "threshold_min": 0,
+      "threshold_max": 106,
       "severity": "major",
       "view": "behind_server",
       "message": "Keep your hitting elbow out to the side of your torso at the trophy pose, near a right angle."
@@ -165,11 +165,11 @@
     {
       "id": "behind_server_racket_drop_ball_height",
       "phase": "racket_drop",
-      "metric": "ball_offset_y",
+      "metric": "ball_offset_y_torso",
       "joints": ["left_shoulder"],
       "comparison": "range",
-      "threshold_min": 0.2,
-      "threshold_max": 0.45,
+      "threshold_min": 1.71,
+      "threshold_max": 3.85,
       "severity": "major",
       "view": "behind_server",
       "message": "Toss the ball not too high or too low above your non-hitting shoulder at the racket drop."
@@ -177,11 +177,11 @@
     {
       "id": "behind_server_racket_drop_ball_left_right",
       "phase": "racket_drop",
-      "metric": "ball_outside_span_x",
+      "metric": "ball_outside_span_x_torso",
       "joints": ["nose", "right_shoulder"],
       "comparison": "range",
-      "threshold_min": -0.03,
-      "threshold_max": 0.03,
+      "threshold_min": -0.14,
+      "threshold_max": 0.14,
       "severity": "major",
       "view": "behind_server",
       "message": "Toss the ball between your head and your hitting shoulder at the racket drop."
@@ -189,10 +189,10 @@
     {
       "id": "behind_server_racket_drop_racket_depth",
       "phase": "racket_drop",
-      "metric": "racket_low_offset_y",
+      "metric": "racket_low_offset_y_torso",
       "joints": ["right_shoulder"],
       "comparison": "lte",
-      "threshold": 0.04,
+      "threshold": 0.34,
       "severity": "major",
       "view": "behind_server",
       "message": "Let the racket drop lower down your back at the racket drop."
@@ -203,8 +203,8 @@
       "metric": "angle",
       "joints": ["left_hip", "left_shoulder", "right_shoulder"],
       "comparison": "range",
-      "threshold_min": 80,
-      "threshold_max": 125,
+      "threshold_min": 70,
+      "threshold_max": 180,
       "severity": "major",
       "view": "behind_server",
       "message": "Get your hitting shoulder up above your other shoulder at contact."
@@ -215,7 +215,7 @@
       "metric": "angle",
       "joints": ["left_shoulder", "left_hip", "left_knee"],
       "comparison": "range",
-      "threshold_min": 120,
+      "threshold_min": 116,
       "threshold_max": 180,
       "severity": "major",
       "view": "behind_server",
