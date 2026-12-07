@@ -13,7 +13,12 @@ Usage:
     python backend/tools/pro_serve_fixtures.py CANDIDATES.json --only alcaraz_behind_ua54_0534
 
 CANDIDATES.json is a list of {"id", "video", "peak", "mirrored"}; peak is the clip time (seconds)
-near contact. Writes tests/fixtures/pro_serves/<id>.json.gz and
+near contact. Optional "start" and "end" (clip seconds) cut the window short where an edited clip
+cuts to another shot inside it, so no frame of the next shot lands in the fixture. Optional
+"server_xy" ([x, y], fractions of the frame from its top left, after mirroring) marks where the
+server stands in the window's first frame: the pose model then follows the person nearest that
+point frame to frame instead of taking the largest person, which in side-on footage can be a
+spectator sitting closer to the camera. Writes tests/fixtures/pro_serves/<id>.json.gz and
 tests/fixtures/pro_serves_detections/<id>.json.gz, timestamps in clip time.
 """
 
@@ -62,16 +67,59 @@ def iter_window_frames(video: Path, start: float, end: float, stride: int, mirro
         cap.release()
 
 
-def build_serve_fixture(video: Path, peak: float, mirrored: bool):
+def serve_window(peak: float, start: float | None = None, end: float | None = None) -> tuple[float, float]:
+    """The clip-time window kept around `peak`, narrowed to [start, end] where given."""
+    low, high = peak - WINDOW_BEFORE, peak + WINDOW_AFTER
+    return (low if start is None else max(low, start)), (high if end is None else min(high, end))
+
+
+# Keypoints below this score do not count toward a person's centre when following the server.
+TRACK_MIN_SCORE = 0.3
+
+
+def nearest_person(people_xy: list[tuple[float, float] | None], centre: tuple[float, float]) -> int | None:
+    """Index of the person whose centre (frame fractions) is nearest `centre`; None if no person
+    has a centre."""
+    found = [(i, xy) for i, xy in enumerate(people_xy) if xy is not None]
+    if not found:
+        return None
+    return min(found, key=lambda p: (p[1][0] - centre[0]) ** 2 + (p[1][1] - centre[1]) ** 2)[0]
+
+
+def build_serve_fixture(
+    video: Path, peak: float, mirrored: bool, start: float | None = None, end: float | None = None,
+    server_xy: tuple[float, float] | None = None,
+):
     # Imported here so the pure reader above stays importable without the models.
+    import numpy as np
+    from rtmlib import Body
+
     from app.models import Frame
     from app.services.object_detection import get_object_detection_model
-    from app.services.pose_model import get_pose_model, image_aspect_ratio
+    from app.services.pose_model import get_pose_model, image_aspect_ratio, map_coco17_to_backend_schema
 
     pose, detector = get_pose_model(), get_object_detection_model()
+    # Same detector and pose checkpoint as pose.infer; only the choice among the people differs.
+    body = Body(backend=pose.backend, device=pose.device) if server_xy is not None else None
+    centre = server_xy
     frames, detections = [], []
-    for ts, img in iter_window_frames(video, peak - WINDOW_BEFORE, peak + WINDOW_AFTER, FRAME_STRIDE, mirrored):
-        frames.append(Frame(timestamp=ts, keypoints=pose.infer(img), aspect_ratio=image_aspect_ratio(img)))
+    low, high = serve_window(peak, start, end)
+    for ts, img in iter_window_frames(video, low, high, FRAME_STRIDE, mirrored):
+        if body is None:
+            keypoints = pose.infer(img)
+        else:
+            h, w = img.shape[:2]
+            people, scores = body(img)
+            centres = [
+                (float(np.mean(k[sc > TRACK_MIN_SCORE, 0])) / w, float(np.mean(k[sc > TRACK_MIN_SCORE, 1])) / h)
+                if (sc > TRACK_MIN_SCORE).any() else None
+                for k, sc in zip(people, scores)
+            ]
+            i = nearest_person(centres, centre)
+            keypoints = {} if i is None else map_coco17_to_backend_schema(people[i], scores[i], w, h)
+            if i is not None:
+                centre = centres[i]
+        frames.append(Frame(timestamp=ts, keypoints=keypoints, aspect_ratio=image_aspect_ratio(img)))
         detections.append(detector.infer(img))
     return frames, detections
 
@@ -90,7 +138,9 @@ def main() -> int:
         out = FIXTURE_DIR / f"{row['id']}.json.gz"
         if out.exists():
             continue
-        frames, detections = build_serve_fixture(Path(row["video"]), row["peak"], row["mirrored"])
+        frames, detections = build_serve_fixture(
+            Path(row["video"]), row["peak"], row["mirrored"], row.get("start"), row.get("end"), row.get("server_xy")
+        )
         write_fixture(frames, out)
         write_detections(detections, DETECTION_DIR / f"{row['id']}.json.gz")
         print(f"wrote {row['id']}: {len(frames)} frames", flush=True)
