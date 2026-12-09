@@ -9,6 +9,9 @@ The unmeasured-goal fix is MYS-80, folded into this phase by the shadow-swing pl
 Fixtures are the two corpus shadow-swing clips, filmed on court with the ball held in the tossing
 hand during the practice swing, run through the project's pose and detection models with
 tools/left_right_check.py (stride 2). The behind-server keypoints are P7b's committed fixture.
+Four more clips (two angles, each filmed on court mostly with a racket and indoors with no racket,
+four swings and no ball) were run the same way; only their keypoints are kept, as the count needs
+nothing else.
 """
 
 import functools
@@ -211,7 +214,6 @@ HOME_CLIPS = [
 
 @pytest.mark.parametrize("stem", HOME_CLIPS)
 def test_shadow_swing_counts_all_four_swings_in_the_home_clips(stem):
-    # The captain filmed four swings in each clip, with no ball and, indoors, no racket.
     expected = json.loads(COUNT_GROUND_TRUTH.read_text())["videos"][f"home_shadow/{stem}.MOV"]["shadow_expected_count"]
     assert expected == 4
     view = "open_side" if stem.startswith("open") else "behind_server"

@@ -8,10 +8,12 @@
 | Setup choice, goal list, saved field, requests, swing wording | `scripts/verify.sh ios` (`ShadowSwingTests`) |
 | Court results unchanged | Phase and count scoring on both labeled corpora, and `/v1/analyze` court responses on every committed fixture, identical at develop and at this branch |
 | Corpus shadow clips | Both count 3 swings in shadow mode; the practice swing's trophy pose, racket drop and contact land on the frames read from the footage; no release, no ball cue |
-| Home clips | One clip per angle filmed at home by the captain; count and phases checked |
+| Home clips | Two clips per angle (on court mostly with a racket, indoors with no racket), four swings each; every clip counts 4 in shadow mode, blocking rows in `segmentation_count_ground_truth.json` |
 | iPhone | One Set Goal shadow session at home on the captain's iPhone |
 
 ## Run notes
+
+- Captain's four clips (`home_shadow/`): on court mostly with a racket and indoors with no racket, from each angle, four swings each. All four count 4 in shadow mode and in court mode (no ball is found in any). Court-mode rows are blocking at 4 too, since they use the same counter. `left_right_check` reports FAIL on the open-side indoor clip: swing 3 has no toss-arm lead (the tossing-arm mime was weak); count and phases are unaffected.
 
 - Corpus practice swings, shadow mode: open side trophy pose 19.20 s, racket drop 19.47 s, contact 19.67 s; behind the server 10.20 s, 10.87 s, 11.00 s. All three swings in each clip counted.
 - Ball boxes matter once in the corpus: on behind-server swing 3 a ball box near the racket moves contact from 31.13 s to 31.07 s when kept. Shadow mode ignores it.
