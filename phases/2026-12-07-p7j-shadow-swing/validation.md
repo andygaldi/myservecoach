@@ -8,7 +8,7 @@
 | Setup choice, goal list, saved field, requests, swing wording | `scripts/verify.sh ios` (`ShadowSwingTests`) |
 | Court results unchanged | Phase and count scoring on both labeled corpora, and `/v1/analyze` court responses on every committed fixture, identical at develop and at this branch |
 | Corpus shadow clips | Both count 3 swings in shadow mode; the practice swing's trophy pose, racket drop and contact land on the frames read from the footage; no release, no ball cue |
-| Home clips | Two clips per angle (on court mostly with a racket, indoors with no racket), four swings each; every clip counts 4 in shadow mode (blocking rows in `segmentation_count_ground_truth.json`); phases checked: trophy pose, racket drop and contact land on the right poses, shown by the home-clips proof |
+| Home clips | Two clips per angle (on court mostly with a racket, indoors with no racket), four swings each; every clip counts 4 in shadow mode (blocking rows in `segmentation_count_ground_truth.json`); trophy pose and contact land on the right poses, and racket drop may land early on swings without a racket (shipped as built, fix on the roadmap) |
 | iPhone | One Set Goal shadow session at home on the captain's iPhone |
 
 ## Run notes

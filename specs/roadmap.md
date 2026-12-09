@@ -439,6 +439,8 @@ Lets a player practise at home without a ball. Pro 2D setup gets a Swing choice,
 
 **Wording.** Results and history say swing rather than serve, show trophy pose, racket drop and contact, and label the session Shadow swing. A Set Goal pass says "Nice swing, goal met."
 
+**Known limit, later work.** On swings filmed without a racket, racket drop can land on the trophy pose frame, before the arm drops (2 of 6 frame-read home swings), so the Racket drop picture in shadow results can be wrong there. No cue is wrong: no racket drop check runs without a racket. Racket-free racket drop detection is later work, since phase detection is outside this phase.
+
 **Goal fix.** A Set Goal goal that cannot be measured is no longer counted as met. It is MYS-80, folded in because the racket-depth goal needs it.
 
 **Rule-variant layout.** P7j adds no rule variants: shadow swing skips the checks that read the ball or release and keeps one copy of every other rule. The first phase that adds a rule variant picks the layout.
