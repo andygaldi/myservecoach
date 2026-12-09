@@ -79,6 +79,17 @@ RULES_BY_ID: dict[str, _Rule] = {rule.id: rule for rule in _RULES}
 _X_METRICS = {"x_diff", "ball_offset_x", "ball_outside_span_x"}
 _TORSO_SUFFIX = "_torso"
 
+# Raw metrics that read the ball box. A rule needs the ball when its metric is one of these (raw or
+# in torso lengths), so a new ball rule is skipped in shadow mode without a flag in rules.json.
+BALL_METRICS = frozenset({"ball_offset_x", "ball_offset_y", "ball_outside_span_x"})
+
+
+def skipped_in_shadow(rule: "_Rule") -> bool:
+    """A shadow swing has no ball, so release (found from the ball) and every ball reading are not
+    checked. From the open side this leaves racket drop with no check: both of its rules read the
+    ball, and no ball-free open-side racket drop rule exists yet."""
+    return rule.phase == ServePhase.release or rule.metric.removesuffix(_TORSO_SUFFIX) in BALL_METRICS
+
 
 def compute_metric_value(
     frame: Frame, metric: str, joints: list[str], detections: list[Detection] | None = None
@@ -170,11 +181,14 @@ def evaluate_rules(
     phase_frames: dict[ServePhase, Frame | None],
     phase_detections: dict[ServePhase, list[Detection] | None] | None = None,
     view: str = "open_side",
+    swing: str = "court",
 ) -> list[Cue]:
     phase_detections = phase_detections or {}
     cues = []
     for rule in _RULES:
         if rule.view != view:
+            continue
+        if swing == "shadow" and skipped_in_shadow(rule):
             continue
         frame = phase_frames.get(rule.phase)
         if frame is None:

@@ -118,7 +118,8 @@ protocol CoachingServiceProtocol {
         frames: [BackendFrame],
         detections: [[BackendDetection]]?,
         sessionId: String?,
-        angle: RecordingAngle
+        angle: RecordingAngle,
+        swing: SwingKind
     ) async throws -> CoachingResult
 }
 
@@ -133,9 +134,10 @@ final class LiveCoachingService: CoachingServiceProtocol {
         let detections: [[BackendDetection]]?
         let sessionId: String?
         let view: String
+        let swing: String
 
         enum CodingKeys: String, CodingKey {
-            case frames, detections, view
+            case frames, detections, view, swing
             case sessionId = "session_id"
         }
     }
@@ -152,13 +154,17 @@ final class LiveCoachingService: CoachingServiceProtocol {
         frames: [BackendFrame],
         detections: [[BackendDetection]]? = nil,
         sessionId: String? = nil,
-        angle: RecordingAngle = .openSide
+        angle: RecordingAngle = .openSide,
+        swing: SwingKind = .court
     ) async throws -> CoachingResult {
         var request = URLRequest(url: baseURL.appendingPathComponent("v1/analyze"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(
-            RequestBody(frames: frames, detections: detections, sessionId: sessionId, view: angle.apiValue)
+            RequestBody(
+                frames: frames, detections: detections, sessionId: sessionId, view: angle.apiValue,
+                swing: swing.apiValue
+            )
         )
 
         return try await sendAndDecode(request, session: session)

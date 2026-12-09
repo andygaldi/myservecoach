@@ -1,7 +1,9 @@
 import Foundation
 
 protocol GoalSessionServicing: Sendable {
-    func uploadChunk(fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, isFinal: Bool) async throws -> [GoalChunkResult]
+    func uploadChunk(
+        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, isFinal: Bool
+    ) async throws -> [GoalChunkResult]
 }
 
 /// Uploads one chunk of a Set Goal recording session to `POST /v1/goal/session/chunk`, mirroring
@@ -19,7 +21,9 @@ final class LiveGoalSessionService: GoalSessionServicing {
         self.session = session
     }
 
-    func uploadChunk(fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, isFinal: Bool) async throws -> [GoalChunkResult] {
+    func uploadChunk(
+        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, isFinal: Bool
+    ) async throws -> [GoalChunkResult] {
         var components = URLComponents(
             url: baseURL.appendingPathComponent("v1/goal/session/chunk"), resolvingAgainstBaseURL: false
         )!
@@ -27,6 +31,7 @@ final class LiveGoalSessionService: GoalSessionServicing {
             URLQueryItem(name: "session_id", value: sessionId),
             URLQueryItem(name: "goal_rule_id", value: goalRuleId),
             URLQueryItem(name: "view", value: angle.apiValue),
+            URLQueryItem(name: "swing", value: swing.apiValue),
             URLQueryItem(name: "stride", value: String(stride)),
             URLQueryItem(name: "is_final", value: String(isFinal)),
         ]

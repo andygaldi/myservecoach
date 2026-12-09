@@ -7,6 +7,10 @@ struct GoalDefinition: Identifiable, Hashable, Sendable {
     /// The camera angle this goal's rule is calibrated for; the backend refuses a goal sent with
     /// the other angle's view.
     let angle: RecordingAngle
+    /// True when the goal's rule reads the ball or the release phase, which the ball sets. The
+    /// backend skips those rules for a shadow swing (rules.py `skipped_in_shadow`), so they are not
+    /// offered then.
+    var readsBall: Bool = false
     var id: String { ruleId }
 }
 
@@ -15,28 +19,28 @@ struct GoalDefinition: Identifiable, Hashable, Sendable {
 /// and `/v1/analyze` both 400 on an unrecognized `goal_rule_id`, so a drift here fails loudly at
 /// runtime rather than silently.
 enum GoalCatalog {
-    /// Every goal, open side first; `goals(for:)` is what the picker shows.
+    /// Every goal, open side first; `goals(for:swing:)` is what the picker shows.
     static let all: [GoalDefinition] = [
-        GoalDefinition(ruleId: "release_toss_arm_straight", displayName: "Toss arm straight at release", phase: "release", angle: .openSide),
-        GoalDefinition(ruleId: "release_toss_hand_eye_height", displayName: "Toss height at eye level", phase: "release", angle: .openSide),
+        GoalDefinition(ruleId: "release_toss_arm_straight", displayName: "Toss arm straight at release", phase: "release", angle: .openSide, readsBall: true),
+        GoalDefinition(ruleId: "release_toss_hand_eye_height", displayName: "Toss height at eye level", phase: "release", angle: .openSide, readsBall: true),
         GoalDefinition(ruleId: "trophy_hitting_elbow_shoulder_line", displayName: "Trophy pose elbow line", phase: "trophy_pose", angle: .openSide),
         GoalDefinition(ruleId: "trophy_toss_arm_straight", displayName: "Trophy pose toss arm straight", phase: "trophy_pose", angle: .openSide),
         GoalDefinition(ruleId: "trophy_toss_arm_vertical", displayName: "Trophy pose toss arm vertical", phase: "trophy_pose", angle: .openSide),
-        GoalDefinition(ruleId: "racket_drop_ball_height", displayName: "Racket drop toss height", phase: "racket_drop", angle: .openSide),
-        GoalDefinition(ruleId: "racket_drop_ball_front", displayName: "Racket drop toss placement", phase: "racket_drop", angle: .openSide),
+        GoalDefinition(ruleId: "racket_drop_ball_height", displayName: "Racket drop toss height", phase: "racket_drop", angle: .openSide, readsBall: true),
+        GoalDefinition(ruleId: "racket_drop_ball_front", displayName: "Racket drop toss placement", phase: "racket_drop", angle: .openSide, readsBall: true),
         GoalDefinition(ruleId: "contact_left_hip_angle", displayName: "Hip drive at contact", phase: "contact", angle: .openSide),
         GoalDefinition(ruleId: "contact_shoulders_stacked", displayName: "Shoulders stacked at contact", phase: "contact", angle: .openSide),
 
         // Behind the server. Release has none; the toss arm and hip rules that Assessment still
         // reads from behind are not goals.
         GoalDefinition(ruleId: "behind_server_trophy_hitting_elbow_torso", displayName: "Trophy pose hitting elbow out from torso", phase: "trophy_pose", angle: .behindServer),
-        GoalDefinition(ruleId: "behind_server_racket_drop_ball_height", displayName: "Racket drop toss height", phase: "racket_drop", angle: .behindServer),
+        GoalDefinition(ruleId: "behind_server_racket_drop_ball_height", displayName: "Racket drop toss height", phase: "racket_drop", angle: .behindServer, readsBall: true),
         GoalDefinition(ruleId: "behind_server_racket_drop_racket_depth", displayName: "Racket drop depth down the back", phase: "racket_drop", angle: .behindServer),
-        GoalDefinition(ruleId: "behind_server_racket_drop_ball_left_right", displayName: "Racket drop toss left and right", phase: "racket_drop", angle: .behindServer),
+        GoalDefinition(ruleId: "behind_server_racket_drop_ball_left_right", displayName: "Racket drop toss left and right", phase: "racket_drop", angle: .behindServer, readsBall: true),
         GoalDefinition(ruleId: "behind_server_contact_shoulder_angle", displayName: "Shoulder angle at contact", phase: "contact", angle: .behindServer),
     ]
 
-    static func goals(for angle: RecordingAngle) -> [GoalDefinition] {
-        all.filter { $0.angle == angle }
+    static func goals(for angle: RecordingAngle, swing: SwingKind = .court) -> [GoalDefinition] {
+        all.filter { $0.angle == angle && (swing == .court || !$0.readsBall) }
     }
 }

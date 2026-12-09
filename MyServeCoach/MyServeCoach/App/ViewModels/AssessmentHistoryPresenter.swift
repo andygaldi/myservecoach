@@ -12,6 +12,7 @@ struct AssessmentHistoryPresenter {
     let majorCount: Int
     let minorCount: Int
     let angleTitle: String
+    let swingKind: SwingKind
     let aggregatedCues: [AssessmentAggregateRow]
     let sections: [AssessmentServeSectionDisplay]
 
@@ -21,6 +22,8 @@ struct AssessmentHistoryPresenter {
 
         serveCount = results.count
         angleTitle = RecordingAngle(persisted: session.recordingAngle).title
+        let swingKind = SwingKind(persisted: session.swingKind)
+        self.swingKind = swingKind
         majorCount = allCues.filter { $0.severity == "major" }.count
         minorCount = allCues.filter { $0.severity == "minor" }.count
 
@@ -37,7 +40,7 @@ struct AssessmentHistoryPresenter {
             }
         }
 
-        aggregatedCues = AssessmentDisplayBuilder.aggregate(cuesPerServe: cueDisplaysPerServe)
+        aggregatedCues = AssessmentDisplayBuilder.aggregate(cuesPerServe: cueDisplaysPerServe, swingKind: swingKind)
         sections = zip(results, cueDisplaysPerServe).map { result, cueDisplays in
             AssessmentDisplayBuilder.section(
                 serveIndex: result.serveIndex,
@@ -59,7 +62,8 @@ struct AssessmentHistoryPresenter {
                             frame: decoded.frame,
                             detections: decoded.detections
                         )
-                    }
+                    },
+                swingKind: swingKind
             )
         }
     }

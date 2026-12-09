@@ -16,7 +16,8 @@ struct AssessmentResultView: View {
                     serveCount: viewModel.serves.count,
                     majorCount: viewModel.totalMajorCount,
                     minorCount: viewModel.totalMinorCount,
-                    angleTitle: viewModel.recordingAngle.title
+                    angleTitle: viewModel.recordingAngle.title,
+                    swingKind: viewModel.swingKind
                 )
                 AssessmentAggregateSection(rows: viewModel.aggregatedCues)
                 ForEach(viewModel.sections) { section in

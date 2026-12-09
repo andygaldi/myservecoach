@@ -23,7 +23,8 @@
       "expected_count": 2,
       "held_out": false,
       "blocking": false,
-      "_note": "Contains 2 real serves plus an unspecified number of ball-less shadow-swing reps. A shadow swing is pose-indistinguishable from a real serve (no ball signal to gate on), so segment_serves is expected to plausibly over-count. Documented, non-blocking limitation — see requirements.md Key Decisions. Every other negative-type clip (tosscatch, ballbounce) IS a hard blocking gate: their distractor motions are exactly what the body-relative floor is designed to filter."
+      "shadow_expected_count": 3,
+      "_note": "Contains 2 real serves plus 1 practice swing with the ball held in the tossing hand (no toss). A practice swing is pose-indistinguishable from a real serve (no ball signal to gate on), so segment_serves is expected to plausibly over-count. Documented, non-blocking limitation — see requirements.md Key Decisions. In shadow-swing mode (P7j) every swing counts, so the clip holds 3: 2 serves and 1 practice swing, and that count is blocking. Every other negative-type clip (tosscatch, ballbounce) IS a hard blocking gate: their distractor motions are exactly what the body-relative floor is designed to filter."
     },
     "behind_server/behind_right_flat_1serve_30fps_720x1280_galdi.MOV": {"expected_count": 1, "held_out": false},
     "behind_server/behind_right_flat_2serve_30fps_720x1280_galdi_holdout.MOV": {"expected_count": 2, "held_out": true},
@@ -39,7 +40,12 @@
       "expected_count": 2,
       "held_out": false,
       "blocking": false,
-      "_note": "Same limitation as the open-side clip: 2 real serves plus ball-less shadow-swing reps that are pose-indistinguishable from serves. The counter reads 3 from behind."
-    }
+      "shadow_expected_count": 3,
+      "_note": "Same limitation as the open-side clip: 2 real serves plus 1 practice swing with no toss, pose-indistinguishable from a serve. The counter reads 3 from behind. In shadow-swing mode (P7j) every swing counts, so the clip holds 3, and that count is blocking."
+    },
+    "home_shadow/behind_right_shadowcourt_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings on court, mostly with a racket, filmed from behind (P7j). No ball; all four count in shadow mode and in court mode."},
+    "home_shadow/behind_right_shadowhome_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings indoors with no racket, filmed from behind (P7j)."},
+    "home_shadow/open_right_shadowcourt_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings on court, mostly with a racket, filmed from the open side (P7j)."},
+    "home_shadow/open_right_shadowhome_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings indoors with no racket, filmed from the open side (P7j)."}
   }
 }

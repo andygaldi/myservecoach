@@ -8,6 +8,7 @@ struct GoalAttemptDisplay: Identifiable, Sendable {
     let spokenCue: String
     let phaseFrame: GoalPhaseFrame?
     let cue: Cue?
+    let measured: Bool
     /// Extracted client-side from the assembled session video in `finalizeVideo()`, after the
     /// video exists — `nil` at construction time, populated in place once extraction finishes.
     var stillImage: UIImage?
@@ -18,6 +19,7 @@ struct GoalAttemptDisplay: Identifiable, Sendable {
         spokenCue: String,
         phaseFrame: GoalPhaseFrame? = nil,
         cue: Cue? = nil,
+        measured: Bool = true,
         stillImage: UIImage? = nil
     ) {
         self.segmentIndex = segmentIndex
@@ -25,6 +27,7 @@ struct GoalAttemptDisplay: Identifiable, Sendable {
         self.spokenCue = spokenCue
         self.phaseFrame = phaseFrame
         self.cue = cue
+        self.measured = measured
         self.stillImage = stillImage
     }
 }

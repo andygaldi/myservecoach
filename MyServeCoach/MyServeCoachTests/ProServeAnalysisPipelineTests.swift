@@ -30,9 +30,14 @@ struct ProServeAnalysisPipelineTests {
         var error: Error?
         let callCount = Counter()
         let angles = AngleLog()
+        let swings = SwingLog()
 
-        func analyze(frames: [BackendFrame], detections: [[BackendDetection]]?, sessionId: String?, angle: RecordingAngle) async throws -> CoachingResult {
+        func analyze(
+            frames: [BackendFrame], detections: [[BackendDetection]]?, sessionId: String?, angle: RecordingAngle,
+            swing: SwingKind
+        ) async throws -> CoachingResult {
             await angles.record(angle)
+            await swings.record(swing)
             let index = await callCount.incrementAndGet()
             if let error { throw error }
             return resultsByCallIndex[index]
@@ -42,6 +47,11 @@ struct ProServeAnalysisPipelineTests {
     private actor AngleLog {
         private(set) var values: [RecordingAngle] = []
         func record(_ angle: RecordingAngle) { values.append(angle) }
+    }
+
+    private actor SwingLog {
+        private(set) var values: [SwingKind] = []
+        func record(_ swing: SwingKind) { values.append(swing) }
     }
 
     private actor Counter {
@@ -112,7 +122,7 @@ struct ProServeAnalysisPipelineTests {
         ])
         let pipeline = ProServeAnalysisPipeline(videoSegmentationService: segmenter, coachingService: coaching)
 
-        _ = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .behindServer)
+        _ = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .behindServer, swing: .court)
 
         #expect(segmenter.receivedAngle == .behindServer)
         #expect(await coaching.angles.values == [.behindServer, .behindServer])
@@ -132,7 +142,7 @@ struct ProServeAnalysisPipelineTests {
             ])
         )
 
-        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
 
         #expect(results.count == 2)
         #expect(results[0].serveIndex == 0)
@@ -149,7 +159,7 @@ struct ProServeAnalysisPipelineTests {
         )
 
         await #expect(throws: ProServeAnalysisError.noSegmentsDetected) {
-            _ = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+            _ = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
         }
     }
 
@@ -161,7 +171,7 @@ struct ProServeAnalysisPipelineTests {
         )
 
         await #expect(throws: MockError.self) {
-            _ = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+            _ = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
         }
     }
 
@@ -176,7 +186,7 @@ struct ProServeAnalysisPipelineTests {
         )
 
         await #expect(throws: MockError.self) {
-            _ = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+            _ = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
         }
     }
 
@@ -201,7 +211,7 @@ struct ProServeAnalysisPipelineTests {
             results: [CoachingResult(cues: [], summary: nil, phases: allSixPhases())]
         )
 
-        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
 
         #expect(results[0].phaseFrames.map(\.phase) == ["release", "trophy_pose", "racket_drop", "contact"])
     }
@@ -213,7 +223,7 @@ struct ProServeAnalysisPipelineTests {
             results: [CoachingResult(cues: [], summary: "No major issues detected — good serve!", phases: allSixPhases())]
         )
 
-        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
 
         #expect(results[0].coaching.cues.isEmpty)
         #expect(results[0].phaseFrames.count == 4)
@@ -228,7 +238,7 @@ struct ProServeAnalysisPipelineTests {
             results: [CoachingResult(cues: [], summary: nil, phases: allSixPhases())]
         )
 
-        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
 
         let trophy = try #require(results[0].phaseFrames.first { $0.phase == "trophy_pose" })
         // allSixPhases() puts trophy_pose at frame index 2.
@@ -248,7 +258,7 @@ struct ProServeAnalysisPipelineTests {
             ])]
         )
 
-        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
 
         #expect(results.count == 1)
         #expect(results[0].phaseFrames.map(\.phase) == ["release", "contact"])
@@ -261,7 +271,7 @@ struct ProServeAnalysisPipelineTests {
             results: [CoachingResult(cues: [], summary: nil, phases: allSixPhases())]
         )
 
-        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
 
         let detectionCounts = results[0].phaseFrames.map(\.detections.count)
         #expect(results[0].phaseFrames.count == 4)
@@ -277,7 +287,7 @@ struct ProServeAnalysisPipelineTests {
             imageProvider: MockImageProvider(error: MockError.failed)
         )
 
-        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
 
         #expect(results.count == 1)
         #expect(results[0].coaching.cues.count == 1)
@@ -294,7 +304,7 @@ struct ProServeAnalysisPipelineTests {
             imageProvider: MockImageProvider(missingTimestamps: [0.2])
         )
 
-        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
 
         #expect(results[0].phaseFrames.map(\.phase) == ["release", "racket_drop", "contact"])
     }
@@ -312,7 +322,7 @@ struct ProServeAnalysisPipelineTests {
             ]
         )
 
-        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
 
         #expect(results[0].phaseFrames.map(\.phase) == ["release", "contact"])
         #expect(results[1].phaseFrames.count == 4)
@@ -326,9 +336,35 @@ struct ProServeAnalysisPipelineTests {
             results: [CoachingResult(cues: [cue], summary: nil)]
         )
 
-        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide)
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
 
         #expect(results[0].phaseFrames.isEmpty)
         #expect(results[0].coaching.cues.count == 1)
+    }
+
+    // P7j: a shadow swing has no tossed ball, so the swing kind reaches the backend and the overlay
+    // draws no ball box. Source: the captain's shadow-swing ask (the P7j shadow-swing plan).
+    @Test("a shadow swing is sent as one and its phase frames keep the racket box but not the ball box")
+    func shadowSwingSendsSwingAndDropsBallBoxes() async throws {
+        let box = BackendBoundingBox(xMin: 0.4, yMin: 0.4, xMax: 0.45, yMax: 0.45)
+        let seen = [
+            BackendDetection(label: "ball", confidence: 0.8, bbox: box),
+            BackendDetection(label: "racket", confidence: 0.8, bbox: box),
+        ]
+        let coaching = MockCoachingService(resultsByCallIndex: [
+            CoachingResult(cues: [], summary: nil, phases: [phase("trophy_pose", 2), phase("contact", 4)])
+        ])
+        let pipeline = ProServeAnalysisPipeline(
+            videoSegmentationService: MockVideoSegmentationService(segments: [
+                ProServeSegment(frames: frames(count: 6), detections: Array(repeating: seen, count: 6))
+            ]),
+            coachingService: coaching,
+            imageProvider: MockImageProvider()
+        )
+
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .shadow)
+
+        #expect(await coaching.swings.values == [.shadow])
+        #expect(results[0].phaseFrames.map { $0.detections.map(\.label) } == [["racket"], ["racket"]])
     }
 }
