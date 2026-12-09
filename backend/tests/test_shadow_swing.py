@@ -198,3 +198,22 @@ async def test_analyze_endpoint_scores_a_shadow_swing():
     assert "behind_server_racket_drop_ball_left_right" in {c["rule_id"] for c in court["cues"]}
     assert shadow["cues"] == []
     assert refused.status_code == 400
+
+
+# Four swings each, filmed for P7j: on court mostly with a racket, and indoors with no racket.
+HOME_CLIPS = [
+    "open_right_shadowcourt_4serve",
+    "open_right_shadowhome_4serve",
+    "behind_right_shadowcourt_4serve",
+    "behind_right_shadowhome_4serve",
+]
+
+
+@pytest.mark.parametrize("stem", HOME_CLIPS)
+def test_shadow_swing_counts_all_four_swings_in_the_home_clips(stem):
+    # The captain filmed four swings in each clip, with no ball and, indoors, no racket.
+    expected = json.loads(COUNT_GROUND_TRUTH.read_text())["videos"][f"home_shadow/{stem}.MOV"]["shadow_expected_count"]
+    assert expected == 4
+    view = "open_side" if stem.startswith("open") else "behind_server"
+    frames = load_fixture(FIXTURES / "shadow_swing" / f"{stem}.json.gz")
+    assert len(segment_serves(frames, context=ServeContext(view=view, swing="shadow"))) == expected

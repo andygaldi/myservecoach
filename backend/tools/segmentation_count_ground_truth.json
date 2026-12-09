@@ -42,6 +42,10 @@
       "blocking": false,
       "shadow_expected_count": 3,
       "_note": "Same limitation as the open-side clip: 2 real serves plus 1 practice swing with no toss, pose-indistinguishable from a serve. The counter reads 3 from behind. In shadow-swing mode (P7j) every swing counts, so the clip holds 3, and that count is blocking."
-    }
+    },
+    "home_shadow/behind_right_shadowcourt_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings on court, mostly with a racket, filmed from behind (P7j). No ball; all four count in shadow mode and in court mode."},
+    "home_shadow/behind_right_shadowhome_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings indoors with no racket, filmed from behind (P7j)."},
+    "home_shadow/open_right_shadowcourt_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings on court, mostly with a racket, filmed from the open side (P7j)."},
+    "home_shadow/open_right_shadowhome_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings indoors with no racket, filmed from the open side (P7j)."}
   }
 }
