@@ -131,3 +131,48 @@ Rules with a published counterpart: two (toss left/right in direction only, cont
 - The ball was found in 1 of 20 pro serves, so the toss rules were converted, not re-scored on pros.
 - The open-side racket drop check that reads no ball is not built: no open-side racket drop data. MYSE-50 stays blocked on it.
 - Chest up: measured, not built, because the reading does not clear the measuring error (below).
+
+# Open-side pro serves (side-on footage follow-up)
+
+The wider footage search found court-level footage filmed square to the serve on the open side (the camera sees the chest at the trophy pose) in two practice clips from the Slow-Mo Tennis channel: the 2026 open-side serve compilation (YouTube `YwBC3QeCnvc`, Alcaraz and Shelton chapters) and a Shelton practice clip (`IQaEKk8luLM`). These fixtures use the piece 1 layout: keypoints and detections in `tests/fixtures/pro_serves*/`, labels in `tools/pro_phase_labels.json` with `view: open_side`, video kept in the git-ignored `tools/calibration_data/pros/`.
+
+## Definition of Done
+
+| Check | How to verify |
+|---|---|
+| Labels and fixtures agree; counts and held-out serves per pro and view; each view measured only on its own serves; the pose model follows the server | `scripts/verify.sh backend` (`tests/test_pro_footage.py`) |
+| Left/right check passes on every open-side fixture | `python tools/left_right_check.py --keypoints-dir tests/fixtures/pro_serves` |
+| Measuring report, one section per view | `python tools/analyze_angles.py --labels tools/pro_phase_labels.json --fixtures tests/fixtures/pro_serves --detections tests/fixtures/pro_serves_detections` |
+
+## Serves built (open side)
+
+| Pro | Handedness | Serves | Held out | Source |
+|---|---|---|---|---|
+| Carlos Alcaraz | right | 5 (3 Indian Wells March 2026, 2 Australian Open January 2026 practice) | 2 | compilation, Alcaraz chapter |
+| Ben Shelton | left, frames mirrored | 4 (Indian Wells March 2026 practice) | 2 | 3 from the compilation's Shelton chapter, 1 from the practice clip |
+
+- **Short of 10 per angle.** P7i needs 10 serves per pro per angle; these clips give 5 and 4. The search had estimated about 8 and 5: every slow-motion passage in both clips turned out to replay a serve also shown in real time (matched by the people and balls in the background), one Alcaraz passage is a forehand, and the practice clip's real-time serve at 1:00 is the compilation's Shelton serve at 3:59. 
+- **Real-time passages only.** The clips publish at 60 fps. Release to contact reads 0.80 to 0.97 s for Alcaraz and 0.56 to 0.67 s for Shelton, in line with the behind fixtures (0.83 to 0.97 and 0.63 to 0.84), so these passages play at real speed and sampled frames are 1/30 s apart as in the app. Slow-motion replays are not used: their speed-up is not known.
+- **Camera.** The Indian Wells passages are square to the serve. The two Australian Open serves are filmed from slightly in front of square, close in, and the hitting hand leaves the top of the frame around contact. The camera pans and zooms within a serve in all clips; distances are read in torso lengths.
+- **Spectators.** Two Indian Wells Alcaraz serves have a seated spectator nearer the camera than the server; taking the largest person, as the pose model does by default, read the spectator for most of the serve. `tools/pro_serve_fixtures.py` gained an optional starting point for the server (`server_xy`), after which it follows the person nearest the server frame to frame. Three Alcaraz serves were built this way. The window can also be cut short at an edit (`start`, `end`); two Shelton serves end early at a cut.
+- **Pose failure.** At the labeled racket drop of `alcaraz_side_iw26_01099` (held out) the pose model collapses both shoulders and both wrists onto one point; the frame is kept as read.
+- **Labels.** Hand-labeled from per-frame contact sheets on the sampled-frame grid, with the behind-server definitions. Trophy pose here is the frame where the racket points up behind the head with the toss arm still up; it sits 0.20 to 0.34 s before contact, against 0.31 to 0.45 s in the behind labels, which were read without a clear view of the racket. Serve type could not be told: `unknown`. Dates are the month each event ran.
+- **Left/right check.** All 9 pass with no swapped pairs; Shelton's mirrored frames read right-handed (toss wrist leads the hitting wrist by 0.23 to 0.27 s on the compilation serves and 0.57 s on the practice clip serve; Alcaraz reads 0.60 to 0.80 s).
+
+## Measurements (open side)
+
+Every open-side rule reads fewer than 10 fitted serves (5 fitted: 3 Alcaraz, 2 Shelton), so the report prints no fitted range; nothing in `rules.json` changes. Readings at the labeled frames (fitted serves; one-frame error is the change from reading one sampled frame early or late):
+
+| Reading | Alcaraz | Shelton | One-frame error (median / p90) |
+|---|---|---|---|
+| Toss arm straight at release (deg) | 161 to 171 | 151 to 171 | 10.3 / 19.7 |
+| Toss hand above eye at release (torso) | 0.14 to 0.36 | 0.24 to 0.61 | 0.21 / 0.24 |
+| Hitting elbow-shoulder line at trophy (deg) | 177 to 180 | 177 to 178 | 6.0 / 14.8 |
+| Toss arm straight at trophy (deg) | 157 to 162 | 168 to 174 | 14.6 / 16.3 |
+| Toss arm from vertical at trophy (deg) | 1 to 6 | 13 to 42 | 15.0 / 24.9 |
+| Left hip angle at contact (deg) | 106 to 139 | 134 to 146 | 10.9 / 17.9 |
+| Shoulders stacked at contact (torso) | -0.17 to -0.10 | -0.23 to -0.17 | 0.13 / 0.17 |
+| Candidate hitting wrist below shoulder at racket drop (frame height) | 0.00 to 0.02 | 0.02 to 0.05 | 0.05 / 0.07 |
+
+- The ball was found at racket drop in 7 of 9 serves, against 1 of 20 from behind; one Shelton reading (ball 2.6 torso lengths behind him) is likely a wrong detection.
+- Toss arm from vertical at trophy again separates the pros most (Alcaraz near vertical, Shelton 13 to 45 degrees), as it did from behind, but its one-frame error from the side is large.

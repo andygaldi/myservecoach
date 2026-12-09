@@ -191,16 +191,18 @@ def fit_rule_range(metric: str, fit: list[float], held_out: list[float], errors:
 
 def measure_fixtures(
     labels: dict, fixtures_dir: Path, detections_dir: Path | None, metrics: list[CandidateMetric] | None = None,
+    view: str | None = None,
 ) -> dict[str, dict[str, dict[str, dict[str, float | None]]]]:
     """`{pro: {serve_id: {metric_id: {value, error, torso}}}}` for every labeled serve whose
-    fixture exists. Held-out serves are measured too; callers pick what to fit on."""
+    fixture exists, only serves filmed from `view` when it is given. Held-out serves are measured
+    too; callers pick what to fit on."""
     from tools.left_right_check import load_fixture  # local: pulls in the segmentation stack
 
     metrics = metrics or (_CANDIDATE_METRICS + _NEW_CHECK_CANDIDATES)
     results: dict[str, dict[str, dict[str, dict[str, float | None]]]] = {}
     for serve in labels["serves"]:
         path = fixtures_dir / f"{serve['id']}.json.gz"
-        if not path.exists():
+        if not path.exists() or (view is not None and serve["view"] != view):
             continue
         frames = load_fixture(path)
         detections: list[list[Detection]] = [[] for _ in frames]
@@ -418,10 +420,16 @@ def main() -> None:
         if not args.fixtures:
             parser.error("--labels needs --fixtures")
         labels = json.loads(args.labels.read_text())
-        view = labels["serves"][0]["view"]
-        metrics = rule_metrics(view) + _NEW_CHECK_CANDIDATES
-        print_fixture_report(measure_fixtures(labels, args.fixtures, args.detections, metrics), labels, view)
-        print_chest_up_report(labels, args.fixtures)
+        # Each view is measured against its own rules; a label file may hold several views.
+        for view in dict.fromkeys(s["view"] for s in labels["serves"]):
+            print(f"\n===== {view} =====")
+            metrics = rule_metrics(view) + _NEW_CHECK_CANDIDATES
+            print_fixture_report(measure_fixtures(labels, args.fixtures, args.detections, metrics, view), labels, view)
+            if view == "behind_server":
+                # The chest-up ratio is the plan's reading from behind, so only behind serves take it.
+                print_chest_up_report(
+                    {**labels, "serves": [s for s in labels["serves"] if s["view"] == view]}, args.fixtures
+                )
         return
 
     ground_truth = json.loads(args.ground_truth.read_text())

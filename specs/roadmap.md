@@ -404,7 +404,7 @@ Calibrates behind-the-server rules against real pro serves instead of one coach'
 
 **Piece 2 outcome.** The 8 distance rules now read in torso lengths (the frame-fraction readings stay in the engine only as the raw readings the torso forms divide and the calibration tools call). The 7 behind-server rules that at least 10 fitted pro serves read take the pros' spread widened by the measuring error; the rest are converted. Only 20 pro serves and no side-on footage exist, so no open-side rule was re-fitted, toss left/right was not re-scored (the ball was found in 1 of 20 pro serves), and two planned checks are not built: chest up (the captain chose to measure the plan's reading and add the goal only if it worked; it did not, see validation.md) and the open-side racket drop check that reads no ball (P7j skips it for now; footage search MYS-76). Detail: `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`.
 
-**Open items.** Side-on footage search (MYS-76), which P7i waits on. Release timing on far-end pro clips (MYS-77), which P7i's gate needs. The open-side racket drop check for shadow swing (P7j, MYS-78). Chest up and racket side at trophy pose (MYS-68 and MYS-67), both behind-server goals that wait on P7g. The goal-met fix (MYS-80), folded into P7j.
+**Open items.** Side-on footage (MYS-76): square open-side practice clips exist for both pros, and open-side fixtures now hold 5 Alcaraz and 4 Shelton serves, short of the 10 per angle P7i needs. Release timing on far-end pro clips (MYS-77), which P7i's gate needs. The open-side racket drop check for shadow swing (P7j, MYS-78). Chest up and racket side at trophy pose (MYS-68 and MYS-67), both behind-server goals that wait on P7g. The goal-met fix (MYS-80), folded into P7j.
 
 ### Phase P7i — Mimic a Pro (2D) ⬜ waits on side-on footage
 
@@ -427,7 +427,7 @@ Lets the user pick a professional to mimic in Pro 2D setup. Each pro is a profil
 
 **Rule-variant layout.** This phase picks the layout that the P10 and P14 notes ask for, applying the axes in this order: view, then mode, then serve type, then pro, unless P7j has already picked it.
 
-**Waiting and coordination.** Parts 2 to 5 wait for side-on pro footage, which the footage search (MYS-76) looks for. P7j (shadow swing) also changes which checkpoints run and shares this layout. Whichever is built first applies the layout, and the other follows it.
+**Waiting and coordination.** Parts 2 to 5 wait for side-on pro footage. The footage search (MYS-76) found square open-side clips for both pros; their fixtures hold 5 Alcaraz and 4 Shelton serves (P7h validation.md, "Open-side pro serves"), short of 10 per angle. P7j (shadow swing) also changes which checkpoints run and shares this layout. Whichever is built first applies the layout, and the other follows it.
 
 **Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; the step-zero report; each pro's held-out serves grade match on most included checkpoints; one on-court Assessment with a pro picked. Side-on footage (MYS-76) and release timing on far-end pro clips (MYS-77) come first. Tests use realistic fixtures from the pro clips, and each is shown failing against broken code. Tracked as the Linear project "Phase P7i — Mimic a Pro (2D)".
 

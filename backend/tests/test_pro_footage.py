@@ -33,8 +33,8 @@ def _frames(serve_id: str):
     return load_fixture(FIXTURES / f"{serve_id}.json.gz")
 
 
-def _ids() -> list[str]:
-    return [s["id"] for s in _labels()["serves"]]
+def _ids(view: str | None = None) -> list[str]:
+    return [s["id"] for s in _labels()["serves"] if view is None or s["view"] == view]
 
 
 def test_every_label_has_a_keypoint_and_detection_fixture_and_nothing_else():
@@ -52,11 +52,18 @@ def test_labels_fall_inside_the_fixture_window_in_serve_order(serve_id):
     assert frames[0].timestamp <= times[0] and times[-1] <= frames[-1].timestamp
 
 
-def test_two_serves_per_pro_are_held_out_and_counts_per_pro_are_recorded():
-    by_pro: dict[str, list[dict]] = {}
+def test_two_serves_per_pro_and_view_are_held_out_and_counts_are_recorded():
+    by_pro: dict[tuple[str, str], list[dict]] = {}
     for s in _labels()["serves"]:
-        by_pro.setdefault(s["pro"], []).append(s)
-    assert {pro: len(v) for pro, v in by_pro.items()} == {"Carlos Alcaraz": 9, "Ben Shelton": 11}
+        by_pro.setdefault((s["pro"], s["view"]), []).append(s)
+    assert {key: len(v) for key, v in by_pro.items()} == {
+        ("Carlos Alcaraz", "behind_server"): 9,
+        ("Ben Shelton", "behind_server"): 11,
+        # Every real-time serve in the open-side Slow-Mo Tennis clips; their slow-motion
+        # passages replay these same serves.
+        ("Carlos Alcaraz", "open_side"): 5,
+        ("Ben Shelton", "open_side"): 4,
+    }
     assert all(sum(s["held_out"] for s in v) == 2 for v in by_pro.values())
 
 
@@ -144,7 +151,7 @@ def _fired_at_labels(serve: dict) -> set[str]:
     return {c.rule_id for c in evaluate_rules(by_phase, det_by_phase, view=ServeContext(view="behind_server").view)}
 
 
-@pytest.mark.parametrize("serve_id", _ids())
+@pytest.mark.parametrize("serve_id", _ids("behind_server"))
 def test_every_labeled_and_held_out_pro_serve_passes_every_fitted_behind_server_rule(serve_id):
     serve = next(s for s in _labels()["serves"] if s["id"] == serve_id)
     # Toss left/right is the captain's literal nose-to-hitting-shoulder span (P7e), flagged on
@@ -155,7 +162,7 @@ def test_every_labeled_and_held_out_pro_serve_passes_every_fitted_behind_server_
 def _fit_inputs(rule_id: str):
     """(fitted readings, held-out readings, one-frame errors) over every pro serve for one rule."""
     metric = next(m for m in rule_metrics("behind_server") if m.id == rule_id)
-    measured = measure_fixtures(_labels(), FIXTURES, DETECTIONS, [metric])
+    measured = measure_fixtures(_labels(), FIXTURES, DETECTIONS, [metric], view="behind_server")
     held = {s["id"] for s in _labels()["serves"] if s["held_out"]}
     rows = [(sid, r[rule_id]) for serves in measured.values() for sid, r in serves.items() if rule_id in r]
     return (
@@ -206,7 +213,9 @@ def test_the_fit_report_prints_no_range_for_rules_read_by_fewer_than_ten_fitted_
     # Source: P7h plan, a rule is fitted only from at least 10 fitted pro serves: racket depth is
     # read on 3 serves and the ball rules on 1.
     metrics = rule_metrics("behind_server")
-    print_fixture_report(measure_fixtures(_labels(), FIXTURES, DETECTIONS, metrics), _labels(), "behind_server")
+    print_fixture_report(
+        measure_fixtures(_labels(), FIXTURES, DETECTIONS, metrics, view="behind_server"), _labels(), "behind_server"
+    )
     output = capsys.readouterr().out
     for rule_id in (
         "behind_server_racket_drop_ball_height",
@@ -239,7 +248,7 @@ def test_chest_up_ratio_is_the_racket_drop_torso_over_the_standing_torso():
     assert chest_up_ratio(frames[:3], {"release": 2.5, "racket_drop": 3.0}) is None
 
 
-@pytest.mark.parametrize("serve_id", _ids())
+@pytest.mark.parametrize("serve_id", _ids("behind_server"))
 def test_every_pro_serve_passes_the_fitted_rules_at_the_frames_the_engine_picks(serve_id):
     # Source: the approved P7h plan: Assessment and Set Goal score the frames detect_phases picks,
     # which can sit far from the hand-labeled ones (release up to 0.66 s, below), so the fitted
@@ -271,3 +280,44 @@ def test_fit_pro_range_widens_to_the_largest_error_when_a_held_out_serve_falls_o
     # 128 is inside 90.9..129.1; 130 is outside it, so the margin becomes the largest error (10).
     assert fit_pro_range([100.0, 120.0], [128.0], errors) == pytest.approx((90.9, 129.1))
     assert fit_pro_range([100.0, 120.0], [130.0], errors) == pytest.approx((90.0, 130.0))
+
+
+# --- Open-side pro serves (square side-on Slow-Mo Tennis practice clips) ---
+# Intent: the captain's choice on the side-on footage search: build open-side pro fixtures from
+# the square Slow-Mo Tennis clips, Shelton mirrored, measured against the open-side rules, in the
+# P7h layout and label file.
+
+from tools.pro_serve_fixtures import nearest_person, serve_window  # noqa: E402
+
+
+def test_measuring_reads_each_view_only_from_its_own_serves():
+    metric = next(m for m in rule_metrics("open_side") if m.id == "trophy_toss_arm_straight")
+    measured = measure_fixtures(_labels(), FIXTURES, DETECTIONS, [metric], view="open_side")
+    assert {sid for serves in measured.values() for sid in serves} == set(_ids("open_side"))
+    assert set(measured) == {"Carlos Alcaraz", "Ben Shelton"}
+
+
+@pytest.mark.parametrize("serve_id", _ids("open_side"))
+def test_open_side_fixtures_follow_one_person_from_frame_to_frame(serve_id):
+    # Spectators sit closer to the camera than the server in these clips; taking the largest
+    # person read one of them instead of the server for whole serves. The server moves at most
+    # a few hundredths of the frame width in 1/30 s, so a larger step means the pose model
+    # switched people.
+    centres = []
+    for frame in _frames(serve_id):
+        seen = [k for k in frame.keypoints.values() if k.confidence > 0.3]
+        centres.append(sum(k.x for k in seen) / len(seen))
+    assert max(abs(b - a) for a, b in zip(centres, centres[1:])) < 0.05
+
+
+def test_nearest_person_follows_the_server_not_the_largest_person():
+    # Typed from the Indian Wells clip's first frame at 100.5 s: a spectator at the right edge,
+    # the server mid-frame, a head at the bottom fence, and one person with no readable joints.
+    people = [(0.969, 0.795), (0.499, 0.532), (0.639, 0.901), None]
+    assert nearest_person(people, (0.5, 0.53)) == 1
+    assert nearest_person([None, None], (0.5, 0.53)) is None
+
+
+def test_serve_window_is_cut_short_only_by_a_bound_inside_it():
+    assert serve_window(239.53) == pytest.approx((237.33, 240.73))
+    assert serve_window(239.53, start=230.0, end=240.67) == pytest.approx((237.33, 240.67))
