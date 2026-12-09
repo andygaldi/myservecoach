@@ -11,9 +11,50 @@ concurrency:
 permissions:
   contents: read
 
+# Each real job is gated by a job-level `if` rather than a workflow-level `paths`
+# filter: a skipped job still reports a check, so a pull request that touches
+# only docs shows every check as passing instead of waiting on checks that never start.
 jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.filter.outputs.ios }}
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decide which jobs run
+        id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # workflow_dispatch has no pull request diff, so run everything.
+          if [[ -z "$BASE_SHA" ]]; then
+            echo "ios=true" >> "$GITHUB_OUTPUT"
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Three dots diffs from the merge base, the same set of files the pull request shows.
+          changed=$(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA")
+          echo "Changed files:"; echo "$changed"
+          ios=false
+          backend=false
+          if grep -Eq '^(MyServeCoach/|\.swiftlint\.yml$|\.github/workflows/|scripts/)' <<< "$changed"; then
+            ios=true
+          fi
+          if grep -Eq '^(backend/|\.github/workflows/|scripts/)' <<< "$changed"; then
+            backend=true
+          fi
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+
   backend:
     name: Backend lint and tests
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,8 +73,10 @@ jobs:
       - name: Test with pytest
         run: scripts/verify.sh backend
 
-  ios-lint:
-    name: iOS lint (SwiftLint)
+  ios-test:
+    name: iOS lint and unit tests (Xcode)
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -41,12 +84,6 @@ jobs:
         run: which swiftlint || brew install swiftlint
       - name: Lint with SwiftLint
         run: swiftlint lint --config .swiftlint.yml --reporter github-actions-logging
-
-  ios-test:
-    name: iOS unit tests (Xcode)
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v4
       - name: Run unit tests on an iOS 26 Simulator
         env:
           IOS_DESTINATION: platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4.1

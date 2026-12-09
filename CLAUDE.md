@@ -89,7 +89,11 @@ Print Vision results to the console early on for pose debugging.
 
 ## Continuous Integration
 
-`.github/workflows/ci.yml` runs on every pull request and runs the backend tests and lint, SwiftLint, and the iOS unit tests. A pull request is ready to merge only when all three jobs pass.
+`.github/workflows/ci.yml` runs on every pull request. A `changes` job reads the pull request's diff and decides which jobs run:
+- **iOS** (SwiftLint, then the Xcode unit tests on the Simulator) runs only when the diff touches `MyServeCoach/`, `.swiftlint.yml`, `.github/workflows/` or `scripts/`.
+- **Backend** (ruff, then pytest) runs only when the diff touches `backend/`, `.github/workflows/` or `scripts/`.
+
+A job skipped this way reports as passing, so a docs-only pull request runs no macOS job. `workflow_dispatch` runs every job. A pull request is ready to merge when every job that ran passes.
 
 ## Loop-based Development
 
