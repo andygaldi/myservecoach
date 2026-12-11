@@ -103,7 +103,9 @@ final class SetGoalSessionViewModel {
                 }
             } catch {
                 guard outstandingUploadIDs.contains(uploadID) else { return }
-                errorMessage = "Could not analyze that \(swing.noun). Continuing session."
+                errorMessage = BackendReachability.isUnreachable(error)
+                    ? BackendReachability.unreachableMessage
+                    : "Could not analyze that \(swing.noun). Continuing session."
                 print("[SetGoalSession] chunk upload failed: \(error)")
             }
         } else {

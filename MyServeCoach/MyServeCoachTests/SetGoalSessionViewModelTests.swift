@@ -93,6 +93,27 @@ struct SetGoalSessionViewModelTests {
         #expect(spoken.spokenTexts == ["Keep arm straighter"])
     }
 
+    @Test("a chunk upload that cannot reach the backend names the cause and fix")
+    func unreachableBackendNamesCauseAndFix() async throws {
+        let mockCamera = MockCameraService()
+        let goalService = MockGoalSessionService()
+        goalService.handler = { _, _, _, _ in throw URLError(.timedOut) }
+        let vm = SetGoalSessionViewModel(
+            goal: goal,
+            cameraViewModel: CameraViewModel(cameraService: mockCamera),
+            goalSessionService: goalService,
+            spokenFeedback: MockSpokenFeedbackService(),
+            concatenator: MockChunkVideoConcatenator()
+        )
+
+        vm.startSession()
+        mockCamera.triggerChunk(url: URL(fileURLWithPath: "/tmp/chunk1.mov"), isFinal: false)
+        await waitUntil { vm.errorMessage != nil }
+
+        #expect(vm.errorMessage == BackendReachability.unreachableMessage)
+        #expect(vm.attempts.isEmpty)
+    }
+
     @Test("a failed chunk upload sets errorMessage without appending a bogus attempt or touching isRecording")
     func failedUploadSetsErrorMessageOnly() async throws {
         let mockCamera = MockCameraService()

@@ -393,6 +393,48 @@ struct VideoSourceSelectionViewModelTests {
         #expect(vm.navigateToAssessmentResults == false)
     }
 
+    // MARK: - Backend unreachable (Pro 2D)
+
+    @Test("Pro 2D mode: unreachable backend names the cause and fix, and clears the temp file")
+    func proUnreachableBackendNamesCauseAndFix() async {
+        let proMock = MockProServeAnalyzing(error: URLError(.cannotConnectToHost))
+        let vm = makeVM(proAnalyzer: proMock)
+        vm.selectedMode = .pro2D
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("test-\(UUID().uuidString).mov")
+
+        await vm.runPipeline(on: url, inputType: "recorded")
+
+        #expect(vm.errorMessage == BackendReachability.unreachableMessage)
+        #expect(vm.errorMessage?.contains("Local Network") == true)
+        #expect(vm.isProcessing == false)
+    }
+
+    @Test("Pro 2D mode: a non-connectivity failure keeps the generic message")
+    func proOtherFailureKeepsGenericMessage() async {
+        let proMock = MockProServeAnalyzing(error: ProUploadError.networkError("HTTP 500"))
+        let vm = makeVM(proAnalyzer: proMock)
+        vm.selectedMode = .pro2D
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("test-\(UUID().uuidString).mov")
+
+        await vm.runPipeline(on: url, inputType: "recorded")
+
+        #expect(vm.errorMessage == "Could not analyze video. Try again.")
+    }
+
+    @Test("Lite mode: a connectivity error keeps the generic message (Lite is untouched)")
+    func liteConnectivityErrorKeepsGenericMessage() async {
+        let vm = makeVM(pipeline: MockPipeline(error: URLError(.cannotConnectToHost)))
+        vm.selectedMode = .lite
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("test-\(UUID().uuidString).mov")
+
+        await vm.runPipeline(on: url)
+
+        #expect(vm.errorMessage == "Could not analyze video. Try again.")
+    }
+
     // MARK: - Lite path, unchanged (explicit .lite mode)
 
     @Test("Lite mode: zero segments → errorMessage set, isProcessing cleared")

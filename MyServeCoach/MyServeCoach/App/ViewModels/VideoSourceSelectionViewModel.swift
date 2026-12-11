@@ -211,7 +211,9 @@ final class VideoSourceSelectionViewModel {
             errorMessage = "No \(selectedSwing.noun)s detected in this clip. Try a different clip."
             try? FileManager.default.removeItem(at: analysisURL)
         } catch {
-            errorMessage = "Could not analyze video. Try again."
+            errorMessage = BackendReachability.isUnreachable(error)
+                ? BackendReachability.unreachableMessage
+                : "Could not analyze video. Try again."
             try? FileManager.default.removeItem(at: analysisURL)
             print("[VideoSourceSelection] Pro pipeline error: \(error)")
         }
