@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "credit": {
+    "source": "2024 US Open 3D serve dataset",
+    "authors": "Wang et al., University of Virginia",
+    "paper": "Large-Scale 3D Pose Estimation of Professional Tennis Serves from Broadcast Video (CVPR 2026 workshop)",
+    "url": "https://github.com/jasnwag/tennis_serve_dataset",
+    "license": "CC BY 4.0"
+  },
+  "unit": "seconds",
+  "band": "percentiles 10 to 90 of pro medians, at least 0.067 wide",
+  "min_serves_per_pro": 10,
+  "min_pros_per_band": 5,
+  "pinpoint": "back foot within 0.35 torso lengths of the front foot 0.3 s or more before contact",
+  "left_out": {
+    "together from start": 325,
+    "never": 45,
+    "unreadable": 50
+  },
+  "standards": {
+    "men": {
+      "pinpoint": {
+        "serves": 965,
+        "pros": 28,
+        "measures": {
+          "back_foot_arrival": {
+            "low": 0.409,
+            "median": 0.517,
+            "high": 0.834,
+            "pros": 28
+          },
+          "release_to_trophy": {
+            "low": 0.273,
+            "median": 0.567,
+            "high": 0.727,
+            "pros": 28
+          },
+          "trophy_to_racket_drop": {
+            "low": 0.228,
+            "median": 0.35,
+            "high": 0.5,
+            "pros": 28
+          },
+          "release_to_contact": {
+            "low": 0.8,
+            "median": 0.992,
+            "high": 1.091,
+            "pros": 28
+          },
+          "shoulders_start_before_contact": {
+            "low": 0.245,
+            "median": 0.288,
+            "high": 0.894,
+            "pros": 28
+          },
+          "shoulders_start_minus_leg_drive": {
+            "low": -0.435,
+            "median": 0.1,
+            "high": 0.25,
+            "pros": 28
+          }
+        }
+      },
+      "late": {
+        "serves": 510,
+        "pros": 15,
+        "measures": {
+          "back_foot_arrival": {
+            "low": 0.086,
+            "median": 0.133,
+            "high": 0.194,
+            "pros": 15
+          },
+          "release_to_trophy": {
+            "low": 0.386,
+            "median": 0.525,
+            "high": 0.682,
+            "pros": 15
+          },
+          "trophy_to_racket_drop": {
+            "low": 0.09,
+            "median": 0.3,
+            "high": 0.334,
+            "pros": 15
+          },
+          "release_to_contact": {
+            "low": 0.795,
+            "median": 0.933,
+            "high": 1.077,
+            "pros": 15
+          },
+          "shoulders_start_before_contact": {
+            "low": 0.23,
+            "median": 0.408,
+            "high": 0.86,
+            "pros": 15
+          },
+          "shoulders_start_minus_leg_drive": {
+            "low": -0.427,
+            "median": -0.05,
+            "high": 0.144,
+            "pros": 15
+          }
+        }
+      }
+    },
+    "women": {
+      "pinpoint": {
+        "serves": 1362,
+        "pros": 41,
+        "measures": {
+          "back_foot_arrival": {
+            "low": 0.433,
+            "median": 0.55,
+            "high": 0.684,
+            "pros": 41
+          },
+          "release_to_trophy": {
+            "low": 0.55,
+            "median": 0.733,
+            "high": 0.884,
+            "pros": 41
+          },
+          "trophy_to_racket_drop": {
+            "low": 0.2,
+            "median": 0.25,
+            "high": 0.325,
+            "pros": 41
+          },
+          "release_to_contact": {
+            "low": 0.95,
+            "median": 1.083,
+            "high": 1.234,
+            "pros": 41
+          },
+          "shoulders_start_before_contact": {
+            "low": 0.2,
+            "median": 0.267,
+            "high": 0.551,
+            "pros": 41
+          },
+          "shoulders_start_minus_leg_drive": {
+            "low": -0.192,
+            "median": 0.067,
+            "high": 0.167,
+            "pros": 41
+          }
+        }
+      },
+      "late": {
+        "serves": 79,
+        "pros": 2,
+        "measures": {}
+      }
+    }
+  }
+}
