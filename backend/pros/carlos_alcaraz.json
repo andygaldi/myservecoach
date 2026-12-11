@@ -1,0 +1,392 @@
+{
+ "schema": 1,
+ "pro_id": "carlos_alcaraz",
+ "name": "Carlos Alcaraz",
+ "source_handedness": "right",
+ "mirrored": false,
+ "footage_dates": [
+  "2026-03-07"
+ ],
+ "view": "behind_server",
+ "serves_fitted": 7,
+ "serves_held_out": 2,
+ "rules": {
+  "behind_server_release_toss_arm_straight": {
+   "phase": "release",
+   "metric": "angle",
+   "n": 7,
+   "median": 155.6053,
+   "spread": 9.2424,
+   "error": 10.1626,
+   "match_band": [
+    145.4426,
+    165.7679
+   ],
+   "close_band": [
+    135.28,
+    175.9305
+   ],
+   "included": true
+  },
+  "behind_server_release_toss_hand_eye_height": {
+   "phase": "release",
+   "metric": "y_diff_torso",
+   "n": 7,
+   "median": -0.1282,
+   "spread": 0.4735,
+   "error": 0.2508,
+   "match_band": [
+    -0.6017,
+    0.3453
+   ],
+   "close_band": [
+    -1.0752,
+    0.8188
+   ],
+   "included": true
+  },
+  "behind_server_trophy_toss_arm_straight": {
+   "phase": "trophy_pose",
+   "metric": "angle",
+   "n": 7,
+   "median": 170.0813,
+   "spread": 5.2045,
+   "error": 6.4677,
+   "match_band": [
+    163.6136,
+    176.5491
+   ],
+   "close_band": [
+    157.1459,
+    180.0
+   ],
+   "included": true
+  },
+  "behind_server_trophy_toss_arm_vertical": {
+   "phase": "trophy_pose",
+   "metric": "angle_from_vertical",
+   "n": 7,
+   "median": 4.2364,
+   "spread": 4.9506,
+   "error": 7.7754,
+   "match_band": [
+    0.0,
+    12.0118
+   ],
+   "close_band": [
+    0.0,
+    19.7872
+   ],
+   "included": true
+  },
+  "behind_server_trophy_hitting_elbow_torso": {
+   "phase": "trophy_pose",
+   "metric": "angle",
+   "n": 7,
+   "median": 32.6334,
+   "spread": 30.6938,
+   "error": 11.4949,
+   "match_band": [
+    1.9396,
+    63.3272
+   ],
+   "close_band": [
+    0.0,
+    94.0211
+   ],
+   "included": true
+  },
+  "behind_server_contact_shoulder_angle": {
+   "phase": "contact",
+   "metric": "angle",
+   "n": 7,
+   "median": 105.5095,
+   "spread": 23.4953,
+   "error": 22.1473,
+   "match_band": [
+    82.0142,
+    129.0048
+   ],
+   "close_band": [
+    58.519,
+    152.5
+   ],
+   "included": true
+  },
+  "behind_server_contact_left_hip_angle": {
+   "phase": "contact",
+   "metric": "angle",
+   "n": 7,
+   "median": 135.0979,
+   "spread": 21.033,
+   "error": 9.6339,
+   "match_band": [
+    114.065,
+    156.1309
+   ],
+   "close_band": [
+    93.032,
+    177.1638
+   ],
+   "included": true
+  }
+ },
+ "skeleton": {
+  "release": {
+   "n": 7,
+   "joints": {
+    "left_ankle": [
+     0.3227,
+     -1.4562
+    ],
+    "left_elbow": [
+     0.3227,
+     1.1381
+    ],
+    "left_hip": [
+     0.1123,
+     0.0164
+    ],
+    "left_knee": [
+     0.3788,
+     -0.6305
+    ],
+    "left_shoulder": [
+     0.0446,
+     1.099
+    ],
+    "left_wrist": [
+     0.6454,
+     1.3384
+    ],
+    "neck": [
+     -0.0561,
+     0.9984
+    ],
+    "nose": [
+     0.0561,
+     1.4509
+    ],
+    "pelvis": [
+     -0.0,
+     0.0
+    ],
+    "right_ankle": [
+     -0.4014,
+     -1.5559
+    ],
+    "right_elbow": [
+     -0.0982,
+     0.2885
+    ],
+    "right_hip": [
+     -0.1123,
+     -0.0164
+    ],
+    "right_knee": [
+     0.0297,
+     -0.8333
+    ],
+    "right_shoulder": [
+     -0.1263,
+     0.881
+    ],
+    "right_wrist": [
+     0.2947,
+     0.0733
+    ]
+   }
+  },
+  "trophy_pose": {
+   "n": 7,
+   "joints": {
+    "left_ankle": [
+     -0.0233,
+     -1.2537
+    ],
+    "left_elbow": [
+     -0.1073,
+     1.7029
+    ],
+    "left_hip": [
+     0.0544,
+     0.0262
+    ],
+    "left_knee": [
+     0.3697,
+     -0.6179
+    ],
+    "left_shoulder": [
+     -0.1788,
+     1.1808
+    ],
+    "left_wrist": [
+     -0.1226,
+     2.1685
+    ],
+    "neck": [
+     -0.2877,
+     0.9621
+    ],
+    "nose": [
+     -0.3065,
+     1.3382
+    ],
+    "pelvis": [
+     0.0,
+     0.0
+    ],
+    "right_ankle": [
+     0.0078,
+     -1.207
+    ],
+    "right_elbow": [
+     -0.4587,
+     0.2698
+    ],
+    "right_hip": [
+     -0.0544,
+     -0.0262
+    ],
+    "right_knee": [
+     0.5675,
+     -0.6077
+    ],
+    "right_shoulder": [
+     -0.3965,
+     0.7112
+    ],
+    "right_wrist": [
+     0.0233,
+     0.4332
+    ]
+   }
+  },
+  "racket_drop": {
+   "n": 7,
+   "joints": {
+    "left_ankle": [
+     0.0188,
+     -2.0155
+    ],
+    "left_elbow": [
+     -0.4127,
+     0.0849
+    ],
+    "left_hip": [
+     -0.1688,
+     -0.0496
+    ],
+    "left_knee": [
+     0.008,
+     -1.0058
+    ],
+    "left_shoulder": [
+     -0.6003,
+     0.7075
+    ],
+    "left_wrist": [
+     -0.0587,
+     0.7536
+    ],
+    "neck": [
+     -0.4717,
+     0.8815
+    ],
+    "nose": [
+     -0.6374,
+     1.2212
+    ],
+    "pelvis": [
+     0.0,
+     0.0
+    ],
+    "right_ankle": [
+     0.2295,
+     -1.9361
+    ],
+    "right_elbow": [
+     -0.177,
+     1.5408
+    ],
+    "right_hip": [
+     0.1688,
+     0.0496
+    ],
+    "right_knee": [
+     0.3119,
+     -0.9848
+    ],
+    "right_shoulder": [
+     -0.353,
+     1.0815
+    ],
+    "right_wrist": [
+     -0.6339,
+     1.4192
+    ]
+   }
+  },
+  "contact": {
+   "n": 7,
+   "joints": {
+    "left_ankle": [
+     0.0801,
+     -2.211
+    ],
+    "left_elbow": [
+     -0.3825,
+     -0.0363
+    ],
+    "left_hip": [
+     -0.1892,
+     -0.0915
+    ],
+    "left_knee": [
+     -0.0369,
+     -1.2104
+    ],
+    "left_shoulder": [
+     -0.7842,
+     0.3853
+    ],
+    "neck": [
+     -0.6121,
+     0.7908
+    ],
+    "nose": [
+     -0.9181,
+     1.1889
+    ],
+    "pelvis": [
+     0.0,
+     0.0
+    ],
+    "right_ankle": [
+     0.5708,
+     -2.0819
+    ],
+    "right_elbow": [
+     -0.2283,
+     1.7914
+    ],
+    "right_hip": [
+     0.1892,
+     0.0915
+    ],
+    "right_knee": [
+     0.4727,
+     -1.0813
+    ],
+    "right_shoulder": [
+     -0.4376,
+     1.2212
+    ],
+    "right_wrist": [
+     -0.2093,
+     2.4262
+    ]
+   }
+  }
+ }
+}

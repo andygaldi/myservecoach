@@ -1,0 +1,409 @@
+{
+ "schema": 1,
+ "pro_id": "ben_shelton",
+ "name": "Ben Shelton",
+ "source_handedness": "left",
+ "mirrored": true,
+ "footage_dates": [
+  "2025-12"
+ ],
+ "view": "behind_server",
+ "serves_fitted": 9,
+ "serves_held_out": 2,
+ "rules": {
+  "behind_server_release_toss_arm_straight": {
+   "phase": "release",
+   "metric": "angle",
+   "n": 9,
+   "median": 151.9595,
+   "spread": 11.3539,
+   "error": 18.3717,
+   "match_band": [
+    133.5879,
+    170.3312
+   ],
+   "close_band": [
+    115.2162,
+    180.0
+   ],
+   "included": true
+  },
+  "behind_server_release_toss_hand_eye_height": {
+   "phase": "release",
+   "metric": "y_diff_torso",
+   "n": 9,
+   "median": -0.664,
+   "spread": 0.5507,
+   "error": 0.3029,
+   "match_band": [
+    -1.2146,
+    -0.1133
+   ],
+   "close_band": [
+    -1.7653,
+    0.4374
+   ],
+   "included": true
+  },
+  "behind_server_trophy_toss_arm_straight": {
+   "phase": "trophy_pose",
+   "metric": "angle",
+   "n": 9,
+   "median": 171.8084,
+   "spread": 2.736,
+   "error": 4.6017,
+   "match_band": [
+    167.2067,
+    176.4102
+   ],
+   "close_band": [
+    162.605,
+    180.0
+   ],
+   "included": true
+  },
+  "behind_server_trophy_toss_arm_vertical": {
+   "phase": "trophy_pose",
+   "metric": "angle_from_vertical",
+   "n": 9,
+   "median": 16.1569,
+   "spread": 3.2453,
+   "error": 3.6296,
+   "match_band": [
+    12.5273,
+    19.7866
+   ],
+   "close_band": [
+    8.8977,
+    23.4162
+   ],
+   "included": true
+  },
+  "behind_server_trophy_hitting_elbow_torso": {
+   "phase": "trophy_pose",
+   "metric": "angle",
+   "n": 9,
+   "median": 65.1841,
+   "spread": 27.607,
+   "error": 12.8812,
+   "match_band": [
+    37.5771,
+    92.791
+   ],
+   "close_band": [
+    9.9701,
+    120.398
+   ],
+   "included": true
+  },
+  "behind_server_racket_drop_racket_depth": {
+   "phase": "racket_drop",
+   "metric": "racket_low_offset_y_torso",
+   "n": 3,
+   "median": -1.0104,
+   "spread": 0.7747,
+   "error": 1.8075,
+   "match_band": [
+    -2.8179,
+    0.7971
+   ],
+   "close_band": [
+    -4.6255,
+    2.6047
+   ],
+   "included": false
+  },
+  "behind_server_contact_shoulder_angle": {
+   "phase": "contact",
+   "metric": "angle",
+   "n": 9,
+   "median": 104.9513,
+   "spread": 17.5572,
+   "error": 38.4834,
+   "match_band": [
+    66.4679,
+    143.4347
+   ],
+   "close_band": [
+    27.9845,
+    180.0
+   ],
+   "included": true
+  },
+  "behind_server_contact_left_hip_angle": {
+   "phase": "contact",
+   "metric": "angle",
+   "n": 9,
+   "median": 135.5097,
+   "spread": 22.8989,
+   "error": 13.0379,
+   "match_band": [
+    112.6109,
+    158.4086
+   ],
+   "close_band": [
+    89.712,
+    180.0
+   ],
+   "included": true
+  }
+ },
+ "skeleton": {
+  "release": {
+   "n": 9,
+   "joints": {
+    "left_ankle": [
+     0.1072,
+     -1.4607
+    ],
+    "left_elbow": [
+     0.4549,
+     0.851
+    ],
+    "left_hip": [
+     0.117,
+     0.0148
+    ],
+    "left_knee": [
+     0.4666,
+     -0.6548
+    ],
+    "left_shoulder": [
+     0.1167,
+     1.06
+    ],
+    "left_wrist": [
+     0.8555,
+     0.8062
+    ],
+    "neck": [
+     0.0907,
+     0.9906
+    ],
+    "nose": [
+     0.2722,
+     1.4628
+    ],
+    "pelvis": [
+     0.0,
+     0.0
+    ],
+    "right_ankle": [
+     -0.35,
+     -1.7364
+    ],
+    "right_elbow": [
+     0.195,
+     0.3223
+    ],
+    "right_hip": [
+     -0.117,
+     -0.0148
+    ],
+    "right_knee": [
+     0.052,
+     -0.8694
+    ],
+    "right_shoulder": [
+     0.052,
+     0.9257
+    ],
+    "right_wrist": [
+     0.5199,
+     -0.151
+    ]
+   }
+  },
+  "trophy_pose": {
+   "n": 9,
+   "joints": {
+    "left_ankle": [
+     -0.0775,
+     -1.164
+    ],
+    "left_elbow": [
+     -0.0,
+     1.7005
+    ],
+    "left_hip": [
+     0.1568,
+     0.0221
+    ],
+    "left_knee": [
+     0.5967,
+     -0.6129
+    ],
+    "left_shoulder": [
+     0.1038,
+     1.1762
+    ],
+    "left_wrist": [
+     -0.2025,
+     2.2119
+    ],
+    "neck": [
+     -0.0261,
+     0.9949
+    ],
+    "nose": [
+     0.0,
+     1.3214
+    ],
+    "pelvis": [
+     0.0,
+     0.0036
+    ],
+    "right_ankle": [
+     0.1045,
+     -1.2623
+    ],
+    "right_elbow": [
+     -0.5189,
+     0.521
+    ],
+    "right_hip": [
+     -0.1568,
+     -0.0221
+    ],
+    "right_knee": [
+     0.6011,
+     -0.5468
+    ],
+    "right_shoulder": [
+     -0.1699,
+     0.768
+    ],
+    "right_wrist": [
+     0.0259,
+     0.3584
+    ]
+   }
+  },
+  "racket_drop": {
+   "n": 9,
+   "joints": {
+    "left_ankle": [
+     -0.0207,
+     -1.8054
+    ],
+    "left_elbow": [
+     -0.1569,
+     0.3031
+    ],
+    "left_hip": [
+     -0.1451,
+     -0.0119
+    ],
+    "left_knee": [
+     -0.0138,
+     -0.8982
+    ],
+    "left_shoulder": [
+     -0.498,
+     0.8173
+    ],
+    "left_wrist": [
+     -0.0531,
+     0.7746
+    ],
+    "neck": [
+     -0.5061,
+     0.8634
+    ],
+    "nose": [
+     -0.7389,
+     1.1304
+    ],
+    "pelvis": [
+     0.0,
+     0.0
+    ],
+    "right_ankle": [
+     0.1563,
+     -1.8054
+    ],
+    "right_elbow": [
+     -0.0207,
+     1.3351
+    ],
+    "right_hip": [
+     0.1451,
+     0.0119
+    ],
+    "right_knee": [
+     0.2418,
+     -0.8715
+    ],
+    "right_shoulder": [
+     -0.4495,
+     0.9132
+    ],
+    "right_wrist": [
+     -0.6005,
+     1.1752
+    ]
+   }
+  },
+  "contact": {
+   "n": 9,
+   "joints": {
+    "left_ankle": [
+     -0.0828,
+     -1.9859
+    ],
+    "left_elbow": [
+     -0.4434,
+     -0.0127
+    ],
+    "left_hip": [
+     -0.1714,
+     -0.072
+    ],
+    "left_knee": [
+     0.0076,
+     -1.0628
+    ],
+    "left_shoulder": [
+     -0.8012,
+     0.4023
+    ],
+    "neck": [
+     -0.6398,
+     0.7664
+    ],
+    "nose": [
+     -1.0631,
+     1.0108
+    ],
+    "pelvis": [
+     0.0,
+     0.0042
+    ],
+    "right_ankle": [
+     0.4192,
+     -2.0522
+    ],
+    "right_elbow": [
+     -0.3387,
+     1.7155
+    ],
+    "right_hip": [
+     0.1714,
+     0.072
+    ],
+    "right_knee": [
+     0.4098,
+     -1.0458
+    ],
+    "right_shoulder": [
+     -0.4893,
+     1.1595
+    ],
+    "right_wrist": [
+     -0.3237,
+     2.2569
+    ]
+   }
+  }
+ }
+}
