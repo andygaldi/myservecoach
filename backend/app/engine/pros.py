@@ -13,8 +13,9 @@ import json
 from pathlib import Path
 
 from app.engine.context import ServeContext
+from app.engine.movement import compare_movement
 from app.engine.rules import active_rules, compute_metric_value
-from app.models import Detection, Frame, ProCheckpoint, ProComparison, ServePhase
+from app.models import Detection, Frame, MovementComparison, ProCheckpoint, ProComparison, ServePhase
 
 _PROS_DIR = Path(__file__).parent.parent.parent / "pros"
 
@@ -61,8 +62,11 @@ def compare_to_pro(
     phase_frames: dict[ServePhase, Frame | None],
     phase_detections: dict[ServePhase, list[Detection] | None],
     context: ServeContext,
+    frames: list[Frame] | None = None,
 ) -> ProComparison:
-    """Every included checkpoint of the pro's profile that this swing can read, passing ones too.
+    """Every included checkpoint of the pro's profile that this swing can read, passing ones too,
+    and, when the whole segment's `frames` are given and the profile holds the view's movement,
+    how the serve moves between the body-placed events (`app.engine.movement`).
 
     Walks `active_rules` so a shadow swing keeps skipping the checkpoints that read the ball or
     release; a checkpoint whose phase or joints were not seen is left out rather than guessed.
@@ -91,4 +95,8 @@ def compare_to_pro(
             gap=value - entry["median"],
             direction="below" if value < low else "above" if value > high else "within",
         ))
-    return ProComparison(pro_id=profile["pro_id"], name=profile["name"], checkpoints=checkpoints)
+    movement = None
+    pro_movement = profile["views"][context.view].get("movement")
+    if frames is not None and pro_movement is not None:
+        movement = MovementComparison.model_validate(compare_movement(frames, pro_movement, context.hitting, context.toss))
+    return ProComparison(pro_id=profile["pro_id"], name=profile["name"], checkpoints=checkpoints, movement=movement)

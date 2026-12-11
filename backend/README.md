@@ -24,6 +24,12 @@ The API will be available at `http://localhost:8000`.
 
 With a pro, the response (and each chunk result) gains `pro_comparison`: `pro_id`, `name` and `checkpoints`, one row per checkpoint the pro's profile includes and the swing can read, passing ones too. A row has `rule_id`, `phase`, `metric`, `measured_value` (torso lengths for distances, degrees for angles), `target` (the pro's median), `match_band`, `close_band`, `grade` (`match`, `close` or `off`), `gap` (measured minus target) and `direction` (`below`, `within` or `above` the match band). Cues, phases and the goal result are unchanged. Without `pro_id` the field is absent. A shadow swing still skips the release and ball checkpoints.
 
+When the pro's profile holds movement curves for the view, `pro_comparison` also has `movement`, read from the body with no ball or racket (so a shadow swing gets the same events):
+- `events`: clip seconds for `start` (0.4 s before release), `release` (toss wrist rising past the nose), `trophy_pose` (the front knee's deepest bend), `racket_drop` and `contact` (the hitting wrist's highest point); `null` where the body gave none.
+- `stretches`: `start_to_trophy_pose` and `trophy_pose_to_contact`, each with `start_event`, `end_event`, `start_time`, `end_time`, a `features` list and the pro's `skeleton`. A stretch the clip does not cover (for example a clip that starts less than 0.4 s before release) is left out.
+- Per feature: `feature`, `unit`, `graded`, `gap` (RMS of player minus the pro's median curve; a signed time in seconds for `release to trophy pose time`), `spread` (the pro's own spread, never below one pose in time, 1/15 s), `ratio` (gap over spread), `grade` (`match` at 1 or less, `close` up to 2, `off` beyond; `null` for ankle rise and the hitting arm after trophy pose, which are returned but not graded) and `largest_gap` (`point` of 21, `fraction` through the stretch and the signed `gap` there).
+- `skeleton`: per joint, 21 `[x, y]` points of the pro's median motion relative to the mid-hip in torso lengths, as a right-handed server (Shelton is stored mirrored). Skeleton points only.
+
 ## Shadow swing
 
 `POST /v1/analyze` takes an optional `swing` in its body, and `POST /v1/goal/session/chunk` takes it as a query parameter: `court` (default) or `shadow`. A shadow swing is a practice swing with no ball. It ignores every ball box, does not report the release phase, and skips every rule on the release phase or one that reads the ball. A `goal_rule_id` for such a rule is rejected with 400 in shadow mode.

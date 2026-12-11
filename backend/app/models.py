@@ -141,10 +141,58 @@ class ProCheckpoint(BaseModel):
     direction: Literal["below", "within", "above"]
 
 
+class LargestGap(BaseModel):
+    """Where a curve is furthest from the pro's median: `point` of the stretch's STRETCH_POINTS
+    (0 is its first event), `fraction` of the way through it, and the signed gap there (player
+    minus pro, in the feature's unit)."""
+
+    point: int
+    fraction: float
+    gap: float
+
+
+class MovementFeature(BaseModel):
+    """One feature over one stretch against the pro. `gap` is the RMS difference between the
+    player's curve and the pro's median curve (a signed time difference for a timing feature),
+    `spread` the pro's own spread over the same points (never below one pose in time), `ratio`
+    their quotient. `grade` is match at a ratio of 1 or less, close up to 2, off beyond, and None
+    for a feature that is drawn but not graded."""
+
+    feature: str
+    unit: str
+    graded: bool
+    gap: float
+    spread: float
+    ratio: float
+    grade: Literal["match", "close", "off"] | None
+    largest_gap: LargestGap | None = None
+
+
+class MovementStretch(BaseModel):
+    stretch: Literal["start_to_trophy_pose", "trophy_pose_to_contact"]
+    start_event: str
+    end_event: str
+    start_time: float
+    end_time: float
+    features: list[MovementFeature] = Field(default_factory=list)
+    # The pro's median moving skeleton over the stretch: per joint, one [x, y] per curve point,
+    # relative to the mid-hip in torso lengths, as a right-handed server (Shelton is stored
+    # mirrored). Skeleton points only; no pro footage.
+    skeleton: dict[str, list[list[float | None]]] = Field(default_factory=dict)
+
+
+class MovementComparison(BaseModel):
+    # Where each event fell, in clip seconds; None where the body gave none.
+    events: dict[str, float | None]
+    stretches: list[MovementStretch] = Field(default_factory=list)
+
+
 class ProComparison(BaseModel):
     pro_id: str
     name: str
     checkpoints: list[ProCheckpoint] = Field(default_factory=list)
+    # Left out of the JSON when the pro has no movement profile for the view.
+    movement: MovementComparison | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class AnalyzeResponse(BaseModel):

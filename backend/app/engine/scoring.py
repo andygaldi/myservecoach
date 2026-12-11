@@ -122,7 +122,7 @@ def score_segment(
             cue=firing,
         )
 
-    pro_comparison = compare_to_pro(phase_frames, phase_detections, context) if context.pro else None
+    pro_comparison = compare_to_pro(phase_frames, phase_detections, context, frames) if context.pro else None
     return AnalyzeResponse(
         cues=cues, summary=summary, phases=phases, goal_result=goal_result, pro_comparison=pro_comparison
     )
