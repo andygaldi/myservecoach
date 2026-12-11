@@ -11,7 +11,7 @@ MyServeCoach is an iOS application that analyzes tennis serve technique using vi
 - `MyServeCoach/MyServeCoach.xcodeproj` — Xcode project; shared scheme `MyServeCoach`
 - `MyServeCoach/MyServeCoach/App/` — iOS app source
 - `MyServeCoach/MyServeCoachTests/` — iOS unit tests
-- `backend/` — FastAPI service: `app/` (routers, engine), `rules.json`, `static/reference_frames/`, `tests/`, `tools/`
+- `backend/` — FastAPI service: `app/` (routers, engine), `rules.json`, `pros/` (pro profiles: numbers and skeleton points only), `static/reference_frames/`, `tests/`, `tools/`
 - `scripts/verify.sh` — pass/fail oracle for the backend and the iOS app
 - `specs/` — mission, tech stack, roadmap, off-device pipeline
 - `phases/YYYY-MM-DD-<name>/` — per-phase requirements, plan and validation
