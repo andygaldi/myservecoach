@@ -47,6 +47,8 @@ class AnalyzeRequest(BaseModel):
     goal_rule_id: str | None = None
     view: ServeView = "open_side"
     swing: Swing = "court"
+    # A pro to compare the serve with (P7i); None is Standard. Unknown ids are refused with 400.
+    pro_id: str | None = None
 
 
 class SegmentRequest(BaseModel):
@@ -122,11 +124,36 @@ class GoalResult(BaseModel):
     cue: Cue | None = None
 
 
+class ProCheckpoint(BaseModel):
+    """One checkpoint read against a pro's profile. Distances are in torso lengths and angles in
+    degrees, as the rule scores them. `gap` is measured minus target; `direction` says where the
+    reading sits against the match band: below it, above it or within it."""
+
+    rule_id: str
+    phase: ServePhase
+    metric: str
+    measured_value: float
+    target: float
+    match_band: list[float]
+    close_band: list[float]
+    grade: Literal["match", "close", "off"]
+    gap: float
+    direction: Literal["below", "within", "above"]
+
+
+class ProComparison(BaseModel):
+    pro_id: str
+    name: str
+    checkpoints: list[ProCheckpoint] = Field(default_factory=list)
+
+
 class AnalyzeResponse(BaseModel):
     cues: list[Cue] = Field(default_factory=list)
     summary: str | None = None
     phases: list[PhaseDetection] = Field(default_factory=list)
     goal_result: GoalResult | None = None
+    # Left out of the JSON when no pro was picked, so a Standard response keeps its earlier fields.
+    pro_comparison: ProComparison | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class GoalPhaseFrame(BaseModel):
@@ -140,6 +167,8 @@ class GoalChunkResult(BaseModel):
     # None when the goal's own phase was never detected in this segment — the existing
     # "frame still shows without a skeleton" tolerance, not an error case.
     phase_frame: GoalPhaseFrame | None = None
+    # Left out of the JSON when no pro was picked, so a Standard response keeps its earlier fields.
+    pro_comparison: ProComparison | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class GoalChunkResponse(BaseModel):

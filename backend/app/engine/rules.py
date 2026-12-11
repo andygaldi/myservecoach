@@ -177,6 +177,12 @@ def _passes(value: float, rule: _Rule) -> bool:
     raise AssertionError(f"unreachable comparison: {rule.comparison!r}")
 
 
+def active_rules(view: str, swing: str) -> list[_Rule]:
+    """The rules that apply to a camera view and swing, in rules.json order: the single place that
+    decides which checkpoints run, so the pass/fail check and the pro comparison never disagree."""
+    return [r for r in _RULES if r.view == view and not (swing == "shadow" and skipped_in_shadow(r))]
+
+
 def evaluate_rules(
     phase_frames: dict[ServePhase, Frame | None],
     phase_detections: dict[ServePhase, list[Detection] | None] | None = None,
@@ -185,11 +191,7 @@ def evaluate_rules(
 ) -> list[Cue]:
     phase_detections = phase_detections or {}
     cues = []
-    for rule in _RULES:
-        if rule.view != view:
-            continue
-        if swing == "shadow" and skipped_in_shadow(rule):
-            continue
+    for rule in active_rules(view, swing):
         frame = phase_frames.get(rule.phase)
         if frame is None:
             continue
