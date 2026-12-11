@@ -185,7 +185,9 @@ def test_the_committed_profiles_are_what_the_tool_builds_from_the_committed_fixt
         committed = json.loads((DEFAULT_OUT / f"{pid}.json").read_text())
         # Other views may be merged into the file later; only behind_server is built here.
         assert {k: v for k, v in committed.items() if k != "views"} == {k: v for k, v in built.items() if k != "views"}
-        assert committed["views"]["behind_server"] == json.loads(json.dumps(built["views"]["behind_server"]))
+        # Movement curves are built by pro_movement.py and tested in test_pro_movement.py.
+        committed_view = {k: v for k, v in committed["views"]["behind_server"].items() if k != "movement"}
+        assert committed_view == json.loads(json.dumps(built["views"]["behind_server"]))
 
 
 def test_the_tool_writes_one_file_per_pro(tmp_path, monkeypatch):
@@ -201,3 +203,11 @@ def test_a_run_for_one_view_leaves_the_other_views_numbers_in_the_file(tmp_path,
     written = json.loads((tmp_path / "ben_shelton.json").read_text())
     assert written["views"]["open_side"] == {"marker": 1}
     assert written["views"]["behind_server"]["serves_fitted"] == 9
+
+
+def test_a_positions_run_leaves_the_views_movement_curves_in_the_file(tmp_path, monkeypatch):
+    # P7i part 6a: movement is built by pro_movement.py; rebuilding positions must not erase it.
+    (tmp_path / "ben_shelton.json").write_text(json.dumps({"views": {"behind_server": {"movement": {"marker": 1}}}}))
+    monkeypatch.setattr(sys, "argv", ["pro_profile.py", "--out-dir", str(tmp_path)])
+    pro_profile.main()
+    assert json.loads((tmp_path / "ben_shelton.json").read_text())["views"]["behind_server"]["movement"] == {"marker": 1}

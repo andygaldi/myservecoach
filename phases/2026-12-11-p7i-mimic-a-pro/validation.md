@@ -53,3 +53,48 @@ Rule-variant layout: no rule copies; see the roadmap note. Both profiles load wi
 - `tests/test_pro_layer.py` (17 tests) and `tests/test_pro_engine_grades.py` (2) were run against 13 deliberate breaks: shadow swing ignored by the comparison, the included flag ignored, passing checkpoints dropped, direction swapped, view check dropped, unknown pro accepted, `pro_comparison` always emitted, chunk endpoint ignoring or not validating the pro, analyze endpoint ignoring the pro, a band edge made exclusive, and detections dropped. Each failed at least one test (the first break only after adding the test that calls the comparison directly with unblanked shadow phases, because `score_segment` already blanks them); restored code passes. Ten consecutive passes. Full backend suite 494 passed, 3 skipped, with 3 test modules (`test_lift_motionbert`, `test_pro_footage`, `test_serve_movement`) not collected locally because a stray `tests` package in the local venv shadows the repo's; CI is unaffected. `ruff check` clean.
 - Without a pro the JSON keeps exactly `cues`, `summary`, `phases`, `goal_result` (`pro_comparison` is declared with `exclude_if` null).
 - Per-test failure, one targeted break each: a pro that alters a cue fails `test_a_pro_changes_no_cue_no_phase_and_no_goal_result`; a profile entry with the wrong metric fails `test_the_committed_profiles_ride_rules_json_without_copying_it`; the comparison walking court rules in a shadow swing fails `test_the_comparison_itself_skips_what_a_shadow_swing_cannot_read` (the end-to-end shadow test cannot fail from the comparison's own filter, because `score_segment` strips release and ball boxes first, and says so); `pro_comparison` always emitted fails `test_without_a_pro_the_response_has_exactly_the_fields_it_had_before`. The other tests were each broken by the 13 breaks above.
+
+## Part 6a — Step zero: movement (behind the server)
+
+Source: the same 9 Alcaraz and 11 Shelton court-level behind serves as part 2 (7 and 9 fitted, 2 each held out; Shelton mirrored). Events come from the engine's body rules (`app/engine/movement.py`), not the hand labels. Run: `python backend/tools/pro_movement.py --view behind_server`.
+
+**Held-out serves against their own profile** (8 graded features in each of 2 stretches, plus the release to trophy pose time: 34 readings per pro). Alcaraz 30 match, 4 close, 0 off; Shelton 34 match, 0 close, 0 off. Against the other pro's profile the same serves grade 18 match, 11 close, 5 off (Alcaraz's serves against Shelton) and 19 match, 13 close, 2 off (Shelton's against Alcaraz). The first condition holds.
+
+**Features that separate the pros.** Each pro's median curve graded against the other's profile (shown as Shelton against Alcaraz, then the reverse):
+
+| Stretch | Feature | Grades |
+|---|---|---|
+| start to trophy pose | release to trophy pose time (Alcaraz 0.533 s, Shelton 0.267 s, spread 0.067 s) | off, off |
+| start to trophy pose | front knee angle | close, off |
+| start to trophy pose | feet apart, shoulder coil | close, match |
+| start to trophy pose | toss arm from vertical, trunk side lean | close, close |
+| start to trophy pose | back knee angle, hips over the front foot, hip-shoulder separation | match, match |
+| trophy pose to contact | all 8 graded features | match, match |
+
+One feature grades off in both directions (the release to trophy pose time) and two grade off in at least one (that and the start-to-trophy front knee angle). Part 2 read separation as "off in both directions" (picking the other pro changes the grade of a typical serve of either), and this gate follows it: **1 of the 2 needed. STOP before 6b.** On the looser either-direction reading the count is exactly 2, and that one rests on the pros' spreads differing (Shelton's front knee spread is 15 degrees, Alcaraz's 11), not on a larger gap. The decision to continue is the captain's.
+
+**Reading.** Trophy pose to contact separates nothing: that stretch lasts 0.3 to 0.4 s, so one pose in time (the measuring error floor on every spread) moves the toss arm by 45 to 60 degrees and the knees by 22 to 29, wider than the pros differ. The start stretch is where they differ: Alcaraz takes about twice as long from release to trophy pose (0.53 s against 0.27 s), and the front knee is the one curve that differs beyond Shelton's wider spread. The error floor, not the pros' own consistency, sets most trophy-to-contact spreads (for Alcaraz the standard deviation of the front knee is 5.0 degrees against an error of 22.2). The floor is the rule set for the layer; a finer floor would need more than 15 poses a second.
+
+## Part 6a — Events and the release gate (MYSE-62)
+
+The same 20 labeled serves, body-placed time minus hand label, in seconds:
+
+| Event | placed | median | p90 | max | within one frame (1/30 s) |
+|---|---|---|---|---|---|
+| release | 20 of 20 | 0.036 | 0.119 | 0.165 | 10 of 20 |
+| trophy_pose | 20 of 20 | 0.037 | 0.064 | 0.067 | 9 of 20 |
+| racket_drop | 20 of 20 | 0.035 | 0.284 | 0.304 | 10 of 20 |
+| contact | 20 of 20 | 0.011 | 0.038 | 0.041 | 17 of 20 |
+| current detector's release (with ball boxes) | 20 of 20 | 0.063 | 0.251 | 0.660 | 4 of 20 |
+
+**Does the body-placed release also serve MYSE-62?** Partly. That task's goal is a release within one sampled frame of the label on all 20 serves. The body rule gets 10 of 20 within one frame and none worse than 0.165 s, against 4 of 20 and a worst of 0.660 s for the detector (it places `shelton_behind_dec25_04642` on the trophy-pose frame; the body rule is 0.01 s from the label there). It is a large improvement and fixes the serve that cost part 3 a grade, but it does not meet one frame on 10 serves; the misses are mostly late (Shelton's release reads about 0.1 s after the label on 6 of 11 serves). MYSE-62 stays open for that residual, with the body rule as the better starting point; 6a did not change `detect_phases`.
+
+Racket drop is the weak event: Shelton's drop reads 0.25 to 0.30 s before the label on 9 of 11 serves (the forearm's furthest swing from vertical comes early for him), Alcaraz's within 0.04 s. Nothing grades or times racket drop in 6a, so this changes no result; 6b's replay tick would show it wrong for Shelton, and the timeline should not tick it until it is fixed.
+
+## Part 6a — Run notes
+
+- `tests/test_pro_movement.py` (55 tests) and the added case in `tests/test_pro_profile.py` were run against 24 deliberate breaks: contact at the lowest wrist, a start lead of 0.3 s, trophy pose at the straightest knee, release not a crossing, a stretch without its end point, match ratio 1.5, close ratio 3, the smallest gap reported as the largest, feet apart signed, shoulder coil sign flipped, ankle rise graded, skeleton y not in torso lengths, a stretch outside the clip kept, the timing ratio signed, the half-coverage rule dropped, an ungraded feature keeping a grade, movement never built, frames not passed to the comparison, the error floor dropped from the spread, the timing floor dropped, held-out serves fitted, the gate counting either direction, a pro's own held-out serves ignored by the gate, and the positions tool erasing movement. The last survived until a test with a pro whose own held-out serves grade off was added; each then failed at least one test. Ten consecutive passes of both files (73 tests).
+- `tools/serve_movement.normalize` now calls the engine's `resample`; its 172 tests (`test_serve_movement`, `test_us_open_serves`, `test_pro_footage`, `test_lift_motionbert`) pass.
+- Without a pro the JSON is unchanged. With a pro, `pro_comparison.movement` is added (about 8 KB of skeleton points per response).
+- The positions tool (`pro_profile.py`) keeps a view's `movement` when it rewrites the file.
+

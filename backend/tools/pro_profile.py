@@ -240,8 +240,13 @@ def main() -> int:
     for pid, profile in profiles.items():
         path = args.out_dir / f"{pid}.json"
         if path.exists():
-            # A run for one view must leave the other views' numbers as committed.
-            profile["views"] = {**json.loads(path.read_text()).get("views", {}), **profile["views"]}
+            # A run for one view must leave the other views' numbers as committed, and the view's
+            # own movement curves, which pro_movement.py owns.
+            existing = json.loads(path.read_text()).get("views", {})
+            for view, built in profile["views"].items():
+                if "movement" in existing.get(view, {}):
+                    built["movement"] = existing[view]["movement"]
+            profile["views"] = {**existing, **profile["views"]}
         path.write_text(json.dumps(profile, indent=1) + "\n")
     return 0 if ok else 1
 

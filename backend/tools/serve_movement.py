@@ -39,6 +39,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from app.engine.angles import angle_xy, compute_angle, segment_angle_from_vertical, torso_length
+from app.engine.movement import resample
 from app.models import Frame
 from tools import us_open_serves as uo
 from tools.us_open_serves import J
@@ -149,15 +150,14 @@ def normalize(times: np.ndarray, values: np.ndarray, events: dict[str, float | N
     consecutive EVENTS, each segment from its start up to (not including) its end, then the
     contact value last. A segment whose ends are missing or fall outside the clip is NaN."""
     out = np.full(len(SEGMENTS) * POINTS_PER_SEGMENT + 1, np.nan)
-    ok = ~np.isnan(values)
     for s, (a, b) in enumerate(SEGMENTS):
         ta, tb = events.get(a), events.get(b)
         if ta is None or tb is None or ta < times[0] - 1e-9 or tb > times[-1] + 1e-9 or tb <= ta:
             continue
         at = ta + (tb - ta) * np.arange(POINTS_PER_SEGMENT) / POINTS_PER_SEGMENT
-        out[s * POINTS_PER_SEGMENT:(s + 1) * POINTS_PER_SEGMENT] = np.interp(at, times[ok], values[ok])
+        out[s * POINTS_PER_SEGMENT:(s + 1) * POINTS_PER_SEGMENT] = resample(times, values, at)
     if events.get("contact") is not None:
-        out[-1] = np.interp(events["contact"], times[ok], values[ok])
+        out[-1] = resample(times, values, np.array([events["contact"]]))[0]
     return out
 
 
