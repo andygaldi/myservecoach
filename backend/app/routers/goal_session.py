@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from app.models import Frame, GoalChunkResponse, GoalChunkResult, GoalPhaseFrame, ServeView, Swing
 from app.engine.phases import MIN_PEAK_SEPARATION_SECONDS, segment_serves_with_peaks, slice_detections_by_segments
 from app.engine.context import ServeContext
+from app.engine.pros import UnknownPro, validate_pro
 from app.engine.scoring import UnknownGoalRuleId, score_segment, validate_goal_rule_id, without_ball
 from app.routers.segment import DEFAULT_STRIDE
 from app.services import goal_session_buffer
@@ -40,6 +41,7 @@ def goal_session_chunk(  # sync def, not async — see latency note below
     is_final: bool = False,
     view: ServeView = "open_side",
     swing: Swing = "court",
+    pro_id: str | None = None,
     pose_model: RTMPoseModel = Depends(get_pose_model),
     detection_model: ObjectDetectionModel = Depends(get_object_detection_model),
 ) -> GoalChunkResponse:
@@ -55,10 +57,11 @@ def goal_session_chunk(  # sync def, not async — see latency note below
     """
     # `view` is the recording angle; a goal of the other angle's rule set is refused here, so a
     # session never scores against a rule that cannot fire from this camera position.
-    context = ServeContext(view=view, swing=swing)
+    context = ServeContext(view=view, swing=swing, pro=pro_id)
     try:
         validate_goal_rule_id(goal_rule_id, context)
-    except UnknownGoalRuleId as e:
+        validate_pro(context)
+    except (UnknownGoalRuleId, UnknownPro) as e:
         raise HTTPException(400, str(e))
 
     with tempfile.NamedTemporaryFile(suffix=".mov", delete=False) as tmp:
@@ -110,7 +113,12 @@ def goal_session_chunk(  # sync def, not async — see latency note below
                     ),
                 )
             results.append(
-                GoalChunkResult(segment_index=i, goal_result=scored.goal_result, phase_frame=phase_frame)
+                GoalChunkResult(
+                    segment_index=i,
+                    goal_result=scored.goal_result,
+                    phase_frame=phase_frame,
+                    pro_comparison=scored.pro_comparison,
+                )
             )
         buffer.reported_count = confirmed_count
 

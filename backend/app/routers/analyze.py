@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from app.engine.pros import UnknownPro
 from app.engine.context import ServeContext
 from app.models import AnalyzeRequest, AnalyzeResponse
 from app.engine.scoring import UnknownGoalRuleId, score_segment
@@ -13,7 +14,7 @@ async def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
             request.frames,
             request.detections,
             goal_rule_id=request.goal_rule_id,
-            context=ServeContext(view=request.view, swing=request.swing),
+            context=ServeContext(view=request.view, swing=request.swing, pro=request.pro_id),
         )
-    except UnknownGoalRuleId as e:
+    except (UnknownGoalRuleId, UnknownPro) as e:
         raise HTTPException(400, str(e))

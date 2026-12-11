@@ -13,3 +13,13 @@ Parts, built in order (see `specs/roadmap.md`): 1 roadmap edit (done), 2 profile
 7. Step zero: a checkpoint separates the pros when both included it and each pro's median falls outside the other's match band, so picking the other pro would change the grade of a pro's typical serve (the roadmap preview's own reading). The stricter count, where match bands may not overlap at all, is reported beside it. Fewer than `MIN_SEPARATING` (2) separating checkpoints means stop: the report says STOP and the exit code is 1; profiles are still written.
 8. Output: `backend/pros/<pro_id>.json`, with each view's footage dates, counts, rules and skeleton under `views[<view>]`; a run for one view merges into the file and leaves other views as they were; and the step-zero report in `validation.md`.
 9. Tests: `tests/test_pro_profile.py`.
+
+## Part 3 — Engine pro layer (MYS-73)
+
+1. `ServeContext.pro` (a pro id or None). `app/engine/pros.py` loads `backend/pros/<pro_id>.json` at import, owns `grade`/`in_band` (the profile tool imports them), validates a pro (`UnknownPro`, a 400 for an unknown id or one with no profile for the context's view) and builds the comparison.
+2. `pro_id` on `AnalyzeRequest` and as a query parameter on `/v1/goal/session/chunk`; both validate before doing work, like the goal view check.
+3. `AnalyzeResponse.pro_comparison` and `GoalChunkResult.pro_comparison`: pro id, name and per included checkpoint rule id, phase, metric, measured value (rule's own form, so torso lengths for distances), target (the pro's median), match and close bands, grade, gap (measured minus target) and direction (below, within or above the match band). Passing checkpoints are included. Without a pro the field is left out of the JSON, so a Standard response is unchanged.
+4. The comparison walks `rules.active_rules(view, swing)`, the same list `evaluate_rules` uses, so a shadow swing keeps skipping the release and ball checks. A checkpoint whose phase or joints were not seen is left out.
+5. Rule-variant layout: see the roadmap's P7i note. No rule is copied; the pro is a lookup layer. `Dockerfile` copies `pros/`.
+6. `tools/pro_engine_grades.py` grades the held-out serves through `score_segment` with a pro set.
+7. Tests: `tests/test_pro_layer.py`, `tests/test_pro_engine_grades.py`.

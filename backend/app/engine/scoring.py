@@ -2,6 +2,7 @@ from app.engine.context import DEFAULT_CONTEXT, ServeContext
 from app.models import AnalyzeResponse, Detection, Frame, GoalResult, PhaseDetection, ServePhase
 from app.engine.goal_cues import directional_spoken_cue
 from app.engine.phases import detect_phases
+from app.engine.pros import compare_to_pro, validate_pro
 from app.engine.rules import RULE_IDS, RULES_BY_ID, compute_metric_value, evaluate_rules, skipped_in_shadow
 
 _GOAL_PASS_MESSAGE = {"court": "Nice serve — goal met!", "shadow": "Nice swing — goal met!"}
@@ -56,6 +57,7 @@ def score_segment(
     """
     if goal_rule_id is not None:
         validate_goal_rule_id(goal_rule_id, context)
+    validate_pro(context)
 
     if context.shadow:
         detections = without_ball(detections)
@@ -120,4 +122,7 @@ def score_segment(
             cue=firing,
         )
 
-    return AnalyzeResponse(cues=cues, summary=summary, phases=phases, goal_result=goal_result)
+    pro_comparison = compare_to_pro(phase_frames, phase_detections, context) if context.pro else None
+    return AnalyzeResponse(
+        cues=cues, summary=summary, phases=phases, goal_result=goal_result, pro_comparison=pro_comparison
+    )

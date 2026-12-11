@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_serializer
 
 # Where the camera stands relative to the server. Separate from handedness: joint names are
 # anatomical, so a camera move changes which motion cues are readable, not which joint is which.
@@ -47,6 +47,8 @@ class AnalyzeRequest(BaseModel):
     goal_rule_id: str | None = None
     view: ServeView = "open_side"
     swing: Swing = "court"
+    # A pro to compare the serve with (P7i); None is Standard. Unknown ids are refused with 400.
+    pro_id: str | None = None
 
 
 class SegmentRequest(BaseModel):
@@ -122,11 +124,48 @@ class GoalResult(BaseModel):
     cue: Cue | None = None
 
 
+class ProCheckpoint(BaseModel):
+    """One checkpoint read against a pro's profile. Distances are in torso lengths and angles in
+    degrees, as the rule scores them. `gap` is measured minus target; `direction` says where the
+    reading sits against the match band: below it, above it or within it."""
+
+    rule_id: str
+    phase: ServePhase
+    metric: str
+    measured_value: float
+    target: float
+    match_band: list[float]
+    close_band: list[float]
+    grade: Literal["match", "close", "off"]
+    gap: float
+    direction: Literal["below", "within", "above"]
+
+
+class ProComparison(BaseModel):
+    pro_id: str
+    name: str
+    checkpoints: list[ProCheckpoint] = Field(default_factory=list)
+
+
+def _without_empty_pro_comparison(model: BaseModel, handler):
+    """Serializes without `pro_comparison` when no pro was picked, so a Standard response keeps
+    exactly the fields it had before the pro layer."""
+    data = handler(model)
+    if data.get("pro_comparison") is None:
+        data.pop("pro_comparison", None)
+    return data
+
+
 class AnalyzeResponse(BaseModel):
     cues: list[Cue] = Field(default_factory=list)
     summary: str | None = None
     phases: list[PhaseDetection] = Field(default_factory=list)
     goal_result: GoalResult | None = None
+    pro_comparison: ProComparison | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler):
+        return _without_empty_pro_comparison(self, handler)
 
 
 class GoalPhaseFrame(BaseModel):
@@ -140,6 +179,11 @@ class GoalChunkResult(BaseModel):
     # None when the goal's own phase was never detected in this segment — the existing
     # "frame still shows without a skeleton" tolerance, not an error case.
     phase_frame: GoalPhaseFrame | None = None
+    pro_comparison: ProComparison | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler):
+        return _without_empty_pro_comparison(self, handler)
 
 
 class GoalChunkResponse(BaseModel):

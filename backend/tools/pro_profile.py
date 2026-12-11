@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from app.engine.angles import angle_xy, torso_length
+from app.engine.pros import grade, in_band  # noqa: F401  (grade is re-exported for the tests)
 from tools.analyze_angles import nearest_frame, one_frame_error_p90, measure_fixtures, rule_metrics
 
 _BACKEND = Path(__file__).parent.parent
@@ -67,18 +68,6 @@ def make_bands(fit: list[float], errors: list[float], metric: str) -> dict:
         "n": len(fit), "median": round(median, 4), "spread": round(spread, 4), "error": round(error, 4),
         "match_band": band(half), "close_band": band(2 * half), "included": len(fit) >= MIN_PROFILE_SERVES,
     }
-
-
-def in_band(value: float, entry: dict) -> bool:
-    low, high = entry["match_band"]
-    return low <= value <= high
-
-
-def grade(value: float, entry: dict) -> str:
-    if in_band(value, entry):
-        return "match"
-    low, high = entry["close_band"]
-    return "close" if low <= value <= high else "off"
 
 
 def median_skeleton(frames_by_serve: list[tuple[list, float]]) -> dict | None:
