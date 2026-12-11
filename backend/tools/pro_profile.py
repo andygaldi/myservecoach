@@ -9,7 +9,7 @@ Footage stays out of git; so do source links.
 Usage:
     python backend/tools/pro_profile.py --view behind_server            # writes backend/pros/<pro_id>.json
     python backend/tools/pro_profile.py --view behind_server --report phases/.../step-zero.md
-Profiles are always written; exits 1 after printing STOP when fewer than MIN_SEPARATING
+Profiles are always written, one view merged into any existing file; exits 1 after printing STOP when fewer than MIN_SEPARATING
 checkpoints separate the pros.
 """
 
@@ -124,7 +124,8 @@ def build_profiles(
         rules = {}
         for m in metrics:
             fit = [per_serve[s][m.id]["value"] for s in fit_ids if m.id in per_serve[s]]
-            errors = [per_serve[s][m.id]["error"] for s in per_serve if m.id in per_serve[s]]
+            # Held-out serves stay out of everything that sets a band, the measuring error included.
+            errors = [per_serve[s][m.id]["error"] for s in fit_ids if m.id in per_serve[s]]
             if not fit:
                 continue
             rules[m.id] = {"phase": m.phase, "metric": m.metric, **make_bands(fit, errors, m.metric)}
@@ -142,12 +143,13 @@ def build_profiles(
             "name": name,
             "source_handedness": first["handedness"],
             "mirrored": first["mirrored"],
-            "footage_dates": sorted({serves[s]["date"] for s in per_serve}),
-            "view": view,
-            "serves_fitted": len(fit_ids),
-            "serves_held_out": len(held_ids),
-            "rules": rules,
-            "skeleton": skeleton,
+            "views": {view: {
+                "footage_dates": sorted({serves[s]["date"] for s in per_serve}),
+                "serves_fitted": len(fit_ids),
+                "serves_held_out": len(held_ids),
+                "rules": rules,
+                "skeleton": skeleton,
+            }},
         }
     return profiles
 
@@ -159,9 +161,10 @@ def held_out_grades(profiles: dict[str, dict], labels: dict, fixtures_dir: Path,
     out: dict[str, dict] = {}
     for name, per_serve in measure_fixtures(held, fixtures_dir, detections_dir, rule_metrics(view), view=view).items():
         profile = profiles[pro_id(name)]
+        rules = profile["views"][view]["rules"]
         out[profile["pro_id"]] = {
-            sid: {rid: grade(r["value"], profile["rules"][rid]) for rid, r in reads.items()
-                  if profile["rules"].get(rid, {}).get("included")}
+            sid: {rid: grade(r["value"], rules[rid]) for rid, r in reads.items()
+                  if rules.get(rid, {}).get("included")}
             for sid, reads in per_serve.items()
         }
     return out
@@ -184,16 +187,19 @@ def separating(a: dict, b: dict) -> dict[str, dict]:
     return out
 
 
-def step_zero_report(profiles: dict[str, dict], held: dict | None = None) -> tuple[str, bool]:
+def step_zero_report(
+    profiles: dict[str, dict], held: dict | None = None, view: str = "behind_server"
+) -> tuple[str, bool]:
     """The step-zero text and whether the pros separate on at least MIN_SEPARATING checkpoints."""
     a, b = (profiles[k] for k in sorted(profiles))
-    sep = separating(a, b)
-    lines = [f"Step zero, {a['view']}: {a['name']} ({a['serves_fitted']} fitted, {a['serves_held_out']} held out) "
-             f"against {b['name']} ({b['serves_fitted']} fitted, {b['serves_held_out']} held out)", ""]
+    va, vb = a["views"][view], b["views"][view]
+    sep = separating(va, vb)
+    lines = [f"Step zero, {view}: {a['name']} ({va['serves_fitted']} fitted, {va['serves_held_out']} held out) "
+             f"against {b['name']} ({vb['serves_fitted']} fitted, {vb['serves_held_out']} held out)", ""]
     lines.append("| Checkpoint | Phase | " + " | ".join(f"{p['name']} median [match band]" for p in (a, b)) + " | Separates | Bands disjoint |")
     lines.append("|---|---|---|---|---|---|")
-    for rid, ra in a["rules"].items():
-        rb = b["rules"].get(rid)
+    for rid, ra in va["rules"].items():
+        rb = vb["rules"].get(rid)
         if rb is None:
             continue
         cells = [
@@ -234,13 +240,19 @@ def main() -> int:
     if len(profiles) < 2:
         print(f"STOP: need two pros with {args.view} fixtures, found {len(profiles)}")
         return 1
-    report, ok = step_zero_report(profiles, held_out_grades(profiles, labels, args.fixtures, args.detections, args.view))
+    report, ok = step_zero_report(
+        profiles, held_out_grades(profiles, labels, args.fixtures, args.detections, args.view), args.view
+    )
     print(report)
     if args.report:
         args.report.write_text(report + "\n")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     for pid, profile in profiles.items():
-        (args.out_dir / f"{pid}.json").write_text(json.dumps(profile, indent=1) + "\n")
+        path = args.out_dir / f"{pid}.json"
+        if path.exists():
+            # A run for one view must leave the other views' numbers as committed.
+            profile["views"] = {**json.loads(path.read_text()).get("views", {}), **profile["views"]}
+        path.write_text(json.dumps(profile, indent=1) + "\n")
     return 0 if ok else 1
 
 
