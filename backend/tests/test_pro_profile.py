@@ -182,7 +182,10 @@ def test_the_real_pros_separate_on_toss_arm_from_vertical_at_trophy_pose():
 
 def test_the_committed_profiles_are_what_the_tool_builds_from_the_committed_fixtures():
     for pid, built in _profiles().items():
-        assert json.loads((DEFAULT_OUT / f"{pid}.json").read_text()) == json.loads(json.dumps(built))
+        committed = json.loads((DEFAULT_OUT / f"{pid}.json").read_text())
+        # Other views may be merged into the file later; only behind_server is built here.
+        assert {k: v for k, v in committed.items() if k != "views"} == {k: v for k, v in built.items() if k != "views"}
+        assert committed["views"]["behind_server"] == json.loads(json.dumps(built["views"]["behind_server"]))
 
 
 def test_the_tool_writes_one_file_per_pro(tmp_path, monkeypatch):

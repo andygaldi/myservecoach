@@ -32,8 +32,9 @@ DEFAULT_DETECTIONS = _BACKEND / "tests" / "fixtures" / "pro_serves_detections"
 DEFAULT_OUT = _BACKEND / "pros"
 
 SCHEMA_VERSION = 1
-# A rule is only given bands when this many fitted serves of the pro read it. Below it the median
-# and spread are one lucky serve's: ball rules read in 1 of 20 pro serves.
+# A rule is marked `included` when at least this many fitted serves of the pro read it; every rule
+# any fitted serve reads still carries its numbers. Below it the median and spread are a few
+# serves' luck: the 2 ball rules and racket depth fall under it.
 MIN_PROFILE_SERVES = 5
 # A pair of pros must separate on this many included checkpoints, or the positions do not tell
 # them apart and P7i stops before any app screen.

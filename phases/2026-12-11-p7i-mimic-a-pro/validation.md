@@ -7,7 +7,7 @@
 | Profiles build from the committed fixtures; bands never narrower than measuring error; two serves per pro held out; step-zero gate | `scripts/verify.sh backend` (`tests/test_pro_profile.py`) |
 | Committed profiles match a fresh build | same test file |
 | Step-zero report | `python backend/tools/pro_profile.py --view behind_server` |
-| No rule, engine or app change | `git diff develop` touches only `backend/tools`, `backend/pros`, `backend/tests`, `phases`, `specs/roadmap.md` |
+| No rule, engine or app change | `git diff develop` touches only `backend/tools`, `backend/pros`, `backend/tests`, `phases`, `specs/roadmap.md` and the `backend/pros/` line of `CLAUDE.md`'s layout |
 
 ## Part 2 — Step-zero report (behind the server)
 
