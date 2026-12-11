@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from app.engine.angles import angle_xy, torso_length
-from app.engine.pros import grade, in_band  # noqa: F401  (grade is re-exported for the tests)
+from app.engine.pros import grade, in_band
 from tools.analyze_angles import nearest_frame, one_frame_error_p90, measure_fixtures, rule_metrics
 
 _BACKEND = Path(__file__).parent.parent

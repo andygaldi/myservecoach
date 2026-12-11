@@ -3,8 +3,8 @@
 Rule-variant layout, chosen here as the first variant lands (the P10 and P14 notes ask for one):
 rules.json holds one copy of each rule per view, and every other axis is a lookup, never a copy of
 the rules. Variants resolve in the order view, mode, serve type, then pro. The view and the swing
-(mode) pick the rules (`rules.active_rules`); a serve type would pick a threshold set the same way;
-the pro is a layer on top, `pros/<pro_id>.json` keyed by view and rule id, so a profile can leave a
+pick the rules (`rules.active_rules`); a mode (P10, Pro 2D or 3D) or a serve type (P14) would pick a
+threshold set the same way; the pro is a layer on top, `pros/<pro_id>.json` keyed by view and rule id, so a profile can leave a
 checkpoint out where the pro is inconsistent. A pro never changes which rules run or whether a cue
 fires; it adds `pro_comparison` beside them.
 """

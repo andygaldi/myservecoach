@@ -177,9 +177,7 @@ def test_a_shadow_swing_with_a_pro_still_skips_the_release_checks():
     assert all(c.phase.value != "release" for c in scored.pro_comparison.checkpoints)
 
 
-def test_a_shadow_swing_ignores_the_ball_when_a_pro_is_picked(monkeypatch):
-    # A profile that includes the ball checkpoints: shadow must still skip them, because
-    # active_rules decides what runs and the pro only reads what ran.
+def _shelton_profile_with_ball_checkpoints(monkeypatch) -> list[str]:
     profile = copy.deepcopy(pros.PROFILES["ben_shelton"])
     ball_rules = [r.id for r in RULES_BY_ID.values() if r.view == "behind_server" and r.metric.startswith("ball")]
     assert ball_rules
@@ -190,6 +188,13 @@ def test_a_shadow_swing_ignores_the_ball_when_a_pro_is_picked(monkeypatch):
             "included": True,
         }
     monkeypatch.setitem(pros.PROFILES, "ben_shelton", profile)
+    return ball_rules
+
+
+def test_a_shadow_swing_with_a_pro_shows_no_ball_checkpoint_end_to_end(monkeypatch):
+    # Proves the end-to-end behavior only: score_segment already strips ball boxes in a shadow
+    # swing, so this cannot fail from the comparison's own filter (the next test covers that).
+    ball_rules = _shelton_profile_with_ball_checkpoints(monkeypatch)
     frames, detections = _serve(SHELTON_BALL_SERVE)
 
     court = score_segment(frames, detections, context=ServeContext(view="behind_server", pro="ben_shelton"))
@@ -199,18 +204,22 @@ def test_a_shadow_swing_ignores_the_ball_when_a_pro_is_picked(monkeypatch):
     assert not set(ball_rules) & {c.rule_id for c in shadow.pro_comparison.checkpoints}
 
 
-def test_the_comparison_itself_skips_what_a_shadow_swing_cannot_read():
+def test_the_comparison_itself_skips_what_a_shadow_swing_cannot_read(monkeypatch):
     # score_segment already blanks release and the ball in a shadow swing; the comparison must not
-    # depend on that, so it is called here with the unblanked phases of a real serve.
+    # depend on that, so it is called here with the unblanked phases and ball boxes of a real serve,
+    # against a profile that includes the ball checkpoints.
+    ball_rules = _shelton_profile_with_ball_checkpoints(monkeypatch)
     frames, detections = _serve(SHELTON_BALL_SERVE)
     phase_frames = detect_phases(frames, detections, ServeContext(view="behind_server"))
     assert phase_frames[ServePhase.release] is not None
     by_id = {id(f): d for f, d in zip(frames, detections)}
     phase_detections = {p: by_id[id(f)] for p, f in phase_frames.items() if f is not None}
 
+    court = pros.compare_to_pro(phase_frames, phase_detections, ServeContext(view="behind_server", pro="ben_shelton"))
     shadow = pros.compare_to_pro(phase_frames, phase_detections,
                                  ServeContext(view="behind_server", swing="shadow", pro="ben_shelton"))
 
+    assert set(ball_rules) <= {c.rule_id for c in court.checkpoints}
     assert [c.rule_id for c in shadow.checkpoints] == BEHIND_CHECKPOINTS[2:]
 
 
