@@ -470,6 +470,26 @@ Adds timing and coordination feedback to Pro 2D Assessment. Over 5 to 10 serves,
 
 **Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; timing grades on each pro's held-out serves; one on-court Assessment with the timing feedback shown. Tests use realistic fixtures, and each is shown failing against broken code.
 
+### Phase P7l — Serve Speed (2D) ⬜
+
+Shows each serve's speed in Pro 2D Assessment and Set Goal, from the behind-server video, checked against a radar. No affordable device reads spin reliably (research: MYS-90). Spin type and axis tilt come from the same flight fit, with rpm only as a rough band.
+
+**How.** The behind-server clip already shows the far court. The court lines (baseline, service line, center line) give the camera's position. The ball is tracked from contact toward the net, and a flight model with gravity and air drag is fitted from the contact point to the tracked positions. The result is the speed leaving the racket, the number a radar reports, in km/h or mph.
+
+**Step zero: measure before building.** One court session filmed from behind at 60 fps or faster, with a radar reading for each of about 20 serves. The video speed ships only if it lands within 5 km/h of the radar on held-out serves. If it misses, the phase imports the radar's readings instead (its app exports a spreadsheet), paired with serves by clock time. Tracked in the Linear project "Phase P7l — Serve Speed (2D)" as MYS-94.
+
+**Spin from the flight.** After speed passes, the same fit adds a sideways and an up-down bend. Side spin bends the flight sideways; topspin makes it dive faster than gravity and drag explain. From those, the phase reports spin type (flat, slice or kick) and the axis tilt, with rpm only as a band. Spin around the flight line bends nothing and is not read. Check: about 30 serves the player labels flat, slice or kick; the type must match on at least 4 in 5 held-out serves. Rpm is shown only if it agrees with a frame count of a marked ball filmed at 240 fps close to contact.
+
+**Capture.** Pro 2D records at 720×1280, 30 fps. At 30 fps the first 0.3 s of flight is 9 frames; at 60 fps, 18. Filming faster for the ball keeps pose sampled at 30 fps, so serve counting stays as tuned.
+
+**Ball tracking.** The current detector (`yolo11n` at full size) finds the served ball in about 60% of frames in the first 0.3 s after contact. A tennis-ball tracker is the fallback if the fit needs more points.
+
+**What players see.** Speed for each serve on Assessment results and history, and the session's median and best. Set Goal can say the speed after each serve. Pro reference speeds come from the US Open dataset (MYS-83), only if that data reads well.
+
+**Scope.** Behind view only; the open side is checked later. Requires P7b and P7d. Lite is untouched.
+
+**Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; the step-zero report against the radar; one on-court Assessment with speeds shown.
+
 **Pro 3D Mode Foundation (P8–P9)** — adds a stereo rig and true 3D angles for Mode 3 (Pro 3D). Mac + two USB webcams; no Jetson hardware needed. Benefits from P7b, which establishes per-view rule sets and angle selection before a second physical camera is introduced.
 
 ### Phase P8 — Stereo Camera Rig & Calibration ⬜
