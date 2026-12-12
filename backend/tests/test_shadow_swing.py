@@ -25,7 +25,7 @@ from httpx import ASGITransport, AsyncClient
 import app.engine.rules as rules_module
 from app.engine.context import ServeContext
 from app.engine.phases import segment_serves, slice_detections_by_segments
-from app.engine.rules import RULES_BY_ID, skipped_in_shadow
+from app.engine.rules import RULES_BY_ID, active_rules, skipped_in_shadow
 from app.engine.scoring import UnknownGoalRuleId, score_segment, without_ball
 from app.main import app
 from app.models import Detection, Frame
@@ -95,7 +95,7 @@ BEHIND_SERVER_SHADOW_CHECKS = {
     [("open_side", OPEN_SIDE_SHADOW_CHECKS), ("behind_server", BEHIND_SERVER_SHADOW_CHECKS)],
 )
 def test_shadow_swing_keeps_only_the_checks_that_read_no_ball_and_no_release(view, expected):
-    kept = {rule.id for rule in RULES_BY_ID.values() if rule.enabled and rule.view == view and not skipped_in_shadow(rule)}
+    kept = {rule.id for rule in active_rules(view, "shadow")}
     assert kept == expected
 
 
