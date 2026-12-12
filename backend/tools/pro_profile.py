@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from app.engine.angles import angle_xy, torso_length
 from app.engine.pros import grade, in_band
+from app.engine.rules import STANDARD_ONLY
 from tools.analyze_angles import nearest_frame, one_frame_error_p90, measure_fixtures, rule_metrics
 
 _BACKEND = Path(__file__).parent.parent
@@ -99,12 +100,17 @@ def median_skeleton(frames_by_serve: list[tuple[list, float]]) -> dict | None:
     }
 
 
+def pro_metrics(view: str) -> list:
+    """The view's rules a pro profile bands: every rule but the Standard-only fundamentals."""
+    return [m for m in rule_metrics(view) if m.id not in STANDARD_ONLY]
+
+
 def build_profiles(
     labels: dict, fixtures_dir: Path, detections_dir: Path | None, view: str = "behind_server"
 ) -> dict[str, dict]:
     from tools.left_right_check import load_fixture  # local: pulls in the segmentation stack
 
-    metrics = rule_metrics(view)
+    metrics = pro_metrics(view)
     results = measure_fixtures(labels, fixtures_dir, detections_dir, metrics, view=view)
     serves = {s["id"]: s for s in labels["serves"]}
     profiles: dict[str, dict] = {}
@@ -149,7 +155,7 @@ def held_out_grades(profiles: dict[str, dict], labels: dict, fixtures_dir: Path,
     """{pro_id: {serve_id: {rule_id: grade}}} for each pro's held-out serves, against their own pro's profile."""
     held = {**labels, "serves": [s for s in labels["serves"] if s.get("held_out")]}
     out: dict[str, dict] = {}
-    for name, per_serve in measure_fixtures(held, fixtures_dir, detections_dir, rule_metrics(view), view=view).items():
+    for name, per_serve in measure_fixtures(held, fixtures_dir, detections_dir, pro_metrics(view), view=view).items():
         profile = profiles[pro_id(name)]
         rules = profile["views"][view]["rules"]
         out[profile["pro_id"]] = {

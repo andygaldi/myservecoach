@@ -73,6 +73,14 @@ RULE_IDS: frozenset[str] = frozenset(rule.id for rule in _RULES)
 # score_segment to report which ServePhase a goal's frame should come from.
 RULES_BY_ID: dict[str, _Rule] = {rule.id: rule for rule in _RULES}
 
+# P7m's two serve fundamentals: bands set from what nearly every pro does, not from a pro's own
+# serves, so no pro profile carries them and a pro comparison never grades them. They are Standard
+# cues only.
+STANDARD_ONLY: frozenset[str] = frozenset({
+    "behind_server_trophy_hitting_hand_low",
+    "behind_server_contact_full_reach",
+})
+
 
 # Distance metrics whose raw reading is a normalized x offset (width) rather than a y offset
 # (height); torso lengths are measured in image heights, so these are scaled by the aspect first.

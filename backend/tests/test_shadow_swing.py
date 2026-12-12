@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+import app.engine.rules as rules_module
 from app.engine.context import ServeContext
 from app.engine.phases import segment_serves, slice_detections_by_segments
 from app.engine.rules import RULES_BY_ID, skipped_in_shadow
@@ -84,6 +85,9 @@ BEHIND_SERVER_SHADOW_CHECKS = {
     "behind_server_racket_drop_racket_depth",
     "behind_server_contact_shoulder_angle",
     "behind_server_contact_left_hip_angle",
+    # P7m's two serve fundamentals read the body only, so a shadow swing keeps them.
+    "behind_server_trophy_hitting_hand_low",
+    "behind_server_contact_full_reach",
 }
 
 
@@ -128,6 +132,16 @@ def test_shadow_swing_drops_the_ball_cue_a_court_serve_gets():
     frames, detections, context = _swing(BEHIND_STEM, 2, "shadow")
     shadow = score_segment(frames, detections, context=context)
     assert "behind_server_racket_drop_ball_left_right" in {c.rule_id for c in court.cues}
+    # Whatever fires in the shadow swing is a check it keeps: never the ball cue.
+    assert {c.rule_id for c in shadow.cues} <= BEHIND_SERVER_SHADOW_CHECKS
+
+
+def test_shadow_swing_with_no_cue_gets_the_clean_swing_line(monkeypatch):
+    # Decoupled from rules.json's tunable content, as test_analyze's clean-serve test is: with
+    # no rules loaded a detected trophy pose and no cue is the clean line, worded for a swing.
+    monkeypatch.setattr(rules_module, "_RULES", [])
+    frames, detections, context = _swing(BEHIND_STEM, 2, "shadow")
+    shadow = score_segment(frames, detections, context=context)
     assert shadow.cues == []
     assert shadow.summary == "No major issues detected — good swing!"
 
@@ -199,7 +213,7 @@ async def test_analyze_endpoint_scores_a_shadow_swing():
     assert "release" in {p["phase"] for p in court["phases"]}
     assert "release" not in {p["phase"] for p in shadow["phases"]}
     assert "behind_server_racket_drop_ball_left_right" in {c["rule_id"] for c in court["cues"]}
-    assert shadow["cues"] == []
+    assert "behind_server_racket_drop_ball_left_right" not in {c["rule_id"] for c in shadow["cues"]}
     assert refused.status_code == 400
 
 

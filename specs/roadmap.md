@@ -496,6 +496,24 @@ Shows each serve's speed in Pro 2D Assessment and Set Goal, from the behind-serv
 
 **Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; the step-zero report against the radar; one on-court Assessment with speeds shown.
 
+### Phase P7m — Serve Fundamentals (2D) ✅
+
+Adds two serve fundamentals that nearly every pro shares and the player misses, as Standard checks from behind the server. They show in every Pro 2D Assessment, with or without a pro, and in shadow swing. Lite, the open side and Set Goal do not change.
+
+**Why.** The Standard checks already follow the Kovacs and Ellenbecker stages and the pro ranges of P7h. Measuring the 2024 US Open pros, the two court-level pros and the player's 18 serves at release, trophy pose, racket drop and contact found two more readings where nearly every pro sits on one side and the player on the other, and where the serves of both court-level pros agree with the US Open data.
+
+**The checks.** Both read the hitting wrist against the nose, in torso lengths (`y_diff_torso`), and read the body only.
+- Hitting arm low at trophy pose (minor, `behind_server_trophy_hitting_hand_low`): passes at or below the 90th percentile of the US Open pros' medians, widened by the measuring error. Cue: "Let your hitting arm rise with your legs: keep the hand low as your knees bend most."
+- Full reach at contact (major, `behind_server_contact_full_reach`): passes at or above the lowest of the 20 court-level pro serves, less a margin. Cue: "Reach up to full extension at contact." The band comes from the court-level serves because the US Open lifter puts a contact hand about 0.45 torso lengths lower than the court clips show for the same pro.
+
+**Step zero and the perspective check** are in `phases/2026-12-11-p7m-serve-fundamentals/validation.md`: pass counts on the 20 labeled pro serves, the player's 18 and the US Open pros, and how far a phone 3 to 8 m behind and 0.8 to 1.5 m high moves each reading. The tool is `backend/tools/serve_fundamentals.py`; it records the numbers behind the two thresholds in `backend/pros/standards/fundamentals.json`.
+
+**Not built (measured, left out).** Shoulder tilt at trophy pose (13 of 87 pros tilt as little as the player), leaning left at trophy pose (one court pro is outside the US Open range), front knee bend at trophy pose (everyone passes, the player included), back leg straight at contact (the player matches the court pros) and trunk lean at contact (the hitting-shoulder-up check covers it).
+
+**Gate.** `scripts/verify.sh backend`, `ruff check .`, the step-zero report, and tests on the real fixtures, each shown failing against broken code. Careful review: changes which cues every Pro 2D behind-server Assessment shows. Tracked as the Linear project "Phase P7m — Serve Fundamentals (2D)" (MYS-99).
+
+> **Outcome note.** Both checks shipped behind the server (hand low `lte -0.10`, full reach `gte 0.85`); every one of the 20 court-level pro serves passes both, and the player's serves pass 9 of 18 (hand low) and 2 of 18 (reach); 80 of 87 US Open pros pass hand low. Calls that differ from the plan are in `validation.md`: the widening for reach is the phone-position shift (0.114), because P7h's contact error (0.55) would pass every serve the player makes, and hand low's P7h widening (0.117) moves its band from the lab's -0.22 to -0.10, which lets 5 more of the player's 18 serves pass. The phone-position shift for hand low (0.136) exceeds that margin, so the tool reports it as a separate gate that reads OVER.
+
 **Pro 3D Mode Foundation (P8–P9)** — adds a stereo rig and true 3D angles for Mode 3 (Pro 3D). Mac + two USB webcams; no Jetson hardware needed. Benefits from P7b, which establishes per-view rule sets and angle selection before a second physical camera is introduced.
 
 ### Phase P8 — Stereo Camera Rig & Calibration ⬜
@@ -514,7 +532,7 @@ Triangulate 2D keypoints from both stereo views into 3D joint coordinates using 
 
 Re-run `backend/tools/analyze_angles.py` against 3D angles from P9 to derive 3D-calibrated thresholds. Add a Pro-3D-mode threshold variant alongside the existing Pro-2D-mode thresholds, as a lookup in the layout P7i part 3 picked (see the note below), not as copies of rules. Pro 3D mode now has rules that exploit the full biomechanical fidelity of triangulated joint positions.
 
-> **Rule-variant layout (chosen by P7i part 3; see the P7i note; P14 and P15 follow it).** Today `rules.json` holds 19 rules: nine open-side and ten behind-server (five copied from the open side, five behind-only), each view getting its own copy of a rule by id. Serve type (P14) and 3D mode (this phase) would multiply those copies: three serve types would make 57. P7i part 3 picked the layout as the first variant landed: no copies, each axis a lookup, in the order view, then mode, then serve type, then pro. 3D angles do not depend on camera view, so the 3D variants may need no per-view copies at all.
+> **Rule-variant layout (chosen by P7i part 3; see the P7i note; P14 and P15 follow it).** Today `rules.json` holds 21 rules: nine open-side and twelve behind-server (five copied from the open side, seven behind-only), each view getting its own copy of a rule by id. Serve type (P14) and 3D mode (this phase) would multiply those copies: three serve types would make 63. P7i part 3 picked the layout as the first variant landed: no copies, each axis a lookup, in the order view, then mode, then serve type, then pro. 3D angles do not depend on camera view, so the 3D variants may need no per-view copies at all.
 
 ### Phase P11 — Coaching Cues (3D) ⬜
 
@@ -536,7 +554,7 @@ Serve-type selection (flat, slice, kick) before recording. Backend applies serve
 
 **First step: a labeling pass (MYS-87).** Set `serve_type` (flat, slice or kick) for the 29 pro serves in `backend/tools/pro_phase_labels.json`, which currently read `unknown`. P14's per-type thresholds need these labels.
 
-> **Rule-variant layout:** P14's serve-type variants use the single layout P7i part 3 chose, as the note under P10 describes (view, then mode, then serve type, then pro). Do not copy each rule once per serve type. P7b's per-view copies already show the cost: 19 rules now, 57 if each serve type copied them.
+> **Rule-variant layout:** P14's serve-type variants use the single layout P7i part 3 chose, as the note under P10 describes (view, then mode, then serve type, then pro). Do not copy each rule once per serve type. P7b's per-view copies already show the cost: 21 rules now, 63 if each serve type copied them.
 
 ### Phase P15 — Closed-Side Camera Angle ⬜
 

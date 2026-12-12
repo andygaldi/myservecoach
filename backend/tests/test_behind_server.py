@@ -218,8 +218,8 @@ async def test_analyze_with_behind_server_view_runs_the_behind_server_rule_set(c
     assert response.status_code == 200
     body = response.json()
     assert len(body["phases"]) == 6
-    assert body["cues"] == []
-    assert body["summary"] is not None
+    assert all(c["rule_id"].startswith("behind_server_") for c in body["cues"])
+    assert (body["summary"] is None) == bool(body["cues"])  # the clean-serve line only goes to a serve with no cue
 
 
 @pytest.mark.asyncio

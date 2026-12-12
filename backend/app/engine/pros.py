@@ -25,7 +25,7 @@ class UnknownPro(ValueError):
 
 
 def _load() -> dict[str, dict]:
-    # standards/ holds P7k's timing numbers, not profiles, and has no top-level pro files.
+    # standards/ holds P7k's timing numbers and P7m's fundamentals numbers, not profiles, and has no top-level pro files.
     profiles = [json.loads(p.read_text()) for p in sorted(_PROS_DIR.glob("*.json"))]
     return {p["pro_id"]: p for p in profiles}
 
