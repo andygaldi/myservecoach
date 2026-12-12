@@ -16,13 +16,19 @@ struct GoalSessionHistoryDetailView: View {
         session.attempts.sorted { $0.segmentIndex < $1.segmentIndex }
     }
 
+    private var placeTitle: String {
+        let angle = RecordingAngle(persisted: session.recordingAngle).title
+        return SwingKind(persisted: session.swingKind).describing(angle)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(session.goalDisplayName)
-                .font(.title3.weight(.semibold))
-            Text(Self.dateFormatter.string(from: session.date))
+                .font(.displayTitle3)
+                .foregroundStyle(Theme.text)
+            Text("\(placeTitle) · \(Self.dateFormatter.string(from: session.date))")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .padding([.horizontal, .top])
 
@@ -32,12 +38,16 @@ struct GoalSessionHistoryDetailView: View {
                 segmentIndex: display.segmentIndex,
                 passed: display.passed,
                 spokenCue: display.spokenCue,
+                measured: display.measured,
+                swingKind: SwingKind(persisted: session.swingKind),
                 stillImage: display.stillImage,
                 poseFrame: display.poseFrame,
                 detections: display.detections,
                 highlightedCue: display.highlightedCue
             )
+            .themedRow()
         }
+        .themedScreen()
         .navigationTitle("Set Goal Session")
         .navigationBarTitleDisplayMode(.inline)
     }

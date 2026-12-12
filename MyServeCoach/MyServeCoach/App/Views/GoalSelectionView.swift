@@ -1,21 +1,44 @@
 import SwiftUI
 
 struct GoalSelectionView: View {
+    let angle: RecordingAngle
+    var swing: SwingKind = .court
     var onGoalSelected: (GoalDefinition) -> Void
 
     var body: some View {
-        List(GoalCatalog.all) { goal in
+        List(GoalCatalog.goals(for: angle, swing: swing)) { goal in
             Button(action: { onGoalSelected(goal) }) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(goal.displayName)
-                        .font(.body)
-                        .foregroundStyle(.primary)
+                        .font(.displayHeadline)
+                        .foregroundStyle(Theme.text)
                     Text(goal.phase)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
+            .themedRow()
         }
-        .navigationTitle("Choose a Goal")
+        .themedScreen()
+        .goalScreenTitle("Choose a Goal · \(angle.title)", swing: swing)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+extension View {
+    /// A navigation title for a goal screen, with "Shadow swing" as a subtitle under it. A subtitle
+    /// rather than a longer title: the inline title has room for the angle but cuts off "Shadow
+    /// swing" after it. Subtitles need iOS 26; earlier systems keep it in the title.
+    @ViewBuilder
+    func goalScreenTitle(_ title: String, swing: SwingKind) -> some View {
+        if swing == .shadow {
+            if #available(iOS 26.0, *) {
+                navigationTitle(title).navigationSubtitle(swing.title)
+            } else {
+                navigationTitle("\(title) · \(swing.title)")
+            }
+        } else {
+            navigationTitle(title)
+        }
     }
 }

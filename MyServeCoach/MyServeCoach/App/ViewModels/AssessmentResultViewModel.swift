@@ -18,6 +18,7 @@ final class AssessmentResultViewModel {
     let serves: [AssessmentServeDisplay]
     let inputType: String
     let recordingAngle: RecordingAngle
+    let swingKind: SwingKind
     private let videoURL: URL?
 
     /// Cues grouped by rule across every serve — the screen's top-level "this keeps happening"
@@ -29,15 +30,19 @@ final class AssessmentResultViewModel {
     var totalMajorCount: Int { serves.flatMap(\.cues).filter { $0.severity == "major" }.count }
     var totalMinorCount: Int { serves.flatMap(\.cues).filter { $0.severity == "minor" }.count }
 
-    init(results: [AssessmentServeResult], inputType: String, videoURL: URL?, recordingAngle: RecordingAngle = .openSide) {
+    init(
+        results: [AssessmentServeResult], inputType: String, videoURL: URL?, recordingAngle: RecordingAngle = .openSide,
+        swingKind: SwingKind = .court
+    ) {
         self.inputType = inputType
         self.recordingAngle = recordingAngle
+        self.swingKind = swingKind
         self.videoURL = videoURL
         self.serves = results.map { result in
             AssessmentServeDisplay(
                 serveIndex: result.serveIndex,
                 summary: result.coaching.summary,
-                cues: result.coaching.cues.sortedByCoachingPriority(),
+                cues: result.coaching.cues.withoutHiddenCues().sortedByCoachingPriority(),
                 phaseFrames: result.phaseFrames
             )
         }
@@ -57,44 +62,31 @@ final class AssessmentResultViewModel {
             }
         }
 
-        self.aggregatedCues = AssessmentDisplayBuilder.aggregate(cuesPerServe: cueDisplaysPerServe)
+        self.aggregatedCues = AssessmentDisplayBuilder.aggregate(cuesPerServe: cueDisplaysPerServe, swingKind: swingKind)
         self.sections = zip(serves, cueDisplaysPerServe).map { serve, cueDisplays in
-            Self.section(for: serve, cueDisplays: cueDisplays)
-        }
-    }
-
-    private static func section(
-        for serve: AssessmentServeDisplay, cueDisplays: [AssessmentCueDisplay]
-    ) -> AssessmentServeSectionDisplay {
-        let cuesByPhase = Dictionary(grouping: cueDisplays, by: \.phase)
-
-        let frames = serve.phaseFrames.compactMap { phaseFrame -> AssessmentPhaseFrameDisplay? in
-            guard let image = UIImage(data: phaseFrame.imageData) else { return nil }
-            return AssessmentPhaseFrameDisplay(
-                id: "\(serve.serveIndex)-\(phaseFrame.phase)",
-                phaseKey: phaseFrame.phase,
-                image: image,
-                frame: phaseFrame.frame,
-                detections: phaseFrame.detections,
-                cues: cuesByPhase[phaseFrame.phase] ?? []
+            AssessmentDisplayBuilder.section(
+                serveIndex: serve.serveIndex,
+                summary: serve.summary,
+                cueDisplays: cueDisplays,
+                decodedFrames: serve.phaseFrames.compactMap { phaseFrame in
+                    guard let image = UIImage(data: phaseFrame.imageData) else { return nil }
+                    return DecodedPhaseFrame(
+                        phaseKey: phaseFrame.phase,
+                        image: image,
+                        frame: phaseFrame.frame,
+                        detections: phaseFrame.detections
+                    )
+                },
+                swingKind: swingKind
             )
         }
-
-        // Any cue whose phase didn't end up with a rendered frame still gets a row — losing an
-        // image must never lose the coaching.
-        let shownPhases = Set(frames.map(\.phaseKey))
-        return AssessmentServeSectionDisplay(
-            id: serve.serveIndex,
-            serveIndex: serve.serveIndex,
-            summary: serve.summary,
-            phaseFrames: frames,
-            unpairedCues: cueDisplays.filter { !shownPhases.contains($0.phase) }
-        )
     }
 
     func persist(to context: ModelContext) {
         let encoder = JSONEncoder()
-        let session = ServeSession(inputType: inputType, videoURL: videoURL, mode: "pro2d", recordingAngle: recordingAngle)
+        let session = ServeSession(
+            inputType: inputType, videoURL: videoURL, mode: "pro2d", recordingAngle: recordingAngle, swingKind: swingKind
+        )
         for serve in serves {
             let result = ServeResult(serveIndex: serve.serveIndex, summary: serve.summary)
             result.cues = serve.cues.map {

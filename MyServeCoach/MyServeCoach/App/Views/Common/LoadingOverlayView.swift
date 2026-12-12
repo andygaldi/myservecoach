@@ -5,19 +5,19 @@ struct LoadingOverlayView: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.4)
+            Theme.text.opacity(0.4)
                 .ignoresSafeArea()
             VStack(spacing: 16) {
                 ProgressView()
                     .progressViewStyle(.circular)
-                    .tint(.white)
+                    .tint(Theme.onPrimary)
                     .scaleEffect(1.4)
                 Text(message)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.onPrimary)
             }
             .padding(28)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .background(Theme.primary, in: RoundedRectangle(cornerRadius: 16))
         }
     }
 }

@@ -13,12 +13,17 @@ from conftest import make_frame
 # calibration-2d/plan.md Group 5 run notes).
 
 # release_toss_arm_straight: shoulder/elbow/wrist collinear vertical → 180° ✓
-# release_toss_hand_eye_height: wrist y=0.95, nose y=0.9 → diff=+0.05, in [-0.11,0.10] ✓
+# release_toss_hand_eye_height: wrist y=0.95, nose y=0.9 → diff=+0.05 = 0.17 torso lengths, in [-0.38,0.95] ✓
 PERFECT_RELEASE = {
     "left_shoulder": {"x": 0.4, "y": 0.6, "confidence": 0.9},
     "left_elbow":    {"x": 0.4, "y": 0.8, "confidence": 0.9},
     "left_wrist":    {"x": 0.4, "y": 0.95, "confidence": 0.9},
     "nose":          {"x": 0.4, "y": 0.9, "confidence": 0.9},
+    # Distance rules read in torso lengths, so every frame they judge carries a torso: here
+    # shoulders at y=0.6 over hips at y=0.3, 0.3 of the image height long.
+    "right_shoulder": {"x": 0.4, "y": 0.6, "confidence": 0.9},
+    "left_hip":       {"x": 0.4, "y": 0.3, "confidence": 0.9},
+    "right_hip":      {"x": 0.4, "y": 0.3, "confidence": 0.9},
 }
 
 # trophy_toss_arm_straight: shoulder/elbow/wrist collinear vertical → 180° ✓
@@ -34,21 +39,26 @@ PERFECT_TROPHY = {
 }
 
 # racket_drop_ball_height/racket_drop_ball_front: ball bbox center (0.45, 0.95) relative to
-# left_shoulder (0.4, 0.6) → offset_y=+0.35 (in [0.28,0.40]), offset_x=+0.05 (in [-0.01,0.12]) ✓
+# left_shoulder (0.4, 0.6), torso 0.14 → offset_y=+0.35 = 2.5 torso lengths (in [2.12,3.71]),
+# offset_x=+0.05 = 0.2 torso lengths (in [-0.23,0.56]) ✓
 PERFECT_RACKET_DROP = {
     "left_shoulder": {"x": 0.4, "y": 0.6, "confidence": 0.9},
+    "right_shoulder": {"x": 0.4, "y": 0.6, "confidence": 0.9},
+    "left_hip": {"x": 0.4, "y": 0.46, "confidence": 0.9},  # torso 0.14 of the image height
+    "right_hip": {"x": 0.4, "y": 0.46, "confidence": 0.9},
 }
 PERFECT_RACKET_DROP_DETECTIONS = [
     Detection(label="ball", confidence=0.9, bbox=BoundingBox(x_min=0.43, x_max=0.47, y_min=0.93, y_max=0.97)),
 ]
 
 # contact_left_hip_angle: shoulder(0.4,0.6)/hip(0.4,0.3)/knee(0.55,0.1) → ≈157° in true degrees ✓
-# contact_shoulders_stacked: right_shoulder x=0.41 vs left_shoulder x=0.4 → diff=+0.01, in [-0.09,0.04] ✓
+# contact_shoulders_stacked: right_shoulder x=0.41 vs left_shoulder x=0.4 → diff=+0.01, about 0.02 torso lengths, in [-0.45,0.2] ✓
 PERFECT_CONTACT = {
     "left_shoulder":  {"x": 0.4, "y": 0.6, "confidence": 0.9},
     "left_hip":       {"x": 0.4, "y": 0.3, "confidence": 0.9},
     "left_knee":      {"x": 0.55, "y": 0.1, "confidence": 0.9},
     "right_shoulder": {"x": 0.41, "y": 0.62, "confidence": 0.9},
+    "right_hip":      {"x": 0.4, "y": 0.3, "confidence": 0.9},
 }
 
 
@@ -159,16 +169,52 @@ def test_racket_drop_ball_front_fires():
     assert cues[0].phase == ServePhase.racket_drop
 
 
-def test_contact_left_hip_angle_fires():
+# --- Hip drive at contact is switched off (P7n part 1) ---
+# Intent: the captain wrote "I don't have a lot of confidence in the hip drive at contact cue or
+# rule. So it's ok if we don't show that one unless / until it comes up in a source like Kovacs or
+# a YouTube video". Both rules stay in rules.json, off, and no scoring path reads them.
+
+HIP_RULE_IDS = {"contact_left_hip_angle", "behind_server_contact_left_hip_angle"}
+
+
+def test_a_straight_leg_at_contact_raises_no_hip_cue():
     phases = perfect_phases()
     phases[ServePhase.contact] = make_frame({
         **PERFECT_CONTACT,
         "left_knee": {"x": 0.4, "y": 0.05, "confidence": 0.9},  # fully straight leg → 180°
     })
-    cues = evaluate_rules(phases, perfect_detections())
-    assert len(cues) == 1
-    assert cues[0].rule_id == "contact_left_hip_angle"
-    assert cues[0].phase == ServePhase.contact
+    # The reading is still outside the rule's 120-175 range, so only the switch keeps it silent.
+    rule = RULES_BY_ID["contact_left_hip_angle"]
+    value = compute_metric_value(phases[ServePhase.contact], rule.metric, rule.joints)
+    assert not rule.threshold_min <= value <= rule.threshold_max
+    assert evaluate_rules(phases, perfect_detections()) == []
+
+
+def test_both_hip_rules_stay_in_rules_json_switched_off_with_a_note():
+    assert {r for r in HIP_RULE_IDS if not RULES_BY_ID[r].enabled} == HIP_RULE_IDS
+    assert all("source" in RULES_BY_ID[r].disabled_note for r in HIP_RULE_IDS)
+
+
+@pytest.mark.parametrize("view", ["open_side", "behind_server"])
+@pytest.mark.parametrize("swing", ["court", "shadow"])
+def test_active_rules_leave_the_hip_rules_out(view, swing):
+    assert HIP_RULE_IDS.isdisjoint(r.id for r in rules_module.active_rules(view, swing))
+
+
+def test_the_roadmap_check_counts_hold_after_hiding_hip_drive():
+    # Goal-only rules are Set Goal targets, not checks, so the roadmap's counts leave them out.
+    on = [r for r in rules_module._RULES if r.enabled and not r.goal_only]
+    assert (sum(r.view == "open_side" for r in on), sum(r.view == "behind_server" for r in on)) == (8, 11)
+
+
+def test_no_cue_wording_mentions_the_wrist():
+    # Intent: the task's words, "No cue mentions the wrist" (the video's wrist-snap myth).
+    from app.engine.goal_cues import _DIRECTION_PHRASES
+
+    words = [r.message for r in rules_module._RULES if r.enabled]
+    for phrases in _DIRECTION_PHRASES.values():
+        words += [phrases] if isinstance(phrases, str) else list(phrases)
+    assert [w for w in words if "wrist" in w.lower()] == []
 
 
 def test_contact_shoulders_stacked_fires():
@@ -247,7 +293,7 @@ def test_all_rules_fire_simultaneously():
         ServePhase.racket_drop: make_frame(PERFECT_RACKET_DROP),
         ServePhase.contact: make_frame({
             **PERFECT_CONTACT,
-            "left_knee": {"x": 0.4, "y": 0.05, "confidence": 0.9},          # hip_angle fires
+            "left_knee": {"x": 0.4, "y": 0.05, "confidence": 0.9},          # hip_angle would fire if it were on
             "right_shoulder": {"x": 0.6, "y": 0.62, "confidence": 0.9},     # shoulders_stacked fires
         }),
     }
@@ -262,7 +308,6 @@ def test_all_rules_fire_simultaneously():
         "trophy_hitting_elbow_shoulder_line",
         "trophy_toss_arm_vertical",
         "racket_drop_ball_front",
-        "contact_left_hip_angle",
         "contact_shoulders_stacked",
     ]
 
@@ -367,6 +412,24 @@ def test_ball_offset_x_metric_with_detection():
     detections = [_ball_detection(0.45, 0.75, 0.55, 0.85)]  # ball center x = 0.5
     value = compute_metric_value(frame, "ball_offset_x", ["left_shoulder"], detections)
     assert value == pytest.approx(0.1)  # 0.5 - 0.4
+
+
+def test_ball_outside_span_x_is_zero_between_the_joints_and_signed_distance_past_them():
+    # Source: the captain's P7e answer, a toss from the nose to the hitting shoulder.
+    frame = make_frame({
+        "nose": {"x": 0.50, "y": 0.9, "confidence": 0.9},
+        "right_shoulder": {"x": 0.56, "y": 0.6, "confidence": 0.9},
+    })
+    joints = ["nose", "right_shoulder"]
+
+    def at(ball_x: float) -> float | None:
+        detections = [_ball_detection(ball_x - 0.01, 0.75, ball_x + 0.01, 0.85)]
+        return compute_metric_value(frame, "ball_outside_span_x", joints, detections)
+
+    assert at(0.53) == pytest.approx(0.0)
+    assert at(0.62) == pytest.approx(0.06)   # past the hitting shoulder
+    assert at(0.45) == pytest.approx(-0.05)  # past the nose, away from the hitting side
+    assert compute_metric_value(frame, "ball_outside_span_x", joints, []) is None
 
 
 def test_ball_offset_metric_returns_none_when_no_ball_detected():
@@ -510,7 +573,7 @@ def test_ball_offset_cue_carries_measured_offset():
             Detection(
                 label="ball",
                 confidence=0.9,
-                # Ball far too high above the shoulder → offset_y ≈ 0.6, outside [0.28, 0.40].
+                # Ball far too high above the shoulder → offset_y ≈ 0.6 (4.3 torso lengths), outside the rule's range.
                 bbox=BoundingBox(x_min=0.43, x_max=0.47, y_min=1.18, y_max=1.22),
             )
         ]
@@ -519,11 +582,12 @@ def test_ball_offset_cue_carries_measured_offset():
     height_cues = [c for c in cues if c.rule_id == "racket_drop_ball_height"]
     assert len(height_cues) == 1
     cue = height_cues[0]
-    assert cue.metric == "ball_offset_y"
+    assert cue.metric == "ball_offset_y_torso"
     assert cue.joints == ["left_shoulder"]
-    assert cue.measured_value == pytest.approx(0.6)
-    assert cue.threshold_min == 0.28
-    assert cue.threshold_max == 0.40
+    assert cue.measured_value == pytest.approx(0.6 / 0.14)  # 0.6 of the image height, torso 0.14
+    rule = RULES_BY_ID["racket_drop_ball_height"]
+    assert cue.threshold_min == rule.threshold_min
+    assert cue.threshold_max == rule.threshold_max
 
 
 def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
@@ -541,12 +605,18 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         "right_elbow":    {"x": 0.8, "y": 0.5, "confidence": 0.9},
         "right_wrist":    {"x": 0.9, "y": 0.3, "confidence": 0.9},
         "left_hip":       {"x": 0.4, "y": 0.3, "confidence": 0.9},
+        "right_hip":      {"x": 0.6, "y": 0.3, "confidence": 0.9},
         "left_knee":      {"x": 0.55, "y": 0.1, "confidence": 0.9},
         "nose":           {"x": 0.4, "y": 0.95, "confidence": 0.9},
+        "neck":           {"x": 0.45, "y": 0.65, "confidence": 0.9},
+        "pelvis":         {"x": 0.5, "y": 0.3, "confidence": 0.9},
     })
-    detections = [_ball_detection(0.35, 0.75, 0.45, 0.85)]
+    detections = [
+        _ball_detection(0.35, 0.75, 0.45, 0.85),
+        Detection(label="racket", confidence=0.8, bbox=BoundingBox(x_min=0.6, x_max=0.7, y_min=0.4, y_max=0.9)),
+    ]
 
-    for rule in list(rules_module._RULES):
+    for rule in [r for r in rules_module._RULES if r.enabled]:
         # Force this rule to fail regardless of its comparison, so a cue is definitely emitted.
         failing = rule.model_copy(update={
             "threshold": 1e6 if rule.comparison == "gte" else -1e6,
@@ -556,7 +626,11 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         monkeypatch.setattr(rules_module, "_RULES", [failing])
 
         phases = {failing.phase: frame}
-        cues = evaluate_rules(phases, {failing.phase: detections}, view=rule.view)
+        if failing.window:
+            phases |= {failing.window.start: frame, failing.window.end: frame}
+        cues = evaluate_rules(
+            phases, {failing.phase: detections}, view=rule.view, frames=[frame], goal_rule_id=rule.id
+        )
         assert len(cues) == 1, f"rule {rule.id} produced no cue to inspect"
 
         cue = cues[0]
@@ -565,9 +639,7 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         assert cue.joints == rule.joints
         assert cue.comparison == rule.comparison
         assert cue.measured_value is not None, f"rule {rule.id} lost its measured value"
-        assert cue.measured_value == compute_metric_value(
-            frame, rule.metric, rule.joints, detections
-        )
+        assert cue.measured_value == rules_module.compute_rule_value(failing, phases, {failing.phase: detections}, [frame])
 
 
 # --- True-degree angle metrics ---
@@ -622,7 +694,6 @@ ANGLE_RULE_IDS = {
     "trophy_hitting_elbow_shoulder_line",
     "trophy_toss_arm_straight",
     "trophy_toss_arm_vertical",
-    "contact_left_hip_angle",
 }
 _REFERENCE_FRAMES = json.loads(
     (Path(__file__).parent / "fixtures" / "reference_serve_phase_frames.json").read_text()
@@ -646,3 +717,146 @@ def test_reference_serve_toss_arm_vertical_is_true_degrees_not_the_squashed_valu
     )
     assert true_value == pytest.approx(17.9, abs=0.1)
     assert squashed == pytest.approx(35.0, abs=0.1)
+
+
+def test_ball_offset_reads_the_ball_nearest_the_toss_hand_not_the_first_listed():
+    # P7d: a stray ball listed first must not become the measured toss.
+    frame = make_frame({
+        "left_shoulder": {"x": 0.45, "y": 0.65, "confidence": 0.9},
+        "left_wrist": {"x": 0.5, "y": 1.0, "confidence": 0.9},
+    }, 0.0)
+    stray = Detection(label="ball", confidence=0.9, bbox=BoundingBox(x_min=0.88, x_max=0.92, y_min=0.78, y_max=0.82))
+    tossed = Detection(label="ball", confidence=0.9, bbox=BoundingBox(x_min=0.48, x_max=0.52, y_min=0.93, y_max=0.97))
+
+    value = compute_metric_value(frame, "ball_offset_y", ["left_shoulder"], [stray, tossed])
+
+    assert value == pytest.approx(0.95 - 0.65)
+
+
+def test_ball_offset_ignores_a_ball_below_the_toss_shoulder():
+    # The ball nearest the toss wrist is below the shoulder (on the court); the tossed ball is
+    # above it and is the one measured.
+    frame = make_frame({
+        "left_shoulder": {"x": 0.45, "y": 0.65, "confidence": 0.9},
+        "left_wrist": {"x": 0.5, "y": 0.6, "confidence": 0.9},
+    }, 0.0)
+    low = Detection(label="ball", confidence=0.9, bbox=BoundingBox(x_min=0.48, x_max=0.52, y_min=0.53, y_max=0.57))
+    tossed = Detection(label="ball", confidence=0.9, bbox=BoundingBox(x_min=0.48, x_max=0.52, y_min=0.93, y_max=0.97))
+
+    value = compute_metric_value(frame, "ball_offset_y", ["left_shoulder"], [low, tossed])
+
+    assert value == pytest.approx(0.95 - 0.65)
+
+
+# P7d: toss offsets at the hand-labeled racket drop of the nine open-side calibration serves
+# (serve_1-4, ag_three_serves 1-3, vesa_slow_mo, alcaraz_serve_1), measured at detector size 1280
+# (tools/phase_score.py's cached detections; phases/2026-12-02-p7d-.../validation.md), in fractions
+# of the frame.
+_NINE_SERVES_TOSS_HEIGHT = [0.3805, 0.316, 0.385, 0.376, 0.2755, 0.29, 0.2715, 0.307, 0.283]
+_NINE_SERVES_TOSS_FRONT = [-0.03, 0.1005, -0.032, 0.015, 0.035, -0.004, 0.0545, 0.0525, 0.062]
+
+
+# Open-side distance rules before P7h (frame fractions): the bounds each was converted from.
+_OPEN_SIDE_BEFORE = {
+    "release_toss_hand_eye_height": ("release", False, -0.04, 0.10),
+    "racket_drop_ball_height": ("racket_drop", False, 0.24, 0.42),
+    "racket_drop_ball_front": ("racket_drop", True, -0.05, 0.12),
+    "contact_shoulders_stacked": ("contact", True, -0.09, 0.04),
+}
+_APP_CAPTURE_ASPECT = 720 / 1280  # x readings convert at the format the app records in
+
+
+def _open_side_reference_torso(phase: str) -> float:
+    """Median torso length at `phase` in the five open-side reference serves
+    (tests/fixtures/reference_serve_phase_frames.json). Their racket drop frames were not kept, so
+    the ball rules use the trophy and contact frames together."""
+    import json
+    import statistics
+    from pathlib import Path
+    from app.engine.angles import torso_length
+
+    data = json.loads((Path(__file__).parent / "fixtures" / "reference_serve_phase_frames.json").read_text())
+    phases = [phase] if phase != "racket_drop" else ["trophy_pose", "contact"]
+    return statistics.median(
+        torso_length(Frame.model_validate(clip[p])) for clip in data.values() for p in phases
+    )
+
+
+@pytest.mark.parametrize("rule_id", sorted(_OPEN_SIDE_BEFORE))
+def test_open_side_distance_ranges_are_the_old_bounds_converted_to_torso_lengths(rule_id):
+    # Source: P7h plan, rules without pro data are converted, not re-fitted: each bound is the old
+    # bound, times the capture aspect for an x reading, over the reference serves' torso.
+    phase, is_x, old_min, old_max = _OPEN_SIDE_BEFORE[rule_id]
+    ruler = _open_side_reference_torso(phase)
+    scale = (_APP_CAPTURE_ASPECT if is_x else 1.0) / ruler
+    rule = RULES_BY_ID[rule_id]
+
+    assert rule.threshold_min == pytest.approx(old_min * scale, abs=0.006)
+    assert rule.threshold_max == pytest.approx(old_max * scale, abs=0.006)
+
+
+@pytest.mark.parametrize("rule_id,values,is_x", [
+    ("racket_drop_ball_height", _NINE_SERVES_TOSS_HEIGHT, False),
+    ("racket_drop_ball_front", _NINE_SERVES_TOSS_FRONT, True),
+])
+def test_open_side_toss_ranges_in_torso_lengths_still_accept_the_nine_good_serves(rule_id, values, is_x):
+    # Source: P7d, the nine serves the ranges were fitted on must still pass after the conversion.
+    rule = RULES_BY_ID[rule_id]
+    ruler = _open_side_reference_torso("racket_drop")
+
+    in_torsos = [v * (_APP_CAPTURE_ASPECT if is_x else 1.0) / ruler for v in values]
+
+    assert all(rule.threshold_min <= v <= rule.threshold_max for v in in_torsos)
+
+
+def test_racket_low_offset_reads_the_most_confident_racket_boxes_lowest_edge_against_the_joint():
+    # Source: the captain's "depth of racket drop (how far down back does racket get)".
+    frame = make_frame({"right_shoulder": {"x": 0.5, "y": 0.6, "confidence": 0.9}})
+    faint = Detection(label="racket", confidence=0.3, bbox=BoundingBox(x_min=0.4, x_max=0.5, y_min=0.2, y_max=0.4))
+    sure = Detection(label="racket", confidence=0.8, bbox=BoundingBox(x_min=0.4, x_max=0.5, y_min=0.55, y_max=0.9))
+
+    assert compute_metric_value(frame, "racket_low_offset_y", ["right_shoulder"], [faint, sure]) == pytest.approx(-0.05)
+    assert compute_metric_value(frame, "racket_low_offset_y", ["right_shoulder"], []) is None
+    assert compute_metric_value(frame, "racket_low_offset_y", ["right_shoulder"], [_ball_detection(0.5, 0.5, 0.6, 0.6)]) is None
+
+
+# --- P7h: distance metrics in torso lengths ---
+# Source: the P7h plan ("the 8 distance rules move to new torso-length readings"). The old
+# frame-fraction names stay as the raw readings the torso forms divide and the calibration tools call.
+
+_TORSO_FRAME = {
+    "left_shoulder": {"x": 0.4, "y": 0.7, "confidence": 0.9},
+    "right_shoulder": {"x": 0.6, "y": 0.7, "confidence": 0.9},
+    "left_hip": {"x": 0.4, "y": 0.4, "confidence": 0.9},
+    "right_hip": {"x": 0.6, "y": 0.4, "confidence": 0.9},
+    "nose": {"x": 0.5, "y": 0.8, "confidence": 0.9},
+}
+
+
+def test_y_diff_torso_is_the_old_reading_over_the_torso_length():
+    # Torso: mid-shoulder (0.5, 0.7) to mid-hip (0.5, 0.4) = 0.3 of the image height.
+    frame = make_frame(_TORSO_FRAME)
+    assert compute_metric_value(frame, "y_diff", ["nose", "left_hip"]) == pytest.approx(0.4)
+    assert compute_metric_value(frame, "y_diff_torso", ["nose", "left_hip"]) == pytest.approx(0.4 / 0.3)
+
+
+def test_x_metrics_in_torso_lengths_scale_x_by_the_frame_aspect_first():
+    # 0.2 of the frame width on a 9:16 frame is 0.2 * 0.5625 of the image height.
+    frame = make_frame(_TORSO_FRAME)
+    assert compute_metric_value(frame, "x_diff", ["right_shoulder", "left_shoulder"]) == pytest.approx(0.2)
+    assert compute_metric_value(frame, "x_diff_torso", ["right_shoulder", "left_shoulder"]) == pytest.approx(
+        0.2 * (720 / 1280) / 0.3
+    )
+    wide = Frame(timestamp=0.0, aspect_ratio=1.0, keypoints=make_frame(_TORSO_FRAME).keypoints)
+    assert compute_metric_value(wide, "x_diff_torso", ["right_shoulder", "left_shoulder"]) == pytest.approx(0.2 / 0.3)
+
+
+def test_a_torso_metric_is_unavailable_when_a_torso_joint_is_missing():
+    frame = make_frame({k: v for k, v in _TORSO_FRAME.items() if k != "right_hip"})
+    assert compute_metric_value(frame, "y_diff", ["nose", "left_hip"]) is not None
+    assert compute_metric_value(frame, "y_diff_torso", ["nose", "left_hip"]) is None
+
+
+def test_no_rule_scores_a_distance_in_frame_fractions():
+    distance = {"y_diff", "x_diff", "ball_offset_x", "ball_offset_y", "racket_low_offset_y", "ball_outside_span_x"}
+    assert [r.id for r in RULES_BY_ID.values() if r.metric in distance] == []

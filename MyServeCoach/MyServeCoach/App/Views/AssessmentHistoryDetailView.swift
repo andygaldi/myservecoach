@@ -28,7 +28,8 @@ struct AssessmentHistoryDetailView: View {
                     serveCount: presenter.serveCount,
                     majorCount: presenter.majorCount,
                     minorCount: presenter.minorCount,
-                    angleTitle: presenter.angleTitle
+                    angleTitle: presenter.angleTitle,
+                    swingKind: presenter.swingKind
                 )
                 AssessmentAggregateSection(rows: presenter.aggregatedCues)
                 ForEach(presenter.sections) { section in
@@ -37,6 +38,7 @@ struct AssessmentHistoryDetailView: View {
             }
             .padding()
         }
+        .themedScreen()
         .navigationTitle("Assessment")
         .navigationBarTitleDisplayMode(.inline)
     }

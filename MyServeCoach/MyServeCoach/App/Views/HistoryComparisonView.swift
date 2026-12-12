@@ -22,6 +22,7 @@ struct HistoryComparisonView: View {
             }
             .padding()
         }
+        .themedScreen()
         .navigationTitle("Serve Comparison")
         .navigationBarTitleDisplayMode(.inline)
     }

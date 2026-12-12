@@ -10,16 +10,30 @@ struct GoalResult: Codable, Sendable {
     let phase: String
     /// The firing `Cue` on a miss (for the failing-joint highlight), `nil` on a pass.
     let cue: Cue?
+    /// False when the goal could not be read on that attempt (its phase or the racket, ball or a
+    /// joint was not seen). Such an attempt is not a pass; `spokenCue` says what was not seen.
+    let measured: Bool
 
-    init(passed: Bool, spokenCue: String, phase: String, cue: Cue? = nil) {
+    init(passed: Bool, spokenCue: String, phase: String, cue: Cue? = nil, measured: Bool = true) {
         self.passed = passed
         self.spokenCue = spokenCue
         self.phase = phase
         self.cue = cue
+        self.measured = measured
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        passed = try container.decode(Bool.self, forKey: .passed)
+        spokenCue = try container.decode(String.self, forKey: .spokenCue)
+        phase = try container.decode(String.self, forKey: .phase)
+        cue = try container.decodeIfPresent(Cue.self, forKey: .cue)
+        // A backend from before MYS-80 sends no `measured`; every result it sent was read.
+        measured = try container.decodeIfPresent(Bool.self, forKey: .measured) ?? true
     }
 
     enum CodingKeys: String, CodingKey {
-        case passed; case spokenCue = "spoken_cue"; case phase; case cue
+        case passed; case spokenCue = "spoken_cue"; case phase; case cue; case measured
     }
 }
 

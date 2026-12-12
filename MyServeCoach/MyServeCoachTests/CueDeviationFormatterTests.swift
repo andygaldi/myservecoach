@@ -64,6 +64,15 @@ struct CueDeviationFormatterTests {
         #expect(caption == "measured -0.14 · target -0.04–0.10")
     }
 
+    @Test("a torso-length metric renders 2 decimals with the torso as its unit, once on a range")
+    func formatsTorsoMetric() {
+        let caption = CueDeviationFormatter.caption(for: cue(
+            metric: "ball_offset_y_torso", measured: 4.286, comparison: "range", min: 2.12, max: 3.71
+        ))
+
+        #expect(caption == "measured 4.29 torso · target 2.12–3.71 torso")
+    }
+
     @Test("a cue with no measured value yields no caption")
     func nilMeasuredValueYieldsNoCaption() {
         #expect(CueDeviationFormatter.caption(for: cue(

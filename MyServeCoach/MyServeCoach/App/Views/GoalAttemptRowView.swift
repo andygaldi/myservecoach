@@ -6,6 +6,9 @@ struct GoalAttemptRowView: View {
     let segmentIndex: Int
     let passed: Bool
     let spokenCue: String
+    /// False when the goal could not be read on this attempt: neither a pass nor a miss.
+    var measured: Bool = true
+    var swingKind: SwingKind = .court
     /// `nil` when no still was extracted/persisted for this attempt — the overlay is skipped
     /// rather than shown broken.
     var stillImage: UIImage? = nil
@@ -22,16 +25,27 @@ struct GoalAttemptRowView: View {
                 )
             }
             HStack {
-                Image(systemName: passed ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .foregroundStyle(passed ? .green : .red)
+                Image(systemName: statusSymbol)
+                    .foregroundStyle(statusColor)
                 VStack(alignment: .leading) {
-                    Text("Serve \(segmentIndex + 1)")
-                        .font(.subheadline.weight(.semibold))
+                    Text("\(swingKind.capitalizedNoun) \(segmentIndex + 1)")
+                        .font(.displayHeadline)
+                        .foregroundStyle(Theme.text)
                     Text(spokenCue)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
         }
+    }
+
+    private var statusSymbol: String {
+        if !measured { return "questionmark.circle.fill" }
+        return passed ? "checkmark.circle.fill" : "xmark.circle.fill"
+    }
+
+    private var statusColor: Color {
+        if !measured { return Theme.secondaryText }
+        return passed ? Theme.good : Theme.major
     }
 }

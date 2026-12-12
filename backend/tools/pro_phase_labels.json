@@ -1,5 +1,5 @@
 {
-  "_note": "P7h piece 1. Hand-labeled from per-frame contact sheets of public pro footage (precision about one sampled frame, 1/30 s). Same phase definitions as behind_server_phase_labels.json. Timestamps are clip time. Left-handed serves (mirrored: true) were mirrored before pose estimation, so their fixtures read right-handed. Serve type could not be told from behind footage and is recorded unknown. Two serves per pro are held out of any threshold fit.",
+  "_note": "P7h piece 1. Hand-labeled from per-frame contact sheets of public pro footage (precision about one sampled frame, 1/30 s). Same phase definitions as behind_server_phase_labels.json. Timestamps are clip time. Left-handed serves (mirrored: true) were mirrored before pose estimation, so their fixtures read right-handed. Serve type could not be told from behind footage and is recorded unknown. Two serves per pro are held out of any threshold fit. Open-side serves (view open_side) come from Slow-Mo Tennis practice footage filmed beside the server on the chest side, published at 60 fps: only real-time passages are used, each slow-motion replay being a repeat of a real-time serve. Their dates are the month the event ran. Two serves per pro per view are held out.",
   "tolerances": {
     "release": 0.075,
     "trophy_pose": 0.13,
@@ -365,6 +365,168 @@
         "trophy_pose": 463.8,
         "racket_drop": 464.0,
         "contact": 464.2
+      }
+    },
+    {
+      "id": "alcaraz_side_iw26_00952",
+      "view": "open_side",
+      "pro": "Carlos Alcaraz",
+      "handedness": "right",
+      "mirrored": false,
+      "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc",
+      "date": "2026-03",
+      "fps": 60,
+      "serve_type": "unknown",
+      "held_out": false,
+      "phases": {
+        "release": 94.33,
+        "trophy_pose": 94.9,
+        "racket_drop": 95.07,
+        "contact": 95.17
+      }
+    },
+    {
+      "id": "alcaraz_side_iw26_01027",
+      "view": "open_side",
+      "pro": "Carlos Alcaraz",
+      "handedness": "right",
+      "mirrored": false,
+      "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc",
+      "date": "2026-03",
+      "fps": 60,
+      "serve_type": "unknown",
+      "held_out": false,
+      "phases": {
+        "release": 101.8,
+        "trophy_pose": 102.43,
+        "racket_drop": 102.6,
+        "contact": 102.7
+      }
+    },
+    {
+      "id": "alcaraz_side_iw26_01099",
+      "view": "open_side",
+      "pro": "Carlos Alcaraz",
+      "handedness": "right",
+      "mirrored": false,
+      "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc",
+      "date": "2026-03",
+      "fps": 60,
+      "serve_type": "unknown",
+      "held_out": true,
+      "phases": {
+        "release": 109.13,
+        "trophy_pose": 109.67,
+        "racket_drop": 109.83,
+        "contact": 109.93
+      }
+    },
+    {
+      "id": "alcaraz_side_ao26_01314",
+      "view": "open_side",
+      "pro": "Carlos Alcaraz",
+      "handedness": "right",
+      "mirrored": false,
+      "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc",
+      "date": "2026-01",
+      "fps": 60,
+      "serve_type": "unknown",
+      "held_out": false,
+      "phases": {
+        "release": 130.6,
+        "trophy_pose": 131.13,
+        "racket_drop": 131.3,
+        "contact": 131.43
+      }
+    },
+    {
+      "id": "alcaraz_side_ao26_01428",
+      "view": "open_side",
+      "pro": "Carlos Alcaraz",
+      "handedness": "right",
+      "mirrored": false,
+      "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc",
+      "date": "2026-01",
+      "fps": 60,
+      "serve_type": "unknown",
+      "held_out": true,
+      "phases": {
+        "release": 141.8,
+        "trophy_pose": 142.43,
+        "racket_drop": 142.63,
+        "contact": 142.77
+      }
+    },
+    {
+      "id": "shelton_side_iw26_02183",
+      "view": "open_side",
+      "pro": "Ben Shelton",
+      "handedness": "left",
+      "mirrored": true,
+      "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc",
+      "date": "2026-03",
+      "fps": 60,
+      "serve_type": "unknown",
+      "held_out": false,
+      "phases": {
+        "release": 217.67,
+        "trophy_pose": 218.07,
+        "racket_drop": 218.2,
+        "contact": 218.3
+      }
+    },
+    {
+      "id": "shelton_side_iw26_02318",
+      "view": "open_side",
+      "pro": "Ben Shelton",
+      "handedness": "left",
+      "mirrored": true,
+      "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc",
+      "date": "2026-03",
+      "fps": 60,
+      "serve_type": "unknown",
+      "held_out": false,
+      "phases": {
+        "release": 231.1,
+        "trophy_pose": 231.47,
+        "racket_drop": 231.63,
+        "contact": 231.77
+      }
+    },
+    {
+      "id": "shelton_side_iw26_02395",
+      "view": "open_side",
+      "pro": "Ben Shelton",
+      "handedness": "left",
+      "mirrored": true,
+      "source": "https://www.youtube.com/watch?v=YwBC3QeCnvc",
+      "date": "2026-03",
+      "fps": 60,
+      "serve_type": "unknown",
+      "held_out": true,
+      "phases": {
+        "release": 238.97,
+        "trophy_pose": 239.33,
+        "racket_drop": 239.47,
+        "contact": 239.53
+      }
+    },
+    {
+      "id": "shelton_side_iw26s_00290",
+      "view": "open_side",
+      "pro": "Ben Shelton",
+      "handedness": "left",
+      "mirrored": true,
+      "source": "https://www.youtube.com/watch?v=IQaEKk8luLM",
+      "date": "2026-03",
+      "fps": 60,
+      "serve_type": "unknown",
+      "held_out": true,
+      "phases": {
+        "release": 28.33,
+        "trophy_pose": 28.7,
+        "racket_drop": 28.87,
+        "contact": 28.97
       }
     }
   ]

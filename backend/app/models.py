@@ -7,6 +7,10 @@ from pydantic import BaseModel, Field
 # anatomical, so a camera move changes which motion cues are readable, not which joint is which.
 ServeView = Literal["open_side", "behind_server"]
 
+# What the player is hitting. "shadow" is a swing with no ball (practice at home): the engine ignores
+# ball boxes, does not report release and skips every check that reads the ball or release.
+Swing = Literal["court", "shadow"]
+
 
 class Keypoint(BaseModel):
     x: float
@@ -42,6 +46,9 @@ class AnalyzeRequest(BaseModel):
     session_id: str | None = None
     goal_rule_id: str | None = None
     view: ServeView = "open_side"
+    swing: Swing = "court"
+    # A pro to compare the serve with (P7i); None is Standard. Unknown ids are refused with 400.
+    pro_id: str | None = None
 
 
 class SegmentRequest(BaseModel):
@@ -107,10 +114,89 @@ class PhaseDetection(BaseModel):
 class GoalResult(BaseModel):
     passed: bool
     spoken_cue: str
+    # False when the goal's phase was not found or its reading needed something not seen (the
+    # ball, the racket, a joint). Such a swing is neither a pass nor a miss: `passed` is False and
+    # the spoken cue says what could not be seen.
+    measured: bool = True
     # Always populated — the ServePhase the goal's own rule targets (not always contact). `cue`
     # is the full firing Cue on a miss (for the failing-joint highlight), None on a pass.
     phase: ServePhase
     cue: Cue | None = None
+
+
+class ProCheckpoint(BaseModel):
+    """One checkpoint read against a pro's profile. Distances are in torso lengths and angles in
+    degrees, as the rule scores them. `gap` is measured minus target; `direction` says where the
+    reading sits against the match band: below it, above it or within it."""
+
+    rule_id: str
+    phase: ServePhase
+    metric: str
+    measured_value: float
+    target: float
+    match_band: list[float]
+    close_band: list[float]
+    grade: Literal["match", "close", "off"]
+    gap: float
+    direction: Literal["below", "within", "above"]
+
+
+class LargestGap(BaseModel):
+    """Where a curve is furthest from the pro's median: `point` of the stretch's STRETCH_POINTS
+    (0 is its first event), `fraction` of the way through it, and the signed gap there (player
+    minus pro, in the feature's unit)."""
+
+    point: int
+    fraction: float
+    gap: float
+
+
+class MovementFeature(BaseModel):
+    """One feature over one stretch against the pro. `gap` is the RMS difference between the
+    player's curve and the pro's median curve (a signed time difference for a timing feature, the
+    signed difference at the last point for a `point` of "trophy_pose", which has no largest gap),
+    `spread` the pro's own spread over the same points (never below one pose in time), `ratio`
+    their quotient. `grade` is match at a ratio of 1 or less, close up to 2, off beyond, and None
+    for a feature that is drawn but not graded."""
+
+    feature: str
+    unit: str
+    graded: bool
+    # "trophy_pose" for a reading of the start stretch's last point alone, None for a whole curve
+    # (or the timing). A feature graded both ways appears twice, once for each.
+    point: Literal["trophy_pose"] | None = None
+    gap: float
+    spread: float
+    ratio: float
+    grade: Literal["match", "close", "off"] | None
+    largest_gap: LargestGap | None = None
+
+
+class MovementStretch(BaseModel):
+    stretch: Literal["start_to_trophy_pose", "trophy_pose_to_contact"]
+    start_event: str
+    end_event: str
+    start_time: float
+    end_time: float
+    features: list[MovementFeature] = Field(default_factory=list)
+    # The pro's median moving skeleton over the stretch: per joint, one [x, y] per curve point,
+    # relative to the mid-hip in torso lengths, as a right-handed server (Shelton is stored
+    # mirrored). Skeleton points only; no pro footage.
+    skeleton: dict[str, list[list[float | None]]] = Field(default_factory=dict)
+
+
+class MovementComparison(BaseModel):
+    # Where each event fell, in clip seconds; None where the body gave none.
+    events: dict[str, float | None]
+    stretches: list[MovementStretch] = Field(default_factory=list)
+
+
+class ProComparison(BaseModel):
+    pro_id: str
+    name: str
+    checkpoints: list[ProCheckpoint] = Field(default_factory=list)
+    # Left out of the JSON when the pro has no movement profile for the view.
+    movement: MovementComparison | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class AnalyzeResponse(BaseModel):
@@ -118,6 +204,8 @@ class AnalyzeResponse(BaseModel):
     summary: str | None = None
     phases: list[PhaseDetection] = Field(default_factory=list)
     goal_result: GoalResult | None = None
+    # Left out of the JSON when no pro was picked, so a Standard response keeps its earlier fields.
+    pro_comparison: ProComparison | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class GoalPhaseFrame(BaseModel):
@@ -131,6 +219,8 @@ class GoalChunkResult(BaseModel):
     # None when the goal's own phase was never detected in this segment — the existing
     # "frame still shows without a skeleton" tolerance, not an error case.
     phase_frame: GoalPhaseFrame | None = None
+    # Left out of the JSON when no pro was picked, so a Standard response keeps its earlier fields.
+    pro_comparison: ProComparison | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class GoalChunkResponse(BaseModel):

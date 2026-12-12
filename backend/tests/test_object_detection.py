@@ -3,6 +3,7 @@ import pytest
 
 from app.services.object_detection import (
     ObjectDetectionModel,
+    default_detection_device,
     map_yolo_results_to_detections,
     select_largest_person_box,
 )
@@ -146,8 +147,9 @@ class _StubYOLOModel:
         self._boxes = boxes
         self.predict_call_count = 0
 
-    def predict(self, image, device, conf, verbose):
+    def predict(self, image, device, conf, imgsz, verbose):
         self.predict_call_count += 1
+        self.imgsz = imgsz
         return [_StubYOLOResult(self._boxes)]
 
 
@@ -179,3 +181,52 @@ def test_infer_with_person_returns_none_when_no_person_clears_threshold():
     _, person_box = model.infer_with_person(image)
 
     assert person_box is None
+
+
+@pytest.mark.parametrize("method", ["infer", "infer_with_person"])
+def test_detector_runs_at_full_size_by_default_so_a_tossed_ball_is_not_downscaled_away(method):
+    # P7d: yolo11n at the library default of 640 found a ball in 57% of behind-server toss frames,
+    # at 1280 in 87%.
+    model = ObjectDetectionModel()
+    model._model = _StubYOLOModel(_StubBoxes(cls=[32], conf=[0.9], xyxy=[[0.0, 0.0, 4.0, 4.0]]))
+
+    getattr(model, method)(np.zeros((HEIGHT, WIDTH, 3), dtype=np.uint8))
+
+    assert model._model.imgsz == 1280
+
+
+def test_detector_input_size_is_configurable():
+    model = ObjectDetectionModel(image_size=640)
+    model._model = _StubYOLOModel(_StubBoxes(cls=[32], conf=[0.9], xyxy=[[0.0, 0.0, 4.0, 4.0]]))
+
+    model.infer(np.zeros((HEIGHT, WIDTH, 3), dtype=np.uint8))
+
+    assert model._model.imgsz == 640
+
+
+def _fake_gpus(monkeypatch, cuda: bool, mps: bool):
+    import torch
+
+    monkeypatch.delenv("DETECTION_MODEL_DEVICE", raising=False)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: cuda)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: mps)
+
+
+@pytest.mark.parametrize("cuda,mps,expected", [
+    (True, True, "cuda"),
+    (False, True, "mps"),
+    (False, False, "cpu"),
+])
+def test_detector_uses_the_hosts_gpu_when_no_device_is_configured(monkeypatch, cuda, mps, expected):
+    # P7d: at input size 1280 Set Goal falls below its 1.5x realtime gate on the processor alone.
+    _fake_gpus(monkeypatch, cuda, mps)
+
+    assert default_detection_device() == expected
+    assert ObjectDetectionModel().device == expected
+
+
+def test_configured_detection_device_wins_over_the_gpu(monkeypatch):
+    _fake_gpus(monkeypatch, cuda=True, mps=True)
+    monkeypatch.setenv("DETECTION_MODEL_DEVICE", "cpu")
+
+    assert ObjectDetectionModel().device == "cpu"
