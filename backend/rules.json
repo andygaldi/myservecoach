@@ -220,6 +220,28 @@
       "severity": "major",
       "view": "behind_server",
       "message": "Drive through your hips more for better extension at contact."
+    },
+    {
+      "id": "behind_server_trophy_hitting_hand_low",
+      "phase": "trophy_pose",
+      "metric": "y_diff_torso",
+      "joints": ["right_wrist", "nose"],
+      "comparison": "lte",
+      "threshold": -0.08,
+      "severity": "minor",
+      "view": "behind_server",
+      "message": "Let your hitting arm rise with your legs: keep the hand low as your knees bend most."
+    },
+    {
+      "id": "behind_server_contact_full_reach",
+      "phase": "contact",
+      "metric": "y_diff_torso",
+      "joints": ["right_wrist", "nose"],
+      "comparison": "gte",
+      "threshold": 0.85,
+      "severity": "major",
+      "view": "behind_server",
+      "message": "Reach up to full extension at contact."
     }
   ]
 }

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "credit": {
+    "source": "2024 US Open 3D serve dataset",
+    "authors": "Wang et al., University of Virginia",
+    "paper": "Large-Scale 3D Pose Estimation of Professional Tennis Serves from Broadcast Video (CVPR 2026 workshop)",
+    "url": "https://github.com/jasnwag/tennis_serve_dataset",
+    "license": "CC BY 4.0"
+  },
+  "unit": "torso lengths (hitting wrist above the nose)",
+  "us_open_pro_medians_at_trophy_pose": {
+    "pros": 87,
+    "serves": 3336,
+    "min_serves_per_pro": 10,
+    "p10": -1.151,
+    "median": -0.7504,
+    "p90": -0.2221
+  },
+  "lowest_court_pro_reading_at_contact": 0.9645,
+  "phone_shift_p95": {
+    "behind_server_trophy_hitting_hand_low": 0.1361,
+    "behind_server_contact_full_reach": 0.1145
+  },
+  "one_frame_error_p90": {
+    "behind_server_trophy_hitting_hand_low": 0.117,
+    "behind_server_contact_full_reach": 0.5544
+  },
+  "margin": {
+    "behind_server_trophy_hitting_hand_low": 0.1361,
+    "behind_server_contact_full_reach": 0.1145
+  },
+  "bands": {
+    "behind_server_trophy_hitting_hand_low": -0.08,
+    "behind_server_contact_full_reach": 0.85
+  }
+}

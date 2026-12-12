@@ -84,6 +84,9 @@ BEHIND_SERVER_SHADOW_CHECKS = {
     "behind_server_racket_drop_racket_depth",
     "behind_server_contact_shoulder_angle",
     "behind_server_contact_left_hip_angle",
+    # P7m's two serve fundamentals read the body only, so a shadow swing keeps them.
+    "behind_server_trophy_hitting_hand_low",
+    "behind_server_contact_full_reach",
 }
 
 
@@ -128,8 +131,9 @@ def test_shadow_swing_drops_the_ball_cue_a_court_serve_gets():
     frames, detections, context = _swing(BEHIND_STEM, 2, "shadow")
     shadow = score_segment(frames, detections, context=context)
     assert "behind_server_racket_drop_ball_left_right" in {c.rule_id for c in court.cues}
-    assert shadow.cues == []
-    assert shadow.summary == "No major issues detected — good swing!"
+    # What is left is the body-only P7m fundamentals this swing misses (hand -0.07 at trophy pose
+    # against at most -0.08, reach 0.76 against at least 0.85).
+    assert {c.rule_id for c in shadow.cues} == {"behind_server_trophy_hitting_hand_low", "behind_server_contact_full_reach"}
 
 
 def test_ball_boxes_do_not_move_a_shadow_swings_phases():
@@ -199,7 +203,7 @@ async def test_analyze_endpoint_scores_a_shadow_swing():
     assert "release" in {p["phase"] for p in court["phases"]}
     assert "release" not in {p["phase"] for p in shadow["phases"]}
     assert "behind_server_racket_drop_ball_left_right" in {c["rule_id"] for c in court["cues"]}
-    assert shadow["cues"] == []
+    assert {c["rule_id"] for c in shadow["cues"]} == {"behind_server_trophy_hitting_hand_low", "behind_server_contact_full_reach"}
     assert refused.status_code == 400
 
 
