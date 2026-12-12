@@ -12,6 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from app.engine.angles import knee_flexion_angle
 from tools import pro_timing_standards as pts
 
 STANDARDS = Path(__file__).parent.parent / "pros" / "standards" / "timing.json"
@@ -42,6 +43,48 @@ def test_band_narrower_than_one_pose_is_widened_about_its_middle():
     b = pts.band(medians)
     assert b["high"] - b["low"] >= 0.067
     assert (b["low"] + b["high"]) / 2 == pytest.approx(0.505, abs=0.001)
+
+
+def test_a_wide_floor_widens_a_band_and_leaves_a_wider_one_alone():
+    narrow = [0.200, 0.202, 0.204, 0.206, 0.208, 0.210]
+    wide = pts.band(narrow, floor=pts.KNEE_PAUSE_BAND_FLOOR)
+    assert wide["high"] - wide["low"] >= 0.133
+    assert pts.band([float(i) / 10 for i in range(11)], floor=0.133) == {"low": 0.1, "median": 0.5, "high": 0.9}
+
+
+# --- knee pause: the front knee within 8 degrees of its deepest bend, release - 0.4 s to contact ---
+
+def test_knee_pause_on_the_labeled_serves(serves):
+    # P7k part 1b's planning run: medians of 0.133 s over Alcaraz's 9 serves, 0.167 s over Shelton's 11
+    # and 0.20 s over the player's 18.
+    for prefix, count, median in (("alcaraz_behind", 9, 0.133), ("shelton_behind", 11, 0.167), ("behind_right", 18, 0.20)):
+        pauses = [m.values["knee_pause"] for m in measured(serves, prefix)]
+        assert len(pauses) == count, prefix
+        assert statistics.median(pauses) == pytest.approx(median, abs=0.005), prefix
+
+
+def test_a_pause_that_runs_into_the_first_pose_of_the_window_is_not_measured(serves):
+    # Put the window's start at the deepest bend: the pause began before the window shows.
+    s = next(s for s in serves if s["id"].startswith("alcaraz_behind"))
+    window = pts.serve_window(s["frames"], s["labels"])
+    bottom = min((f for f in window if s["labels"]["release"] <= f.timestamp <= s["labels"]["contact"]
+                  and knee_flexion_angle(f, "left") is not None), key=lambda f: knee_flexion_angle(f, "left"))
+    release = bottom.timestamp + pts.FEET_LOOKBACK_SECONDS
+    assert pts.knee_pause(window, release, s["labels"]["contact"]) is None
+    assert pts.knee_pause(window, s["labels"]["release"], s["labels"]["contact"]) is not None
+
+
+def test_knee_pause_bands_are_two_poses_wide_and_every_serve_of_a_tour_gets_one():
+    rows = [
+        {"pro": f"p{p}", "tour": "men", "style": style, "values": {"knee_pause": 0.200 + 0.001 * p}}
+        for p in range(6) for style in ["pinpoint"] * 10 + ["together from start"] * 10
+    ]
+    out = pts.build_standards(rows)["standards"]["men"]
+    for group in ("pinpoint", "any"):
+        b = out[group]["measures"]["knee_pause"]
+        assert b["high"] - b["low"] >= 0.133 - 1e-9
+    assert out["any"]["serves"] == 120 and out["pinpoint"]["serves"] == 60
+    assert set(out["any"]["measures"]) == {"knee_pause"}
 
 
 # --- back foot arrival: pinpoint means 0.3 s or more before contact ---
@@ -138,13 +181,25 @@ def test_shipped_standards_credit_the_authors_and_hold_numbers_wide_enough():
     data = json.loads(STANDARDS.read_text())
     assert data["credit"]["license"] == "CC BY 4.0"
     assert "University of Virginia" in data["credit"]["authors"]
-    groups = [data["standards"][t][s] for t in pts.TOURS for s in pts.STYLES]
+    groups = [data["standards"][t][s] for t in pts.TOURS for s in (*pts.STYLES, pts.ANY_STYLE)]
     for g in groups:
         for name, b in g["measures"].items():
             assert name in pts.MEASURES
             assert b["low"] <= b["median"] <= b["high"]
-            assert b["high"] - b["low"] >= pts.POSE_SECONDS - 1e-9, name
+            assert b["high"] - b["low"] >= pts.BAND_FLOORS.get(name, pts.POSE_SECONDS) - 1e-9, name
             assert all(math.isfinite(v) for v in b.values())
     # MYSE-81 measured 69 pinpoint pros with 10 or more serves: 28 men and 41 women.
     assert (data["standards"]["men"]["pinpoint"]["pros"], data["standards"]["women"]["pinpoint"]["pros"]) == (28, 41)
     assert all(set(data["standards"][t]["pinpoint"]["measures"]) == set(pts.MEASURES) for t in pts.TOURS)
+
+
+def test_shipped_knee_pause_bands_are_the_planning_runs():
+    # P7k part 1b: 10th to 90th percentile of pro medians at 15 poses a second, at least 0.133 s wide.
+    # The women's band is the planning run's 0.080-0.200 widened to the floor.
+    std = json.loads(STANDARDS.read_text())["standards"]
+    got = {(t, s): std[t][s]["measures"].get("knee_pause") for t in pts.TOURS for s in (*pts.STYLES, "any")}
+    assert (got["men", "any"]["low"], got["men", "any"]["high"], got["men", "any"]["pros"]) == (0.133, 0.267, 44)
+    assert (got["men", "pinpoint"]["low"], got["men", "pinpoint"]["high"]) == (0.133, 0.287)
+    assert (got["men", "late"]["low"], got["men", "late"]["high"]) == (0.133, 0.334)
+    assert got["women", "any"]["pros"] == 43 and got["women", "any"]["high"] == pytest.approx(0.204, abs=0.005)
+    assert got["women", "late"] is None

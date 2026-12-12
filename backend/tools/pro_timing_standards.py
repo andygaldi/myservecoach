@@ -10,6 +10,10 @@ labeled serves twice, on the labels and on body-placed events, and reports the d
 measure's error, and whether the tours differ by more than that error.
 
 Measures (seconds):
+- knee_pause: how long the front knee stays within KNEE_NEAR_DEGREES of its deepest bend, from
+  FEET_LOOKBACK_SECONDS before release to contact. The US Open serves are read at the app's 15 poses
+  a second, and a serve whose pause run touches the window's first frame is left out: its start is
+  unseen. Graded on a session's median, and only a pause longer than the band is a fault.
 - back_foot_arrival: how long before contact the back foot's ankle comes within FEET_TOGETHER_TORSO
   torso lengths of the front foot's in the behind image, looking from 0.4 s before release on. The
   serve's style is pinpoint when that is PINPOINT_SECONDS or more before contact, late otherwise. A
@@ -37,7 +41,7 @@ import numpy as np
 # Allow running from the repo root or from inside backend/.
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from app.engine.angles import angle_xy, compute_angle, torso_length
+from app.engine.angles import angle_xy, compute_angle, knee_flexion_angle, torso_length
 from app.models import Frame
 from tools import us_open_serves as uo
 from tools.left_right_check import load_fixture
@@ -58,6 +62,12 @@ BAND_PERCENTILES = (10, 90)
 # The app samples 15 poses a second; a band narrower than one pose could not be told from the
 # step between two samples.
 POSE_SECONDS = 0.067
+# One serve's knee pause moves by up to 0.133 s (p90; median 0.067 s) with where the 15 Hz samples
+# fall, so its band is at least two poses wide.
+KNEE_PAUSE_BAND_FLOOR = 0.133
+APP_POSES_PER_SECOND = 15
+# The front knee counts as paused while within this many degrees of its deepest bend.
+KNEE_NEAR_DEGREES = 8.0
 
 MEASURES = (
     "back_foot_arrival",
@@ -66,7 +76,14 @@ MEASURES = (
     "release_to_contact",
     "shoulders_start_before_contact",
     "shoulders_start_minus_leg_drive",
+    "knee_pause",
 )
+# Bands narrower than this are widened; a measure not listed uses POSE_SECONDS.
+BAND_FLOORS = {"knee_pause": KNEE_PAUSE_BAND_FLOOR}
+# Measures that do not depend on how a serve is gathered also get a band over every serve of a
+# tour, under this style key, so serves with unreadable feet still count.
+ANY_STYLE = "any"
+ANY_STYLE_MEASURES = ("knee_pause",)
 STYLES = ("pinpoint", "late")
 TOURS = ("men", "women")
 TOUR_OF_GENDER = {"M": "men", "F": "women"}
@@ -128,6 +145,27 @@ def back_foot_arrival(times: np.ndarray, apart: np.ndarray, release: float, cont
     return arrival, "pinpoint" if arrival >= PINPOINT_SECONDS - 1e-9 else "late"
 
 
+def knee_pause(frames: list[Frame], release: float, contact: float) -> float | None:
+    """Seconds the front (left) knee stays within KNEE_NEAR_DEGREES of its deepest bend, from
+    FEET_LOOKBACK_SECONDS before release to contact: the first to the last sample of the run around
+    the deepest bend. None when the window has fewer than 4 readable poses, or when the run reaches
+    the window's first pose, since the pause then began earlier than the clip shows."""
+    window = [f for f in frames if release - FEET_LOOKBACK_SECONDS - 1e-6 <= f.timestamp <= contact + 1e-6]
+    readings = [(f.timestamp, v) for f in window if (v := knee_flexion_angle(f, "left")) is not None]
+    if len(readings) < 4:
+        return None
+    deepest = min(range(len(readings)), key=lambda i: readings[i][1])
+    limit = readings[deepest][1] + KNEE_NEAR_DEGREES
+    first = last = deepest
+    while first > 0 and readings[first - 1][1] <= limit:
+        first -= 1
+    while last < len(readings) - 1 and readings[last + 1][1] <= limit:
+        last += 1
+    if first == 0:
+        return None
+    return readings[last][0] - readings[first][0]
+
+
 @dataclass
 class ServeMeasures:
     style: str | None  # pinpoint, late, "together from start", "never" or None (feet unreadable)
@@ -135,7 +173,7 @@ class ServeMeasures:
 
 
 def measure_serve(frames: list[Frame], events: dict[str, float | None]) -> ServeMeasures:
-    """The six timings of one serve seen from behind. `events` holds release, trophy_pose,
+    """The seven timings of one serve seen from behind. `events` holds release, trophy_pose,
     racket_drop and contact as clip seconds; the first and last are required for any reading."""
     release, trophy, drop, contact = (events.get(e) for e in uo.PHASES)
     values: dict[str, float] = {}
@@ -150,6 +188,8 @@ def measure_serve(frames: list[Frame], events: dict[str, float | None]) -> Serve
         values["release_to_trophy"] = trophy - release
     if trophy is not None and drop is not None:
         values["trophy_to_racket_drop"] = drop - trophy
+    if (pause := knee_pause(frames, release, contact)) is not None:
+        values["knee_pause"] = pause
     across = shoulders_across(frames)
     inside = np.where((times >= release - 1e-9) & (times <= contact + 1e-9) & ~np.isnan(across))[0]
     if len(inside):
@@ -210,13 +250,13 @@ def body_events_2d(frames: list[Frame]) -> dict[str, float | None]:
 # Standards
 # ---------------------------------------------------------------------------
 
-def band(medians: list[float]) -> dict[str, float]:
-    """The 10th to 90th percentile of pro medians, at least POSE_SECONDS wide (widened evenly about
+def band(medians: list[float], floor: float = POSE_SECONDS) -> dict[str, float]:
+    """The 10th to 90th percentile of pro medians, at least `floor` wide (widened evenly about
     its middle), rounded outward to milliseconds so rounding never narrows it."""
     low, high = (float(np.percentile(medians, p)) for p in BAND_PERCENTILES)
-    if high - low < POSE_SECONDS:
+    if high - low < floor:
         middle = (low + high) / 2
-        low, high = middle - POSE_SECONDS / 2, middle + POSE_SECONDS / 2
+        low, high = middle - floor / 2, middle + floor / 2
     return {
         "low": math.floor(round(low, 6) * 1000) / 1000,
         "median": round(float(np.median(medians)), 3),
@@ -236,27 +276,29 @@ def build_standards(rows: list[dict]) -> dict:
             left_out[row["style"] if row["style"] in left_out else "unreadable"] += 1
     for tour in TOURS:
         out[tour] = {}
-        for style in STYLES:
-            serves = [r for r in rows if r["tour"] == tour and r["style"] == style]
+        for style in (*STYLES, ANY_STYLE):
+            serves = [r for r in rows if r["tour"] == tour and (style == ANY_STYLE or r["style"] == style)]
             by_pro: dict[str, list[dict]] = {}
             for r in serves:
                 by_pro.setdefault(r["pro"], []).append(r["values"])
             pros = {p: v for p, v in by_pro.items() if len(v) >= MIN_SERVES_PER_PRO}
             measures = {}
-            for name in MEASURES if len(pros) >= MIN_PROS_PER_BAND else ():
+            names = ANY_STYLE_MEASURES if style == ANY_STYLE else MEASURES
+            for name in names if len(pros) >= MIN_PROS_PER_BAND else ():
                 medians = [
                     statistics.median(vals)
                     for v in pros.values()
                     if len(vals := [m[name] for m in v if name in m]) >= MIN_READINGS_PER_PRO
                 ]
                 if medians:
-                    measures[name] = {**band(medians), "pros": len(medians)}
+                    measures[name] = {**band(medians, BAND_FLOORS.get(name, POSE_SECONDS)), "pros": len(medians)}
             out[tour][style] = {"serves": len(serves), "pros": len(pros), "measures": measures}
     return {
         "version": 1,
         "credit": CREDIT,
         "unit": "seconds",
-        "band": f"percentiles {BAND_PERCENTILES[0]} to {BAND_PERCENTILES[1]} of pro medians, at least {POSE_SECONDS} wide",
+        "band": f"percentiles {BAND_PERCENTILES[0]} to {BAND_PERCENTILES[1]} of pro medians, at least {POSE_SECONDS} wide ({KNEE_PAUSE_BAND_FLOOR} for knee_pause)",
+        "knee_pause": f"front knee within {KNEE_NEAR_DEGREES:g} degrees of its deepest bend, from {FEET_LOOKBACK_SECONDS} s before release to contact, read at {APP_POSES_PER_SECOND} poses a second; style {ANY_STYLE} is every serve of the tour",
         "min_serves_per_pro": MIN_SERVES_PER_PRO,
         "min_pros_per_band": MIN_PROS_PER_BAND,
         "pinpoint": f"back foot within {FEET_TOGETHER_TORSO} torso lengths of the front foot {PINPOINT_SECONDS} s or more before contact",
@@ -276,7 +318,14 @@ def read_us_open(data: Path) -> list[dict]:
     for rd in readings:
         k = uo.load_court_serve(data / "keypoints" / rd.id, rd.pro, rd.pitch)
         events = {e: (i / uo.FPS if (i := rd.phases.get(e)) is not None else None) for e in uo.PHASES}
-        m = measure_serve(uo.to_frames(k, "behind_server"), events)
+        frames = uo.to_frames(k, "behind_server")
+        m = measure_serve(frames, events)
+        # The app reads 15 poses a second; the pause is read at that rate, the rest at 60.
+        m.values.pop("knee_pause", None)
+        if events["release"] is not None and events["contact"] is not None:
+            stride = round(uo.FPS / APP_POSES_PER_SECOND)
+            if (pause := knee_pause(frames[::stride], events["release"], events["contact"])) is not None:
+                m.values["knee_pause"] = pause
         if tour_of.get(rd.id):
             rows.append({"pro": rd.pro, "tour": tour_of[rd.id], "style": m.style, "values": m.values})
     return rows
@@ -335,7 +384,9 @@ def tour_gaps(standards: dict) -> list[dict]:
     """Per style and measure, the men's band minus the women's: the medians and each band edge."""
     gaps = []
     for style in STYLES:
-        for name in MEASURES:
+        # Knee pause's error against labels is zero (it reads no placed event beyond release and
+        # contact); its real error is the sampling one, which the band floor covers.
+        for name in (m for m in MEASURES if m != "knee_pause"):
             m, w = (standards["standards"][t][style]["measures"].get(name) for t in TOURS)
             if m and w:
                 gaps.append({"style": style, "measure": name, "median": m["median"] - w["median"],
@@ -371,7 +422,7 @@ def main() -> None:
     args.out.write_text(json.dumps(standards, indent=2) + "\n")
     print(f"serves measured: {len(rows)}; left out of both styles: {standards['left_out']}; wrote {args.out}")
     for tour in TOURS:
-        for style in STYLES:
+        for style in (*STYLES, ANY_STYLE):
             g = standards["standards"][tour][style]
             print(f"\n{tour} {style}: {g['serves']} serves, {g['pros']} pros with {MIN_SERVES_PER_PRO}+")
             for name, b in g["measures"].items():
