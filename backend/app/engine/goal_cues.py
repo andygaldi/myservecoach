@@ -27,7 +27,7 @@ _DIRECTION_PHRASES: dict[str, str | tuple[str, str]] = {
     # to the server's right and the cue sends it left. Cues say left and right, never in front.
     "behind_server_racket_drop_ball_left_right": ("Toss the ball a bit more to your right.", "Toss the ball a bit more to your left."),
     "behind_server_racket_drop_racket_depth": "Let your racket drop lower down your back.",
-    "behind_server_contact_shoulder_angle": ("Lift your hitting shoulder higher at contact.", "Ease your hitting shoulder down a little at contact."),
+    "behind_server_contact_shoulder_angle": ("Tilt your trunk so the hitting shoulder sits above the other, without shrugging.", "Ease your hitting shoulder down a little at contact."),
     "contact_shoulders_stacked": ("Tilt your trunk so the hitting shoulder sits above the other, without shrugging.", "Lower your hitting shoulder to stack over your non-hitting shoulder."),
 }
 

@@ -13,7 +13,7 @@ _CLEAN_SERVE_SUMMARY = {
 
 
 class UnknownGoalRuleId(ValueError):
-    """Raised when a request's goal_rule_id doesn't match any rule in rules.json."""
+    """Raised when a request's goal_rule_id doesn't match a rule that is switched on in rules.json."""
 
 
 def validate_goal_rule_id(goal_rule_id: str, context: ServeContext) -> None:

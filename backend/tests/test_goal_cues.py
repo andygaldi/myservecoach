@@ -123,7 +123,11 @@ def test_every_behind_server_goal_rule_has_a_direction_for_each_side_of_its_rang
         rule = RULES_BY_ID[rule_id]
         low = directional_spoken_cue(rule, rule.threshold_min - 1)
         high = directional_spoken_cue(rule, rule.threshold_max + 1)
-        assert low != rule.message and high != rule.message and low != high
+        # The shoulder angle's raise phrase is its rule message by the P7n brief, so only the two
+        # sides must differ from each other.
+        assert low != high
+        assert high != rule.message
+        assert low != rule.message or rule_id == "behind_server_contact_shoulder_angle"
 
 
 def test_racket_depth_cue_asks_for_a_lower_racket_only_when_the_racket_stays_high():
@@ -165,3 +169,12 @@ def test_the_behind_toss_left_right_words_are_unchanged():
 def test_a_goal_on_a_switched_off_hip_rule_is_rejected():
     with pytest.raises(UnknownGoalRuleId):
         validate_goal_rule_id("contact_left_hip_angle", ServeContext(view="open_side"))
+
+
+def test_behind_shoulder_goal_miss_speaks_the_trunk_wording():
+    # P7n part 1: the brief's raise phrase also reaches the behind-the-server goal, whose range
+    # (70..180) can only miss low.
+    rule = RULES_BY_ID["behind_server_contact_shoulder_angle"]
+    assert directional_spoken_cue(rule, rule.threshold_min - 10) == (
+        "Tilt your trunk so the hitting shoulder sits above the other, without shrugging."
+    )
