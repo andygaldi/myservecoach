@@ -161,6 +161,9 @@ class MovementFeature(BaseModel):
     feature: str
     unit: str
     graded: bool
+    # "trophy_pose" for a reading of the start stretch's last point alone, None for a whole curve
+    # (or the timing). A feature graded both ways appears twice, once for each.
+    point: Literal["trophy_pose"] | None = None
     gap: float
     spread: float
     ratio: float

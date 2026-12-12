@@ -34,3 +34,12 @@ Parts, built in order (see `specs/roadmap.md`): 1 roadmap edit (done), 2 profile
 6. Step zero in `tools/pro_movement.py`: each pro's held-out serves grade match or close on every graded feature against their own profile, and at least 2 graded features grade off between the pros. A feature separates when each pro's median curve grades off against the other's profile, as part 2's checkpoint gate reads it; the looser either-direction count is printed beside it. Fewer than 2 prints STOP and exits 1; profiles are still written. The same report compares the body-placed events with the 20 hand labels and the current detector's release.
 7. Tests: `tests/test_pro_movement.py`, and a case in `tests/test_pro_profile.py` for the positions tool keeping movement.
 
+## Part 6a2 — Hitting arm and body lean
+
+1. `app/engine/movement.py` gains four features in the behind view: hitting forearm from vertical, hitting elbow height (elbow minus shoulder height in torso lengths), body lean over the front foot (front ankle to nose, degrees from vertical, positive toward the image's left) and shoulder tilt (front minus back shoulder height in torso lengths). `Feature.drawn_in` names stretches where a graded curve is only drawn (the forearm after trophy pose); `Feature.trophy_graded` adds a trophy-pose grade.
+2. Trophy-pose grade (`compare_trophy_pose`): the start stretch's last point against the pro's median and spread at that point, with 6a's ratios (match at 1 or less, close at 2 or less, off above). It rides in `pro_comparison.movement` as a second reading of the same feature with `point: "trophy_pose"` and no largest-gap point, so shadow swing gets it too. Elbow height is graded only this way; its curve is drawn.
+3. Shoulder tilt stays drawn: `tools/shoulder_tilt_perspective.py` projects the US Open skeletons through a pinhole camera 3 to 8 m behind and 0.8 to 1.5 m high; the shift at trophy pose is up to 0.10 torso lengths at the median against the pros' 0.08 spread. `SHOULDER_TILT_GRADED` turns it on only if that check passes.
+4. `tools/pro_movement.py` rebuilds both profiles and step zero reads the trophy-pose readings beside the curves.
+5. No change to `rules.json`, the checkpoints, Standard cues, Lite or responses without a pro.
+6. Tests: `tests/test_pro_movement.py`.
+

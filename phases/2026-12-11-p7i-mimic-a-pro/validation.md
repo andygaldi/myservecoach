@@ -98,3 +98,83 @@ Racket drop is the weak event: Shelton's drop reads 0.25 to 0.30 s before the la
 - Without a pro the JSON is unchanged. With a pro, `pro_comparison.movement` is added (about 8 KB of skeleton points per response).
 - The positions tool (`pro_profile.py`) keeps a view's `movement` when it rewrites the file.
 
+## Part 6a2 — Step zero: hitting arm and body lean (behind the server)
+
+Same 9 Alcaraz and 11 Shelton court-level behind serves (7 and 9 fitted, 2 each held out; Shelton mirrored). Run: `python backend/tools/pro_movement.py --view behind_server`. Report as printed:
+
+```
+Step zero, movement, behind_server
+
+Ben Shelton: 9 fitted, 2 held out. Held-out serves, graded features:
+- against own profile: 41 match, 1 close, 0 off of 42 readings
+  - shelton_behind_dec25_03897: 21 match, 0 close, 0 off
+  - shelton_behind_dec25_04642: 20 match, 1 close, 0 off
+- against other pro's profile: 20 match, 14 close, 8 off of 42 readings
+Carlos Alcaraz: 7 fitted, 2 held out. Held-out serves, graded features:
+- against own profile: 36 match, 6 close, 0 off of 42 readings
+  - alcaraz_behind_iw26_02595: 19 match, 2 close, 0 off
+  - alcaraz_behind_iw26_02768: 17 match, 4 close, 0 off
+- against other pro's profile: 18 match, 13 close, 11 off of 42 readings
+
+Graded features, each pro's median curve graded against the other's profile (ben_shelton against carlos_alcaraz, then the reverse):
+- start_to_trophy_pose: back knee angle: match, match
+- start_to_trophy_pose: body lean over the front foot: off, close
+- start_to_trophy_pose: body lean over the front foot at trophy pose: off, off
+- start_to_trophy_pose: feet apart: close, match
+- start_to_trophy_pose: front knee angle: close, off
+- start_to_trophy_pose: hip-shoulder separation: match, match
+- start_to_trophy_pose: hips over the front foot: match, match
+- start_to_trophy_pose: hitting elbow height at trophy pose: off, off
+- start_to_trophy_pose: hitting forearm from vertical: off, off
+- start_to_trophy_pose: release to trophy pose time: off, off
+- start_to_trophy_pose: shoulder coil: close, match
+- start_to_trophy_pose: toss arm from vertical: close, close
+- start_to_trophy_pose: trunk side lean: close, close
+- trophy_pose_to_contact: back knee angle: match, match
+- trophy_pose_to_contact: feet apart: match, match
+- trophy_pose_to_contact: front knee angle: match, match
+- trophy_pose_to_contact: hip-shoulder separation: match, match
+- trophy_pose_to_contact: hips over the front foot: match, match
+- trophy_pose_to_contact: shoulder coil: match, match
+- trophy_pose_to_contact: toss arm from vertical: match, match
+- trophy_pose_to_contact: trunk side lean: match, match
+
+Held-out serves of each pro grade match or close on every graded feature against their own profile: yes.
+Features off in both directions (the gate): 4 (need 2): body lean over the front foot at trophy pose (start_to_trophy_pose), hitting elbow height at trophy pose (start_to_trophy_pose), hitting forearm from vertical (start_to_trophy_pose), release to trophy pose time (start_to_trophy_pose).
+Features off in either direction (the looser reading): 6: body lean over the front foot (start_to_trophy_pose), body lean over the front foot at trophy pose (start_to_trophy_pose), front knee angle (start_to_trophy_pose), hitting elbow height at trophy pose (start_to_trophy_pose), hitting forearm from vertical (start_to_trophy_pose), release to trophy pose time (start_to_trophy_pose).
+CONTINUE to 6b.
+
+Events against hand labels, all labeled serves (absolute seconds):
+
+| Event | placed | median | p90 | max | within one frame (1/30 s) |
+|---|---|---|---|---|---|
+| release | 20 of 20 | 0.036 | 0.119 | 0.165 | 10 of 20 |
+| trophy_pose | 20 of 20 | 0.037 | 0.064 | 0.067 | 9 of 20 |
+| racket_drop | 20 of 20 | 0.035 | 0.284 | 0.304 | 10 of 20 |
+| contact | 20 of 20 | 0.011 | 0.038 | 0.041 | 17 of 20 |
+| detector release | 20 of 20 | 0.063 | 0.251 | 0.660 | 4 of 20 |
+```
+
+**Held-out serves against their own profile:** 21 graded readings per serve (start stretch: 10 curves, the release to trophy pose time and 2 trophy-pose readings; trophy pose to contact: 8 curves). Alcaraz 36 match, 6 close, 0 off; Shelton 41 match, 1 close, 0 off. Against the other pro's profile the same serves grade 18 match, 13 close, 11 off and 20 match, 14 close, 8 off. Condition one holds.
+
+**Separation: 4 graded measures grade off both ways** (6a: 1; the lab found 4): the release to trophy pose time, the hitting forearm curve, hitting elbow height at trophy pose, and body lean over the front foot at trophy pose. Body lean over the whole stretch grades off one way and close the other, with the front knee angle. **CONTINUE to 6b.**
+
+**Shoulder tilt, perspective check** (`tools/shoulder_tilt_perspective.py`, 834 US Open serves, a pinhole camera aimed at the chest, tilt at trophy pose read through it minus the level view, torso lengths; the pros' spread at trophy pose is 0.083):
+
+| Phone | Median shift | 90th percentile of the absolute shift |
+|---|---|---|
+| 3 m behind, 0.8 m high | +0.027 | 0.051 |
+| 3 m behind, 1.5 m high | +0.098 | 0.171 |
+| 5 m behind, 0.8 m high | +0.015 | 0.030 |
+| 5 m behind, 1.5 m high | +0.057 | 0.100 |
+| 8 m behind, 0.8 m high | +0.009 | 0.018 |
+| 8 m behind, 1.5 m high | +0.035 | 0.062 |
+
+A close, high phone moves the median past the pros' spread, so shoulder tilt is **drawn, not graded** (`SHOULDER_TILT_GRADED = False`). Tried graded, shoulder tilt did not separate the pros either (curve match and close, trophy pose match and match). The pinhole model assumes 1.85 m for the dataset's 1.3-unit standing height and a chest-height aim.
+
+## Part 6a2 — Run notes
+
+- `tests/test_pro_movement.py` (63 tests) was run against 10 deliberate breaks: body lean sign flipped, elbow height from the wrong shoulder, elbow height sign, shoulder tilt sign, the trophy reading taken from the first point, the trophy ratio left signed, the forearm graded after trophy pose, shoulder tilt graded, trophy readings never emitted, and step zero ignoring the trophy readings. Each failed at least one test; restored code passes. Ten consecutive passes.
+- Backend suite: 560 passed, 3 skipped, with the three modules the local venv cannot collect (a stray `tests` package shadows the repo's) run in CI. `ruff check` clean.
+- Without a pro the JSON is unchanged. With a pro, each movement feature gains a `point` field (null for a curve, `"trophy_pose"` for the trophy-pose reading), and the response gains two readings per start stretch (elbow height and body lean at trophy pose) and the curves of the four new features.
+

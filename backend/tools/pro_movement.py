@@ -131,13 +131,18 @@ def build_profiles(labels: dict, view: str, fixtures_dir: Path) -> tuple[dict[st
 # ---------------------------------------------------------------------------
 
 def graded_readings(frames: list[Frame], movement: dict) -> dict[tuple[str, str], str]:
-    """{(stretch, feature): grade} of one serve against a profile's movement, graded features only."""
+    """{(stretch, feature): grade} of one serve against a profile's movement, graded readings only;
+    a trophy-pose reading is keyed `<feature> at trophy pose`."""
     out = {}
     for stretch in mv.compare_movement(frames, movement)["stretches"]:
         for f in stretch["features"]:
             if f["graded"]:
-                out[(stretch["stretch"], f["feature"])] = f["grade"]
+                out[(stretch["stretch"], _reading_name(f["feature"], f["point"]))] = f["grade"]
     return out
+
+
+def _reading_name(feature: str, point: str | None) -> str:
+    return feature if point is None else f"{feature} at trophy pose"
 
 
 def median_curves_vs(movement_a: dict, movement_b: dict) -> dict[tuple[str, str], str]:
@@ -146,11 +151,18 @@ def median_curves_vs(movement_a: dict, movement_b: dict) -> dict[tuple[str, str]
     for stretch, pa in movement_a["stretches"].items():
         pb = movement_b["stretches"].get(stretch)
         for name, entry in pa["features"].items():
-            if pb is None or name not in pb["features"] or not next(f for f in mv.FEATURES if f.name == name).graded:
+            feature = next(f for f in mv.FEATURES if f.name == name)
+            if pb is None or name not in pb["features"]:
                 continue
-            result = mv.compare_curve(np.array([np.nan if v is None else v for v in entry["median"]]), pb["features"][name])
-            if result:
-                out[(stretch, name)] = result["grade"]
+            curve = np.array([np.nan if v is None else v for v in entry["median"]])
+            if feature.curve_graded(stretch):
+                result = mv.compare_curve(curve, pb["features"][name])
+                if result:
+                    out[(stretch, name)] = result["grade"]
+            if feature.trophy_graded and stretch == "start_to_trophy_pose":
+                result = mv.compare_trophy_pose(curve, pb["features"][name])
+                if result:
+                    out[(stretch, _reading_name(name, mv.TROPHY_POINT))] = result["grade"]
     ta, tb = movement_a["timing"].get(mv.TIMING_FEATURE), movement_b["timing"].get(mv.TIMING_FEATURE)
     if ta and tb:
         out[("start_to_trophy_pose", mv.TIMING_FEATURE)] = mv.compare_timing(ta["median"], tb)["grade"]

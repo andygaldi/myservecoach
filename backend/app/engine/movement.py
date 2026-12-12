@@ -53,6 +53,8 @@ STRETCHES: dict[str, tuple[str, str]] = {
     "trophy_pose_to_contact": ("trophy_pose", "contact"),
 }
 TIMING_FEATURE = "release to trophy pose time"
+# `point` of a feature's reading that is the start stretch's last point alone; None for a curve.
+TROPHY_POINT = "trophy_pose"
 
 # The joints the pro's moving skeleton carries: the ones the app's pose model reports.
 SKELETON_JOINTS = (
@@ -184,6 +186,29 @@ def _side_lean(frame: Frame) -> float | None:
     return math.degrees(math.atan2(-(neck[0] - pelvis[0]), neck[1] - pelvis[1]))
 
 
+def _body_lean(frame: Frame) -> float | None:
+    """The front (toss-side) ankle-to-nose line's lean from vertical in degrees, positive toward
+    the image's left like `_side_lean`. Seen from behind it reads the whole body leaning over the
+    front foot, which the trunk alone does not: the pros differ in where the head sits over the
+    foot, not in how the trunk tilts."""
+    ankle, nose = angle_xy(frame, "left_ankle"), angle_xy(frame, "nose")
+    if ankle is None or nose is None:
+        return None
+    return math.degrees(math.atan2(-(nose[0] - ankle[0]), nose[1] - ankle[1]))
+
+
+def _elbow_height(frame: Frame, torso: float) -> float | None:
+    """The hitting elbow's height above the hitting shoulder in torsos (negative when below)."""
+    elbow, shoulder = angle_xy(frame, "right_elbow"), angle_xy(frame, "right_shoulder")
+    return None if elbow is None or shoulder is None else (elbow[1] - shoulder[1]) / torso
+
+
+def _shoulder_tilt(frame: Frame, torso: float) -> float | None:
+    """The front (toss-side) shoulder's height above the back one in torsos."""
+    front, back = angle_xy(frame, "left_shoulder"), angle_xy(frame, "right_shoulder")
+    return None if front is None or back is None else (front[1] - back[1]) / torso
+
+
 def _ankle_rise(frame: Frame, torso: float) -> float | None:
     back, front = angle_xy(frame, "right_ankle"), angle_xy(frame, "left_ankle")
     return None if back is None or front is None else (back[1] - front[1]) / torso
@@ -196,9 +221,22 @@ class Feature:
     graded: bool
     read: Callable[[Frame], float | None]
     stretches: tuple[str, ...] = tuple(STRETCHES)
+    # Stretches where a graded feature's curve is only drawn.
+    drawn_in: tuple[str, ...] = ()
+    # Also graded at trophy pose: the start stretch's last point against the pro's median and
+    # spread there.
+    trophy_graded: bool = False
+
+    def curve_graded(self, stretch: str) -> bool:
+        return self.graded and stretch not in self.drawn_in
 
 
 _ARMS = ("trophy_pose_to_contact",)
+# A phone 3 to 8 m behind and 0.8 to 1.5 m high shifts shoulder tilt at trophy pose by up to 0.10
+# torsos at its median (0.17 at the 90th percentile), more than the pros' 0.08 spread, so a close
+# high phone would grade a level player off. It is drawn, not graded
+# (tools/shoulder_tilt_perspective.py). Turn on only when that check passes.
+SHOULDER_TILT_GRADED = False
 
 # Graded: the features that repeat within a pro and differ between pros in the 2024 US Open
 # measuring (ICC 0.35 or more). Ankle rise and the arms after racket drop are drawn but not graded:
@@ -212,6 +250,13 @@ FEATURES: tuple[Feature, ...] = (
     Feature("toss arm from vertical", "degrees", True, lambda f: segment_angle_from_vertical(f, "left_shoulder", "left_wrist")),
     Feature("hip-shoulder separation", "torso lengths", True, lambda f: _scaled(f, _separation)),
     Feature("shoulder coil", "torso lengths", True, lambda f: _scaled(f, _line_width("left_shoulder", "right_shoulder"))),
+    Feature("hitting forearm from vertical", "degrees", True, lambda f: forearm_angle_from_vertical(f, "right"),
+            drawn_in=("trophy_pose_to_contact",)),
+    Feature("hitting elbow height", "torso lengths", False, lambda f: _scaled(f, _elbow_height), ("start_to_trophy_pose",),
+            trophy_graded=True),
+    Feature("body lean over the front foot", "degrees", True, _body_lean, ("start_to_trophy_pose",), trophy_graded=True),
+    Feature("shoulder tilt", "torso lengths", SHOULDER_TILT_GRADED, lambda f: _scaled(f, _shoulder_tilt),
+            ("start_to_trophy_pose",), trophy_graded=SHOULDER_TILT_GRADED),
     Feature("ankle rise", "torso lengths", False, lambda f: _scaled(f, _ankle_rise)),
     Feature("hitting upper arm from torso", "degrees", False, _angle("right_hip", "right_shoulder", "right_elbow"), _ARMS),
     Feature("hitting elbow angle", "degrees", False, _angle("right_shoulder", "right_elbow", "right_wrist"), _ARMS),
@@ -344,6 +389,17 @@ def compare_curve(curve: np.ndarray, entry: dict) -> dict | None:
     }
 
 
+def compare_trophy_pose(curve: np.ndarray, entry: dict) -> dict | None:
+    """A start-stretch curve's last point, trophy pose itself, against the pro's median and spread
+    there: signed gap in the feature's unit. None when either side did not read that point."""
+    value, median, spread = curve[-1], _nan(entry["median"])[-1], _nan(entry["spread"])[-1]
+    if np.isnan(value) or np.isnan(median) or np.isnan(spread):
+        return None
+    gap = float(value - median)
+    ratio = abs(gap) / float(spread) if spread > 0 else math.inf
+    return {"gap": gap, "spread": float(spread), "ratio": ratio, "grade": grade_ratio(ratio), "largest_gap": None}
+
+
 def compare_timing(value: float, entry: dict) -> dict:
     """A scalar time against the pro's median and spread: signed gap in seconds."""
     gap = value - entry["median"]
@@ -370,12 +426,18 @@ def compare_movement(frames: list[Frame], movement: dict, hitting: str = "right"
             result = compare_curve(curves[stretch][feature.name], entry)
             if result is None:
                 continue
-            result["grade"] = result["grade"] if feature.graded else None
-            features.append({"feature": feature.name, "unit": feature.unit, "graded": feature.graded, **result})
+            graded = feature.curve_graded(stretch)
+            result["grade"] = result["grade"] if graded else None
+            features.append({"feature": feature.name, "unit": feature.unit, "graded": graded, "point": None, **result})
+            if feature.trophy_graded and stretch == "start_to_trophy_pose":
+                at_trophy = compare_trophy_pose(curves[stretch][feature.name], entry)
+                if at_trophy is not None:
+                    features.append({"feature": feature.name, "unit": feature.unit, "graded": True, "point": TROPHY_POINT,
+                                     **at_trophy})
         if stretch == "start_to_trophy_pose" and events.release is not None and events.trophy_pose is not None \
                 and movement.get("timing", {}).get(TIMING_FEATURE):
             features.append({
-                "feature": TIMING_FEATURE, "unit": "seconds", "graded": True,
+                "feature": TIMING_FEATURE, "unit": "seconds", "graded": True, "point": None,
                 **compare_timing(events.trophy_pose - events.release, movement["timing"][TIMING_FEATURE]),
             })
         stretches.append({
