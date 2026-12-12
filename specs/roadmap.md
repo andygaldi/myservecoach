@@ -404,7 +404,7 @@ Calibrates behind-the-server rules against real pro serves instead of one coach'
 
 **Piece 2 outcome.** The 8 distance rules now read in torso lengths (the frame-fraction readings stay in the engine only as the raw readings the torso forms divide and the calibration tools call). The 7 behind-server rules that at least 10 fitted pro serves read take the pros' spread widened by the measuring error; the rest are converted. Only 20 pro serves and no side-on footage exist, so no open-side rule was re-fitted, toss left/right was not re-scored (the ball was found in 1 of 20 pro serves), and two planned checks are not built: chest up (the captain chose to measure the plan's reading and add the goal only if it worked; it did not, see validation.md) and the open-side racket drop check that reads no ball (P7j skips it for now; footage search MYS-76). Detail: `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`.
 
-**Open items.** Side-on footage (MYS-76): square open-side practice clips exist for both pros, and open-side fixtures now hold 5 Alcaraz and 4 Shelton serves, short of the 10 per angle P7i needs. Release timing on far-end pro clips (MYS-77), which P7i's gate needs. The open-side racket drop check for shadow swing, which P7j skipped (MYS-85). Chest up and racket side at trophy pose (MYS-68 and MYS-67), both behind-server goals that wait on P7g. The goal-met fix (MYS-80), folded into P7j.
+**Open items.** Side-on footage (MYS-76): square open-side practice clips exist for both pros, and open-side fixtures now hold 5 Alcaraz and 4 Shelton serves, short of the 10 per angle P7i needs. Release timing on far-end pro clips (MYS-77), which P7i's gate needs. The open-side racket drop check for shadow swing, which P7j skipped (MYS-85). Chest up and racket side at trophy pose (MYS-68 and MYS-67), both behind-server goals that wait on P7g. The goal-met fix (MYS-80), folded into P7j. Chest to the sky is also being measured from the open side (MYS-103), beside P7g's behind-view chest-flat clip for MYS-68, because a behind camera sees the arch only as a slightly shorter torso.
 
 ### Phase P7i — Mimic a Pro (2D) ⬜ behind the server first; open side waits on side-on footage
 
@@ -475,6 +475,8 @@ Adds timing and coordination feedback to Pro 2D Assessment. Over 5 to 10 serves,
 1. **Pro timing standards** (MYS-86). A tool reads the 2024 US Open serves (git-ignored) with part 6a's events. Per tour and gather style, it writes the middle 80% of pro medians for six measures, each widened to at least one pose (0.067 s): back foot arrival, toss release to trophy pose, trophy pose to racket drop, toss release to contact, shoulders starting to turn, and shoulders against leg drive. Pinpoint means the back foot arrives 0.3 s or more before contact. Standards ship as numbers, credited to the dataset's authors under CC BY 4.0. **Step zero:** each measure's error on the 20 labeled pro serves and the player's 18. **Built:** `backend/tools/pro_timing_standards.py` wrote `backend/pros/standards/timing.json`; it places events from the 3D body itself, as MYSE-74 did, since part 6a is not built. Women who gather late have no band (two pros with 10 serves); the step-zero report is in `phases/2026-12-11-p7k-part-1-pro-timing-standards/validation.md`.
 2. **Timing in Assessment** (careful review, MYS-98). `timing_comparison` on the Assessment response for 5 to 10 serves: the session median, the pro band, and early or late only outside the band. Results show each measure as a dot on the pro band; tapping one opens the part 6b replay. A Pro 2D setting picks the tour. Racket drop timing on swings without a racket waits on the racket-free limit (MYS-88).
 
+**Candidate seventh measure.** Knee pause at the deepest bend (does the server stop at the bottom before driving up). Lab readings on the pro and player fixtures put the gap between players within one app pose (0.067 s), so it is added only if the measuring plan (MYS-103) shows it can be read.
+
 **Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; timing grades on each pro's held-out serves; one on-court Assessment with timing shown. Tests use realistic fixtures, and each is shown failing against broken code.
 
 ### Phase P7l — Serve Speed (2D) ⬜
@@ -492,6 +494,8 @@ Shows each serve's speed in Pro 2D Assessment and Set Goal, from the behind-serv
 **Ball tracking.** The current detector (`yolo11n` at full size) finds the served ball in about 60% of frames in the first 0.3 s after contact. A tennis-ball tracker is the fallback if the fit needs more points.
 
 **What players see.** Speed for each serve on Assessment results and history, and the session's median and best. Set Goal can say the speed after each serve. Pro reference speeds come from the US Open dataset (MYS-83), only if that data reads well.
+
+**From the serve videos** (MYS-104). Three additions from the first serve video, built only after step zero passes: speed shown as the result of the shoulder whip, which 2D cannot read directly; launch angle from the same flight fit, for "throw up, not out"; and a find-your-toss session that relates toss spot and trunk lean to speed and offers the player a personal toss band.
 
 **Scope.** Behind view only; the open side is checked later. Requires P7b and P7d. Lite is untouched.
 
@@ -514,6 +518,18 @@ Adds two serve fundamentals that nearly every pro shares and the player misses, 
 **Gate.** `scripts/verify.sh backend`, `ruff check .`, the step-zero report, and tests on the real fixtures, each shown failing against broken code. Careful review: changes which cues every Pro 2D behind-server Assessment shows. Tracked as the Linear project "Phase P7m — Serve Fundamentals (2D)" (MYS-99).
 
 > **Outcome note.** Both checks shipped behind the server (hand low `lte -0.10`, full reach `gte 0.85`); every one of the 20 court-level pro serves passes both, and the player's serves pass 9 of 18 (hand low) and 2 of 18 (reach); 80 of 87 US Open pros pass hand low. Calls that differ from the plan are in `validation.md`: the widening for reach is the phone-position shift (0.114), because P7h's contact error (0.55) would pass every serve the player makes, and hand low's P7h widening (0.117) moves its band from the lab's -0.22 to -0.10, which lets 5 more of the player's 18 serves pass. The phone-position shift for hand low (0.136) exceeds that margin, so the tool reports it as a separate gate that reads OVER.
+
+### Phase P7n — Coaching Cues from Serve Videos (2D) ⬜
+
+Brings concepts from coaching videos into the Pro 2D cues. **Why.** The first video is Fault Tolerant Tennis, "Simple Serve Progressions – From Beginner to Advanced" (YouTube m1NBdd3Bigg, Aug 2025). Its 16 concepts: 5 the app already checks, 4 new 2D readings (measuring plan MYS-103), 3 that need P7l's speed (MYS-104), and 4 that can only be a cue or drill. Tracked as the Linear project "Phase P7n — Coaching Cues from Serve Videos (2D)".
+
+**Parts.**
+1. **Cue wording and hiding hip drive at contact** (careful review, MYS-101). Adds "reach with your trunk, don't shrug" to the full-reach and shoulder-up cues, and the reaching and jamming wording to the ball-in-front cue. Hides hip drive at contact in both views, in Assessment, history, the Set Goal goal list and the pro comparison. The captain has little confidence in it, and P7h found no published counterpart. The two rules (`contact_left_hip_angle`, `behind_server_contact_left_hip_angle`) stay in `rules.json` switched off with a flag; they return only if a source such as Kovacs or a coaching video supports them. The rule counts the roadmap records become 8 on the open side and 11 behind.
+2. **Drill lines and leg-row order** (MYS-102, after P7i part 4, MYS-74). One drill line under each cue. The pro comparison lists its knee, feet and hip rows after the arm and toss rows. The chest-to-the-sky drill waits for a chest goal from the measuring plan.
+
+**Scope.** Lite is untouched.
+
+**Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`.
 
 **Pro 3D Mode Foundation (P8–P9)** — adds a stereo rig and true 3D angles for Mode 3 (Pro 3D). Mac + two USB webcams; no Jetson hardware needed. Benefits from P7b, which establishes per-view rule sets and angle selection before a second physical camera is introduced.
 
