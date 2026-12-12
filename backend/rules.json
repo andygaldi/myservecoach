@@ -96,6 +96,19 @@
       "message": "Drive through your hips more for better extension at contact."
     },
     {
+      "id": "chest_to_the_sky",
+      "goal_only": true,
+      "window": {"start": "trophy_pose", "start_offset_seconds": -0.2, "end": "contact"},
+      "phase": "contact",
+      "metric": "trunk_lean_back",
+      "joints": ["neck", "pelvis"],
+      "comparison": "gte",
+      "threshold": 15,
+      "severity": "minor",
+      "view": "open_side",
+      "message": "Throw your chest up to the sky as you drive up, if your back allows."
+    },
+    {
       "id": "contact_shoulders_stacked",
       "phase": "contact",
       "metric": "x_diff_torso",

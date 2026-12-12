@@ -3,7 +3,7 @@ from app.models import AnalyzeResponse, Detection, Frame, GoalResult, PhaseDetec
 from app.engine.goal_cues import directional_spoken_cue
 from app.engine.phases import detect_phases
 from app.engine.pros import compare_to_pro, validate_pro
-from app.engine.rules import RULE_IDS, RULES_BY_ID, compute_metric_value, evaluate_rules, skipped_in_shadow
+from app.engine.rules import RULE_IDS, RULES_BY_ID, compute_rule_value, evaluate_rules, skipped_in_shadow
 
 _GOAL_PASS_MESSAGE = {"court": "Nice serve — goal met!", "shadow": "Nice swing — goal met!"}
 _CLEAN_SERVE_SUMMARY = {
@@ -79,7 +79,9 @@ def score_segment(
         for phase, frame in phase_frames.items()
         if frame is not None
     }
-    cues = evaluate_rules(phase_frames, phase_detections, view=context.view, swing=context.swing)
+    cues = evaluate_rules(
+        phase_frames, phase_detections, view=context.view, swing=context.swing, frames=frames, goal_rule_id=goal_rule_id
+    )
 
     # Where each detected phase landed, in ServePhase declaration order.
     phases = [
@@ -96,13 +98,8 @@ def score_segment(
     if goal_rule_id is not None:
         firing = next((c for c in cues if c.rule_id == goal_rule_id), None)
         goal_rule = RULES_BY_ID[goal_rule_id]
-        goal_frame = phase_frames.get(goal_rule.phase)
         measured = firing is not None or (
-            goal_frame is not None
-            and compute_metric_value(
-                goal_frame, goal_rule.metric, goal_rule.joints, phase_detections.get(goal_rule.phase)
-            )
-            is not None
+            compute_rule_value(goal_rule, phase_frames, phase_detections, frames) is not None
         )
         if not measured:
             spoken_cue = _unmeasured_cue(goal_rule.metric, "swing" if context.shadow else "serve")

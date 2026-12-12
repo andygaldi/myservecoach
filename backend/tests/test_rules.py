@@ -202,7 +202,8 @@ def test_active_rules_leave_the_hip_rules_out(view, swing):
 
 
 def test_the_roadmap_check_counts_hold_after_hiding_hip_drive():
-    on = [r for r in rules_module._RULES if r.enabled]
+    # Goal-only rules are Set Goal targets, not checks, so the roadmap's counts leave them out.
+    on = [r for r in rules_module._RULES if r.enabled and not r.goal_only]
     assert (sum(r.view == "open_side" for r in on), sum(r.view == "behind_server" for r in on)) == (8, 11)
 
 
@@ -607,6 +608,8 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         "right_hip":      {"x": 0.6, "y": 0.3, "confidence": 0.9},
         "left_knee":      {"x": 0.55, "y": 0.1, "confidence": 0.9},
         "nose":           {"x": 0.4, "y": 0.95, "confidence": 0.9},
+        "neck":           {"x": 0.45, "y": 0.65, "confidence": 0.9},
+        "pelvis":         {"x": 0.5, "y": 0.3, "confidence": 0.9},
     })
     detections = [
         _ball_detection(0.35, 0.75, 0.45, 0.85),
@@ -623,7 +626,11 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         monkeypatch.setattr(rules_module, "_RULES", [failing])
 
         phases = {failing.phase: frame}
-        cues = evaluate_rules(phases, {failing.phase: detections}, view=rule.view)
+        if failing.window:
+            phases |= {failing.window.start: frame, failing.window.end: frame}
+        cues = evaluate_rules(
+            phases, {failing.phase: detections}, view=rule.view, frames=[frame], goal_rule_id=rule.id
+        )
         assert len(cues) == 1, f"rule {rule.id} produced no cue to inspect"
 
         cue = cues[0]
@@ -632,9 +639,7 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         assert cue.joints == rule.joints
         assert cue.comparison == rule.comparison
         assert cue.measured_value is not None, f"rule {rule.id} lost its measured value"
-        assert cue.measured_value == compute_metric_value(
-            frame, rule.metric, rule.joints, detections
-        )
+        assert cue.measured_value == rules_module.compute_rule_value(failing, phases, {failing.phase: detections}, [frame])
 
 
 # --- True-degree angle metrics ---

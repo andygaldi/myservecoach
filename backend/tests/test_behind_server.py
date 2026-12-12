@@ -291,7 +291,7 @@ def test_behind_server_rule_set_is_independent_of_the_open_side_set():
     for rule in _RULES:
         by_view.setdefault(rule.view, []).append(rule)
     assert set(by_view) == {"open_side", "behind_server"}
-    # The open-side nine are untouched; behind-server rules carry their own ids so each view's
-    # thresholds stay independently calibratable.
-    assert len(by_view["open_side"]) == 9
+    # The open-side nine checks are untouched, plus the goal-only chest to the sky; behind-server
+    # rules carry their own ids so each view's thresholds stay independently calibratable.
+    assert len(by_view["open_side"]) == 10
     assert not {r.id for r in by_view["open_side"]} & {r.id for r in by_view["behind_server"]}

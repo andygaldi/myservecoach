@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 from typing import Literal
 
@@ -22,12 +23,23 @@ from app.engine.phases import bbox_center, pick_toss_ball
 _RULES_PATH = Path(__file__).parent.parent.parent / "rules.json"
 
 
+class _Window(BaseModel):
+    """A reading taken over a stretch of the serve instead of at one phase frame: from `start`'s
+    frame plus `start_offset_seconds` (negative is earlier) to `end`'s frame, both ends included."""
+
+    start: ServePhase
+    start_offset_seconds: float = 0.0
+    end: ServePhase
+
+
 class _Rule(BaseModel):
     id: str
     phase: ServePhase
     metric: Literal[
         "y_diff", "x_diff", "angle", "angle_from_vertical", "ball_offset_x", "ball_offset_y",
         "racket_low_offset_y", "ball_outside_span_x",
+        # Degrees the neck sits behind the pelvis, from vertical; negative is forward.
+        "trunk_lean_back",
         # Each distance metric again in torso lengths. The frame-fraction names above are the raw
         # readings the torso forms divide, so `compute_metric_value` and the calibration tools
         # still call them; rules.json scores every distance rule in torso lengths.
@@ -51,6 +63,12 @@ class _Rule(BaseModel):
     # comparison never score it.
     enabled: bool = True
     disabled_note: str | None = None
+    # A goal-only rule is an optional Set Goal target, never a fault: Assessment, the pro comparison
+    # and a Set Goal session on another goal never score it, so it never appears as a fault.
+    goal_only: bool = False
+    # When set, the rule reads the metric over this stretch of the serve and keeps the largest
+    # value, not the value at its phase frame. `phase` still names the frame a goal result reports.
+    window: _Window | None = None
 
     @model_validator(mode="after")
     def _validate_thresholds(self) -> "_Rule":
@@ -87,6 +105,10 @@ STANDARD_ONLY: frozenset[str] = frozenset({
 })
 
 
+# Frames are on the app's sample grid (about 1/15 s), so a window edge that lands on a frame's own
+# time must still include it despite float rounding in the phase frame's timestamp.
+_WINDOW_EDGE_TOLERANCE_SECONDS = 1e-6
+
 # Distance metrics whose raw reading is a normalized x offset (width) rather than a y offset
 # (height); torso lengths are measured in image heights, so these are scaled by the aspect first.
 _X_METRICS = {"x_diff", "ball_offset_x", "ball_outside_span_x"}
@@ -122,6 +144,14 @@ def compute_metric_value(
         if raw is None or torso is None:
             return None
         return (raw * frame_aspect(frame) if base in _X_METRICS else raw) / torso
+    if metric == "trunk_lean_back":
+        # Neck over pelvis, the same joints and sign as the pro lean readings: x is scaled by the
+        # aspect (angle_xy), image y grows upward, and a neck behind the pelvis reads positive from
+        # the open side the pros and the player are filmed from.
+        neck, pelvis = angle_xy(frame, "neck"), angle_xy(frame, "pelvis")
+        if neck is None or pelvis is None:
+            return None
+        return -math.degrees(math.atan2(neck[0] - pelvis[0], neck[1] - pelvis[1]))
     if metric == "y_diff":
         y0 = keypoint_y(frame, joints[0])
         y1 = keypoint_y(frame, joints[1])
@@ -180,6 +210,31 @@ def compute_metric_value(
     raise AssertionError(f"unreachable metric: {metric!r}")
 
 
+def compute_rule_value(
+    rule: _Rule,
+    phase_frames: dict[ServePhase, Frame | None],
+    phase_detections: dict[ServePhase, list[Detection] | None] | None = None,
+    frames: list[Frame] | None = None,
+) -> float | None:
+    """The reading a rule scores: its metric at its phase frame, or for a windowed rule the largest
+    reading of any frame in its window. None when the phase, the frames or the joints are missing."""
+    if rule.window is None:
+        frame = phase_frames.get(rule.phase)
+        if frame is None:
+            return None
+        return compute_metric_value(frame, rule.metric, rule.joints, (phase_detections or {}).get(rule.phase))
+    start, end = phase_frames.get(rule.window.start), phase_frames.get(rule.window.end)
+    if start is None or end is None or not frames:
+        return None
+    low = start.timestamp + rule.window.start_offset_seconds - _WINDOW_EDGE_TOLERANCE_SECONDS
+    high = end.timestamp + _WINDOW_EDGE_TOLERANCE_SECONDS
+    readings = [
+        v for f in frames if low <= f.timestamp <= high
+        if (v := compute_metric_value(f, rule.metric, rule.joints)) is not None
+    ]
+    return max(readings) if readings else None
+
+
 def _passes(value: float, rule: _Rule) -> bool:
     if rule.comparison == "gte":
         return value >= rule.threshold  # type: ignore[operator]
@@ -190,10 +245,15 @@ def _passes(value: float, rule: _Rule) -> bool:
     raise AssertionError(f"unreachable comparison: {rule.comparison!r}")
 
 
-def active_rules(view: str, swing: str) -> list[_Rule]:
+def active_rules(view: str, swing: str, goal_rule_id: str | None = None) -> list[_Rule]:
     """The rules that apply to a camera view and swing, in rules.json order: the single place that
-    decides which checkpoints run, so the pass/fail check and the pro comparison never disagree."""
-    return [r for r in _RULES if r.enabled and r.view == view and not (swing == "shadow" and skipped_in_shadow(r))]
+    decides which checkpoints run, so the pass/fail check and the pro comparison never disagree.
+    A goal-only rule runs only when it is the session's own goal."""
+    return [
+        r for r in _RULES
+        if r.enabled and r.view == view and not (swing == "shadow" and skipped_in_shadow(r))
+        and (not r.goal_only or r.id == goal_rule_id)
+    ]
 
 
 def evaluate_rules(
@@ -201,15 +261,12 @@ def evaluate_rules(
     phase_detections: dict[ServePhase, list[Detection] | None] | None = None,
     view: str = "open_side",
     swing: str = "court",
+    frames: list[Frame] | None = None,
+    goal_rule_id: str | None = None,
 ) -> list[Cue]:
-    phase_detections = phase_detections or {}
     cues = []
-    for rule in active_rules(view, swing):
-        frame = phase_frames.get(rule.phase)
-        if frame is None:
-            continue
-        detections = phase_detections.get(rule.phase)
-        value = compute_metric_value(frame, rule.metric, rule.joints, detections)
+    for rule in active_rules(view, swing, goal_rule_id):
+        value = compute_rule_value(rule, phase_frames, phase_detections, frames)
         if value is None:
             continue
         if not _passes(value, rule):
