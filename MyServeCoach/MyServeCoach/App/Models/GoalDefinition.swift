@@ -29,6 +29,9 @@ enum GoalCatalog {
         GoalDefinition(ruleId: "racket_drop_ball_height", displayName: "Racket drop toss height", phase: "racket_drop", angle: .openSide, readsBall: true),
         GoalDefinition(ruleId: "racket_drop_ball_front", displayName: "Racket drop toss placement", phase: "racket_drop", angle: .openSide, readsBall: true),
         GoalDefinition(ruleId: "contact_shoulders_stacked", displayName: "Shoulders stacked at contact", phase: "contact", angle: .openSide),
+        // Goal-only: the backend never reports it as a fault in Assessment. It reads the most
+        // backward lean from 0.2 s before trophy pose to contact, so it needs no ball.
+        GoalDefinition(ruleId: "chest_to_the_sky", displayName: "Chest to the sky", phase: "contact", angle: .openSide),
 
         // Behind the server. Release has none; the toss arm rules that Assessment still
         // reads from behind are not goals.

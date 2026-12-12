@@ -11,20 +11,21 @@ import Testing
 @MainActor
 struct ShadowSwingTests {
 
-    @Test("a shadow swing lists only goals that read no ball: four from the open side, three from behind")
+    @Test("a shadow swing lists only goals that read no ball: five from the open side, three from behind")
     func shadowGoalListPerAngle() {
         #expect(GoalCatalog.goals(for: .openSide, swing: .shadow).map(\.ruleId) == [
             "trophy_hitting_elbow_shoulder_line",
             "trophy_toss_arm_straight",
             "trophy_toss_arm_vertical",
             "contact_shoulders_stacked",
+            "chest_to_the_sky",
         ])
         #expect(GoalCatalog.goals(for: .behindServer, swing: .shadow).map(\.ruleId) == [
             "behind_server_trophy_hitting_elbow_torso",
             "behind_server_racket_drop_racket_depth",
             "behind_server_contact_shoulder_angle",
         ])
-        #expect(GoalCatalog.goals(for: .openSide, swing: .court).count == 8)
+        #expect(GoalCatalog.goals(for: .openSide, swing: .court).count == 9)
         #expect(GoalCatalog.goals(for: .behindServer, swing: .court).count == 5)
     }
 

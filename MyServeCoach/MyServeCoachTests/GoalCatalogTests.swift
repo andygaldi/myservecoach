@@ -4,12 +4,18 @@ import Testing
 @Suite("GoalCatalog Tests")
 struct GoalCatalogTests {
 
-    @Test("open side lists eight goals, with no hip drive at contact")
-    func openSideHasEightEntries() {
+    @Test("open side lists nine goals, with no hip drive at contact and chest to the sky last")
+    func openSideHasNineEntries() {
         // P7n part 1: the captain has little confidence in hip drive at contact, so the goal is hidden.
-        #expect(GoalCatalog.goals(for: .openSide).count == 8)
+        // P7n part 3 adds the optional chest to the sky goal after the eight checks.
+        #expect(GoalCatalog.goals(for: .openSide).count == 9)
         #expect(!GoalCatalog.all.contains { $0.ruleId.contains("hip") })
-        #expect(GoalCatalog.all.count == 8 + GoalCatalog.goals(for: .behindServer).count)
+        #expect(GoalCatalog.all.count == 9 + GoalCatalog.goals(for: .behindServer).count)
+        let chest = GoalCatalog.goals(for: .openSide).last
+        #expect(chest?.ruleId == "chest_to_the_sky")
+        #expect(chest?.displayName == "Chest to the sky")
+        #expect(chest?.phase == "contact")
+        #expect(chest?.readsBall == false)
     }
 
     @Test("behind server lists the captain's goals: elbow at trophy; toss height, toss left/right and racket depth at racket drop; shoulders at contact")

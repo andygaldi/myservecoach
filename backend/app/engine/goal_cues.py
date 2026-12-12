@@ -21,6 +21,7 @@ _DIRECTION_PHRASES: dict[str, str | tuple[str, str]] = {
     "trophy_hitting_elbow_shoulder_line": ("Raise your hitting elbow to line up with your shoulders.", "Lower your hitting elbow to line up with your shoulders."),
     "racket_drop_ball_height": ("Toss the ball a bit higher above your shoulder.", "Toss the ball a bit lower above your shoulder."),
     "racket_drop_ball_front": ("Toss further in front: a toss behind you jams the shoulder.", "Toss less far in front: a toss you reach for loses the whip."),
+    "chest_to_the_sky": "Throw your chest up to the sky as you drive up, if your back allows.",
     "behind_server_trophy_hitting_elbow_torso": ("Lift your hitting elbow out from your body, toward a right angle.", "Lower your hitting elbow a little, toward a right angle with your torso."),
     "behind_server_racket_drop_ball_height": ("Toss the ball a bit higher above your shoulder.", "Toss the ball a bit lower above your shoulder."),
     # Seen from behind, image right is the server's right, so a ball past the high bound is too far

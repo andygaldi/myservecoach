@@ -276,7 +276,7 @@ def rule_metrics(view: str) -> list[CandidateMetric]:
     """Every rule of `view` as a metric to measure, in the torso-length form it scores in (the
     fixture report reads `value` in the form the rule uses and, for the older frame-fraction
     form, the same reading before dividing by torso length)."""
-    return [CandidateMetric(r.id, r.phase.value, r.metric, r.joints, r.comparison) for r in _RULES if r.view == view]
+    return [CandidateMetric(r.id, r.phase.value, r.metric, r.joints, r.comparison) for r in _RULES if r.view == view and r.window is None]
 
 
 def print_fixture_report(results: dict, labels: dict, view: str = "behind_server") -> None:
