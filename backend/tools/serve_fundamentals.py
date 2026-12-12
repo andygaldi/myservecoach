@@ -12,7 +12,7 @@ and checks how far a phone 3 to 8 m behind and 0.8 to 1.5 m high moves each read
 Bands (the numbers rules.json holds; `--write` records them in pros/standards/fundamentals.json,
 and `test_serve_fundamentals.py` ties rules.json to that file):
 - hand low at trophy pose, `lte`: the 90th percentile of the US Open pros' median readings (pros
-  with at least `--min-serves` serves), widened above by the margin.
+  with at least `MIN_US_OPEN_SERVES` serves), widened above by the margin.
 - full reach at contact, `gte`: the lowest of the court-level pro serves, widened below by the margin.
   The US Open data cannot set this band: its lifter puts a contact hand about 0.45 torso lengths
   lower than the court clips show for the same pro.
@@ -58,6 +58,8 @@ FUNDAMENTALS = STANDARDS / "fundamentals.json"
 HAND_LOW = "behind_server_trophy_hitting_hand_low"
 FULL_REACH = "behind_server_contact_full_reach"
 CHECK_IDS = (HAND_LOW, FULL_REACH)
+# A pro's median counts toward a US Open band only with this many serves behind it.
+MIN_US_OPEN_SERVES = 10
 VIEW = "behind_server"
 CONTEXT = ServeContext(view=VIEW)
 
@@ -246,20 +248,23 @@ def counts(readings: dict[str, dict[str, Reading]], rule_id: str, labeled: bool 
     return sum(passes(rule_id, v) for v in values), len(values)
 
 
-def build(data: Path, min_serves: int = 10) -> dict:
+def build(data: Path) -> dict:
     """Everything step zero reads, as the dict `--write` records and `report` prints."""
     pros, player = read_pro_serves(), read_player_serves()
     readings, skipped, _ = read_dataset(data, 3.0, None)
-    medians = us_open_pro_medians(readings, HAND_LOW, min_serves)
+    medians = us_open_pro_medians(readings, HAND_LOW, MIN_US_OPEN_SERVES)
     p10, p50, p90 = quantiles(list(medians.values()))
     shifts = perspective_shifts(data, readings)
     phone = {rid: phone_shift(shifts[rid]) for rid in CHECK_IDS}
     margin = margins(pros, phone)
+    share_over = {
+        rid: sum(v > margin[rid] for c in shifts[rid] for v in c) / sum(len(c) for c in shifts[rid]) for rid in CHECK_IDS
+    }
     lowest = min(r[FULL_REACH].value for r in pros.values())
     return {
         "pros": pros, "player": player, "us_open_serves": len(readings), "us_open_pros": len(medians),
         "medians": medians, "p10": p10, "p50": p50, "p90": p90, "shifts": shifts, "phone": phone,
-        "margin": margin, "lowest_pro_reach": lowest,
+        "margin": margin, "share_over": share_over, "lowest_pro_reach": lowest,
         "bands": {HAND_LOW: hand_low_band(p90, margin[HAND_LOW]), FULL_REACH: full_reach_band(lowest, margin[FULL_REACH])},
         "one_frame": {rid: one_frame_margin(pros, rid) for rid in CHECK_IDS},
     }
@@ -274,7 +279,7 @@ def report(b: dict) -> str:
             vals = [r[rid].value for r in group.values() if rid in r]
             out.append(f"  {rid} {name}: n={len(vals)} min {min(vals):.2f} median {statistics.median(vals):.2f} max {max(vals):.2f}")
         out.append(f"  {rid} P7h one-frame error, p90 of the pro serves: {b['one_frame'][rid]:.2f}")
-    out += ["", f"US Open: {b['us_open_serves']} serves read, {b['us_open_pros']} pros with 10+ serves",
+    out += ["", f"US Open: {b['us_open_serves']} serves read, {b['us_open_pros']} pros with {MIN_US_OPEN_SERVES}+ serves",
             f"  hand low at trophy pose, pro medians p10 {b['p10']:.2f} median {b['p50']:.2f} p90 {b['p90']:.2f}",
             f"  lowest court-level pro reach at contact: {b['lowest_pro_reach']:.2f}"]
     out += ["", "Phone position: 3 to 8 m behind, 0.8 to 1.5 m high (reading moves, torso lengths, by grid corner: p95)"]
@@ -284,7 +289,7 @@ def report(b: dict) -> str:
     out += ["", "Margins and bands:"]
     for rid in CHECK_IDS:
         out.append(f"  {rid}: margin {b['margin'][rid]:.3f} -> {'lte' if rid == HAND_LOW else 'gte'} {b['bands'][rid]:g} (rules.json holds "
-                   f"{RULES_BY_ID[rid].threshold:g}); phone shift {'under' if b['phone'][rid] <= b['margin'][rid] else 'OVER'} the margin")
+                   f"{RULES_BY_ID[rid].threshold:g}); {100 * b['share_over'][rid]:.1f}% of phone-position readings move more than the margin")
     out.append(f"  not used: P7h's one-frame error as the contact margin would give gte "
                f"{full_reach_band(b['lowest_pro_reach'], b['one_frame'][FULL_REACH]):g}")
     out += ["", "Pass counts with the thresholds in rules.json:"]
@@ -306,7 +311,7 @@ def record(b: dict) -> dict:
         "credit": json.loads((STANDARDS / "timing.json").read_text())["credit"],
         "unit": "torso lengths (hitting wrist above the nose)",
         "us_open_pro_medians_at_trophy_pose": {
-            "pros": b["us_open_pros"], "serves": b["us_open_serves"], "min_serves_per_pro": 10,
+            "pros": b["us_open_pros"], "serves": b["us_open_serves"], "min_serves_per_pro": MIN_US_OPEN_SERVES,
             "p10": round(b["p10"], 4), "median": round(b["p50"], 4), "p90": round(b["p90"], 4),
         },
         "lowest_court_pro_reading_at_contact": round(b["lowest_pro_reach"], 4),
@@ -320,10 +325,9 @@ def record(b: dict) -> dict:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--data", type=Path, required=True, help="Folder with the US Open dataset's metadata and keypoints/.")
-    p.add_argument("--min-serves", type=int, default=10)
     p.add_argument("--write", action="store_true", help="Record the bands in pros/standards/fundamentals.json.")
     args = p.parse_args()
-    b = build(args.data, args.min_serves)
+    b = build(args.data)
     print(report(b))
     if args.write:
         FUNDAMENTALS.write_text(json.dumps(record(b), indent=2) + "\n")
