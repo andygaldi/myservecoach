@@ -27,7 +27,7 @@ struct SessionHistoryRowView: View {
     }
 
     var proSubtitle: String {
-        let cueCount = session.results.flatMap(\.cues).count
+        let cueCount = session.results.flatMap { $0.cues.withoutHiddenCues() }.count
         let angle = RecordingAngle(persisted: session.recordingAngle).title
         let swing = SwingKind(persisted: session.swingKind)
         return "\(swing.describing(angle)) · \(swing.counted(session.results.count)) · \(cueCount) cue\(cueCount == 1 ? "" : "s")"

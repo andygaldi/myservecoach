@@ -50,7 +50,7 @@ def test_the_two_checks_are_standard_only_behind_server_rules_on_the_hitting_wri
     assert (low.phase.value, low.comparison, low.severity.value) == ("trophy_pose", "lte", "minor")
     assert (reach.phase.value, reach.comparison, reach.severity.value) == ("contact", "gte", "major")
     assert low.message == "Let your hitting arm rise with your legs: keep the hand low as your knees bend most."
-    assert reach.message == "Reach up to full extension at contact."
+    assert reach.message == "Reach up with your trunk to full extension; let the shoulder roll, don't shrug it up."
 
 
 def test_rules_json_holds_the_bands_the_recorded_numbers_give():

@@ -169,16 +169,51 @@ def test_racket_drop_ball_front_fires():
     assert cues[0].phase == ServePhase.racket_drop
 
 
-def test_contact_left_hip_angle_fires():
+# --- Hip drive at contact is switched off (P7n part 1) ---
+# Intent: the captain wrote "I don't have a lot of confidence in the hip drive at contact cue or
+# rule. So it's ok if we don't show that one unless / until it comes up in a source like Kovacs or
+# a YouTube video". Both rules stay in rules.json, off, and no scoring path reads them.
+
+HIP_RULE_IDS = {"contact_left_hip_angle", "behind_server_contact_left_hip_angle"}
+
+
+def test_a_straight_leg_at_contact_raises_no_hip_cue():
     phases = perfect_phases()
     phases[ServePhase.contact] = make_frame({
         **PERFECT_CONTACT,
         "left_knee": {"x": 0.4, "y": 0.05, "confidence": 0.9},  # fully straight leg → 180°
     })
-    cues = evaluate_rules(phases, perfect_detections())
-    assert len(cues) == 1
-    assert cues[0].rule_id == "contact_left_hip_angle"
-    assert cues[0].phase == ServePhase.contact
+    # The reading is still outside the rule's 120-175 range, so only the switch keeps it silent.
+    rule = RULES_BY_ID["contact_left_hip_angle"]
+    value = compute_metric_value(phases[ServePhase.contact], rule.metric, rule.joints)
+    assert not rule.threshold_min <= value <= rule.threshold_max
+    assert evaluate_rules(phases, perfect_detections()) == []
+
+
+def test_both_hip_rules_stay_in_rules_json_switched_off_with_a_note():
+    assert {r for r in HIP_RULE_IDS if not RULES_BY_ID[r].enabled} == HIP_RULE_IDS
+    assert all("source" in RULES_BY_ID[r].disabled_note for r in HIP_RULE_IDS)
+
+
+@pytest.mark.parametrize("view", ["open_side", "behind_server"])
+@pytest.mark.parametrize("swing", ["court", "shadow"])
+def test_active_rules_leave_the_hip_rules_out(view, swing):
+    assert HIP_RULE_IDS.isdisjoint(r.id for r in rules_module.active_rules(view, swing))
+
+
+def test_the_roadmap_check_counts_hold_after_hiding_hip_drive():
+    on = [r for r in rules_module._RULES if r.enabled]
+    assert (sum(r.view == "open_side" for r in on), sum(r.view == "behind_server" for r in on)) == (8, 11)
+
+
+def test_no_cue_wording_mentions_the_wrist():
+    # Intent: the task's words, "No cue mentions the wrist" (the video's wrist-snap myth).
+    from app.engine.goal_cues import _DIRECTION_PHRASES
+
+    words = [r.message for r in rules_module._RULES if r.enabled]
+    for phrases in _DIRECTION_PHRASES.values():
+        words += [phrases] if isinstance(phrases, str) else list(phrases)
+    assert [w for w in words if "wrist" in w.lower()] == []
 
 
 def test_contact_shoulders_stacked_fires():
@@ -257,7 +292,7 @@ def test_all_rules_fire_simultaneously():
         ServePhase.racket_drop: make_frame(PERFECT_RACKET_DROP),
         ServePhase.contact: make_frame({
             **PERFECT_CONTACT,
-            "left_knee": {"x": 0.4, "y": 0.05, "confidence": 0.9},          # hip_angle fires
+            "left_knee": {"x": 0.4, "y": 0.05, "confidence": 0.9},          # hip_angle would fire if it were on
             "right_shoulder": {"x": 0.6, "y": 0.62, "confidence": 0.9},     # shoulders_stacked fires
         }),
     }
@@ -272,7 +307,6 @@ def test_all_rules_fire_simultaneously():
         "trophy_hitting_elbow_shoulder_line",
         "trophy_toss_arm_vertical",
         "racket_drop_ball_front",
-        "contact_left_hip_angle",
         "contact_shoulders_stacked",
     ]
 
@@ -579,7 +613,7 @@ def test_evaluate_rules_populates_deviation_detail_for_every_rule(monkeypatch):
         Detection(label="racket", confidence=0.8, bbox=BoundingBox(x_min=0.6, x_max=0.7, y_min=0.4, y_max=0.9)),
     ]
 
-    for rule in list(rules_module._RULES):
+    for rule in [r for r in rules_module._RULES if r.enabled]:
         # Force this rule to fail regardless of its comparison, so a cue is definitely emitted.
         failing = rule.model_copy(update={
             "threshold": 1e6 if rule.comparison == "gte" else -1e6,
@@ -655,7 +689,6 @@ ANGLE_RULE_IDS = {
     "trophy_hitting_elbow_shoulder_line",
     "trophy_toss_arm_straight",
     "trophy_toss_arm_vertical",
-    "contact_left_hip_angle",
 }
 _REFERENCE_FRAMES = json.loads(
     (Path(__file__).parent / "fixtures" / "reference_serve_phase_frames.json").read_text()

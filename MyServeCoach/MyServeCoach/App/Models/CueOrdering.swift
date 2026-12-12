@@ -11,11 +11,24 @@ enum CueOrderingConstants {
 /// `CueRecord` (SwiftData model, App/Models/SwiftData/CueRecord.swift) — lets both be sorted by
 /// the same major-before-minor / Kovacs-phase-order comparator without duplicating it.
 protocol CueOrdering {
+    var ruleId: String { get }
     var phase: String { get }
     var severity: String { get }
 }
 
+extension CueOrderingConstants {
+    /// Rules the backend has switched off (rules.json `enabled: false`) that old saved results can
+    /// still carry. Hip drive at contact is hidden until a source such as Kovacs or a coaching
+    /// video supports it, so no screen shows one, even from a serve scored before it was hidden.
+    static let hiddenRuleIds: Set<String> = ["contact_left_hip_angle", "behind_server_contact_left_hip_angle"]
+}
+
 extension Array where Element: CueOrdering {
+    /// The cues a person is shown: everything except the hidden rules.
+    func withoutHiddenCues() -> [Element] {
+        filter { !CueOrderingConstants.hiddenRuleIds.contains($0.ruleId) }
+    }
+
     /// Major-before-minor, then Kovacs phase order within each severity.
     func sortedByCoachingPriority() -> [Element] {
         sorted { a, b in
