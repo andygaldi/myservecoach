@@ -163,18 +163,18 @@ Events against hand labels, all labeled serves (absolute seconds):
 
 | Phone | Median shift | 90th percentile of the absolute shift |
 |---|---|---|
-| 3 m behind, 0.8 m high | +0.027 | 0.051 |
-| 3 m behind, 1.5 m high | +0.098 | 0.171 |
-| 5 m behind, 0.8 m high | +0.015 | 0.030 |
-| 5 m behind, 1.5 m high | +0.057 | 0.100 |
-| 8 m behind, 0.8 m high | +0.009 | 0.018 |
-| 8 m behind, 1.5 m high | +0.035 | 0.062 |
+| 3 m behind, 0.8 m high | -0.137 | 0.243 |
+| 3 m behind, 1.5 m high | +0.044 | 0.127 |
+| 5 m behind, 0.8 m high | -0.083 | 0.150 |
+| 5 m behind, 1.5 m high | +0.028 | 0.077 |
+| 8 m behind, 0.8 m high | -0.052 | 0.095 |
+| 8 m behind, 1.5 m high | +0.018 | 0.048 |
 
-A close, high phone moves the median past the pros' spread, so shoulder tilt is **drawn, not graded** (`SHOULDER_TILT_GRADED = False`). Tried graded, shoulder tilt did not separate the pros either (curve match and close, trophy pose match and match). The pinhole model assumes 1.85 m for the dataset's 1.3-unit standing height and a chest-height aim.
+A low phone makes the near shoulder look higher and a high one lower. At 3 m and 0.8 m the median shift is 1.6 times the pros' spread, so shoulder tilt is **drawn, not graded** (`SHOULDER_TILT_GRADED = False`). Tried graded, shoulder tilt did not separate the pros either (curve match and close, trophy pose match and match). The camera height is above the ground, the depth is stretched 3 times as the phone-turn lab did (the lifter recovers about a third), and the pinhole model assumes 1.85 m for the dataset's 1.3-unit standing height and a chest-height aim. An earlier version of the tool put the phone above the pelvis instead of the ground and read depth unstretched; its numbers were wrong and are replaced here.
 
 ## Part 6a2 — Run notes
 
-- `tests/test_pro_movement.py` (63 tests) was run against 10 deliberate breaks: body lean sign flipped, elbow height from the wrong shoulder, elbow height sign, shoulder tilt sign, the trophy reading taken from the first point, the trophy ratio left signed, the forearm graded after trophy pose, shoulder tilt graded, trophy readings never emitted, and step zero ignoring the trophy readings. Each failed at least one test; restored code passes. Ten consecutive passes.
+- `tests/test_pro_movement.py` (63 tests) and `tests/test_shoulder_tilt_perspective.py` (6) were run against 10 deliberate breaks: body lean sign flipped, elbow height from the wrong shoulder, elbow height sign, shoulder tilt sign, the trophy reading taken from the first point, the trophy ratio left signed, the forearm graded after trophy pose, shoulder tilt graded, trophy readings never emitted, and step zero ignoring the trophy readings. Each failed at least one test; restored code passes. Ten consecutive passes.
 - Backend suite: 560 passed, 3 skipped, with the three modules the local venv cannot collect (a stray `tests` package shadows the repo's) run in CI. `ruff check` clean.
 - Without a pro the JSON is unchanged. With a pro, each movement feature gains a `point` field (null for a curve, `"trophy_pose"` for the trophy-pose reading), and the response gains two readings per start stretch (elbow height and body lean at trophy pose) and the curves of the four new features.
 

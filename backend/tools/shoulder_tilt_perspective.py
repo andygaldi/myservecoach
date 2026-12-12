@@ -31,16 +31,22 @@ HEIGHTS_M = (0.8, 1.5)
 # A standing server is about 1.3 dataset units tall, 1.85 m.
 METRES_PER_UNIT = 1.85 / 1.3
 CHEST_M = 1.25
+# The lifter recovers about a third of the depth a rigid skeleton needs, so the depth axis is
+# stretched back before projecting, as the phone-turn lab did.
+DEPTH_STRETCH = 3.0
 PROS_DIR = Path(__file__).parent.parent / "pros"
 
 
 def project(pose: np.ndarray, distance_m: float, height_m: float) -> Frame:
     """One pose (joints by xyz in court-frame dataset units, x the server's right, y toward the net,
     z up) as a pinhole camera `distance_m` behind the pelvis and `height_m` above the ground sees
-    it, aimed at the chest, as a Frame in the app's convention."""
+    it (depth stretched, see `DEPTH_STRETCH`), aimed at the chest, as a Frame in the app's convention."""
     pts = (pose - pose[uo.J["pelvis"]]) * METRES_PER_UNIT
+    pts[:, 1] *= DEPTH_STRETCH
     pelvis_height = (float(pose[uo.J["pelvis"], 2]) - float(pose[:, 2].min())) * METRES_PER_UNIT
-    camera = np.array([0.0, -distance_m, height_m])
+    # Points are relative to the pelvis, so a phone `height_m` above the ground sits that much
+    # less above the pelvis.
+    camera = np.array([0.0, -distance_m, height_m - pelvis_height])
     target = np.array([0.0, 0.0, CHEST_M - pelvis_height])
     forward = (target - camera) / np.linalg.norm(target - camera)
     right = np.cross(forward, [0.0, 0.0, 1.0])

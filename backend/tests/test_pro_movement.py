@@ -502,13 +502,15 @@ def test_the_real_pros_pass_step_zero_with_four_features_off_both_ways():
     assert "Held-out serves of each pro grade match or close on every graded feature against their own profile: yes." in text
 
 
-def test_step_zero_stops_when_fewer_than_two_features_grade_off_both_ways():
+def test_step_zero_stops_when_too_few_features_grade_off_both_ways_though_each_pro_matches_their_own_serves(monkeypatch):
     profiles, serves = pro_movement.build_profiles(LABELS, "behind_server", FIXTURES / "pro_serves")
-    twins = {"carlos_alcaraz": profiles["carlos_alcaraz"], "ben_shelton": copy.deepcopy(profiles["carlos_alcaraz"])}
+    both, _ = pro_movement.separation(profiles)
+    monkeypatch.setattr(pro_movement, "MIN_SEPARATING", len(both) + 1)
 
-    text, ok = pro_movement.report(twins, serves, LABELS, "behind_server", FIXTURES / "pro_serves", FIXTURES / "pro_serves_detections")
+    text, ok = pro_movement.report(profiles, serves, LABELS, "behind_server", FIXTURES / "pro_serves", FIXTURES / "pro_serves_detections")
 
     assert ok is False and "STOP: report before 6b." in text
+    assert "against their own profile: yes." in text
 
 
 def test_the_tool_writes_movement_into_each_pros_view_and_exits_0_when_step_zero_passes(tmp_path, monkeypatch, capsys):

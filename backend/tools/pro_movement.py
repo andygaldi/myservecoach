@@ -14,8 +14,9 @@ band is never narrower than the error. Footage never enters the profile, only nu
 Step zero (the report this prints; stops before 6b when it says STOP):
 - each pro's held-out serves, read at the engine's own events, grade match or close against
   their own profile on the graded features;
-- at least MIN_SEPARATING graded features grade off between Alcaraz and Shelton: each pro's median
-  curve graded against the other's profile, off in both directions.
+- at least MIN_SEPARATING graded readings grade off between Alcaraz and Shelton: each pro's median
+  curve (and its trophy-pose point, for the features graded there) graded against the other's
+  profile, off in both directions.
 It also compares the body-placed events with the hand labels and with the current detector's
 release, which is what the release-timing gate (MYSE-62) needs to know.
 
@@ -146,7 +147,7 @@ def _reading_name(feature: str, point: str | None) -> str:
 
 
 def median_curves_vs(movement_a: dict, movement_b: dict) -> dict[tuple[str, str], str]:
-    """Each graded feature's median curve in `a` graded against `b`'s curve and spread."""
+    """Each graded feature's median curve, and trophy-pose point where graded there, in `a` graded against `b`'s profile."""
     out = {}
     for stretch, pa in movement_a["stretches"].items():
         pb = movement_b["stretches"].get(stretch)

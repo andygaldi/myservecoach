@@ -232,9 +232,9 @@ class Feature:
 
 
 _ARMS = ("trophy_pose_to_contact",)
-# A phone 3 to 8 m behind and 0.8 to 1.5 m high shifts shoulder tilt at trophy pose by up to 0.10
-# torsos at its median (0.17 at the 90th percentile), more than the pros' 0.08 spread, so a close
-# high phone would grade a level player off. It is drawn, not graded
+# A phone 3 to 8 m behind and 0.8 to 1.5 m high shifts shoulder tilt at trophy pose by up to 0.14
+# torsos at its median (0.24 at the 90th percentile), more than the pros' 0.08 spread: a low phone
+# makes the near shoulder look higher, a high one lower. It is drawn, not graded
 # (tools/shoulder_tilt_perspective.py). Turn on only when that check passes.
 SHOULDER_TILT_GRADED = False
 
@@ -391,7 +391,9 @@ def compare_curve(curve: np.ndarray, entry: dict) -> dict | None:
 
 def compare_trophy_pose(curve: np.ndarray, entry: dict) -> dict | None:
     """A start-stretch curve's last point, trophy pose itself, against the pro's median and spread
-    there: signed gap in the feature's unit. None when either side did not read that point."""
+    there: signed gap in the feature's unit. None when the curve's last point is NaN (a missing
+    pose is bridged from its neighbours, so only a stretch end the clip cannot reach or one with
+    too few readings is) or the pro's median or spread there is missing."""
     value, median, spread = curve[-1], _nan(entry["median"])[-1], _nan(entry["spread"])[-1]
     if np.isnan(value) or np.isnan(median) or np.isnan(spread):
         return None
