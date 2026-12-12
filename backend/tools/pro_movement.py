@@ -14,8 +14,9 @@ band is never narrower than the error. Footage never enters the profile, only nu
 Step zero (the report this prints; stops before 6b when it says STOP):
 - each pro's held-out serves, read at the engine's own events, grade match or close against
   their own profile on the graded features;
-- at least MIN_SEPARATING graded features grade off between Alcaraz and Shelton: each pro's median
-  curve graded against the other's profile, off in both directions.
+- at least MIN_SEPARATING graded readings grade off between Alcaraz and Shelton: each pro's median
+  curve (and its trophy-pose point, for the features graded there) graded against the other's
+  profile, off in both directions.
 It also compares the body-placed events with the hand labels and with the current detector's
 release, which is what the release-timing gate (MYSE-62) needs to know.
 
@@ -131,26 +132,38 @@ def build_profiles(labels: dict, view: str, fixtures_dir: Path) -> tuple[dict[st
 # ---------------------------------------------------------------------------
 
 def graded_readings(frames: list[Frame], movement: dict) -> dict[tuple[str, str], str]:
-    """{(stretch, feature): grade} of one serve against a profile's movement, graded features only."""
+    """{(stretch, feature): grade} of one serve against a profile's movement, graded readings only;
+    a trophy-pose reading is keyed `<feature> at trophy pose`."""
     out = {}
     for stretch in mv.compare_movement(frames, movement)["stretches"]:
         for f in stretch["features"]:
             if f["graded"]:
-                out[(stretch["stretch"], f["feature"])] = f["grade"]
+                out[(stretch["stretch"], _reading_name(f["feature"], f["point"]))] = f["grade"]
     return out
 
 
+def _reading_name(feature: str, point: str | None) -> str:
+    return feature if point is None else f"{feature} at trophy pose"
+
+
 def median_curves_vs(movement_a: dict, movement_b: dict) -> dict[tuple[str, str], str]:
-    """Each graded feature's median curve in `a` graded against `b`'s curve and spread."""
+    """Each graded feature's median curve, and trophy-pose point where graded there, in `a` graded against `b`'s profile."""
     out = {}
     for stretch, pa in movement_a["stretches"].items():
         pb = movement_b["stretches"].get(stretch)
         for name, entry in pa["features"].items():
-            if pb is None or name not in pb["features"] or not next(f for f in mv.FEATURES if f.name == name).graded:
+            feature = next(f for f in mv.FEATURES if f.name == name)
+            if pb is None or name not in pb["features"]:
                 continue
-            result = mv.compare_curve(np.array([np.nan if v is None else v for v in entry["median"]]), pb["features"][name])
-            if result:
-                out[(stretch, name)] = result["grade"]
+            curve = np.array([np.nan if v is None else v for v in entry["median"]])
+            if feature.curve_graded(stretch):
+                result = mv.compare_curve(curve, pb["features"][name])
+                if result:
+                    out[(stretch, name)] = result["grade"]
+            if feature.trophy_graded and stretch == "start_to_trophy_pose":
+                result = mv.compare_trophy_pose(curve, pb["features"][name])
+                if result:
+                    out[(stretch, _reading_name(name, mv.TROPHY_POINT))] = result["grade"]
     ta, tb = movement_a["timing"].get(mv.TIMING_FEATURE), movement_b["timing"].get(mv.TIMING_FEATURE)
     if ta and tb:
         out[("start_to_trophy_pose", mv.TIMING_FEATURE)] = mv.compare_timing(ta["median"], tb)["grade"]

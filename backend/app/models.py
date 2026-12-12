@@ -153,7 +153,8 @@ class LargestGap(BaseModel):
 
 class MovementFeature(BaseModel):
     """One feature over one stretch against the pro. `gap` is the RMS difference between the
-    player's curve and the pro's median curve (a signed time difference for a timing feature),
+    player's curve and the pro's median curve (a signed time difference for a timing feature, the
+    signed difference at the last point for a `point` of "trophy_pose", which has no largest gap),
     `spread` the pro's own spread over the same points (never below one pose in time), `ratio`
     their quotient. `grade` is match at a ratio of 1 or less, close up to 2, off beyond, and None
     for a feature that is drawn but not graded."""
@@ -161,6 +162,9 @@ class MovementFeature(BaseModel):
     feature: str
     unit: str
     graded: bool
+    # "trophy_pose" for a reading of the start stretch's last point alone, None for a whole curve
+    # (or the timing). A feature graded both ways appears twice, once for each.
+    point: Literal["trophy_pose"] | None = None
     gap: float
     spread: float
     ratio: float

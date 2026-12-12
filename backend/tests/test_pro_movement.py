@@ -42,7 +42,10 @@ STRETCH_NAMES = ["start_to_trophy_pose", "trophy_pose_to_contact"]
 GRADED_FEATURES = {
     "front knee angle", "back knee angle", "feet apart", "trunk side lean", "hips over the front foot",
     "toss arm from vertical", "hip-shoulder separation", "shoulder coil",
+    "hitting forearm from vertical", "body lean over the front foot",
 }
+# Graded at trophy pose alone as well (6a2): the start stretch's last point against the pro's.
+TROPHY_GRADED = ["hitting elbow height", "body lean over the front foot"]
 
 
 @functools.cache
@@ -184,9 +187,62 @@ def test_feet_apart_is_unsigned_but_hips_over_the_front_foot_is_signed():
 
 def test_ankle_rise_and_the_arms_are_returned_but_not_graded_and_arms_only_after_trophy_pose():
     by_name = {f.name: f for f in mv.FEATURES}
-    assert [n for n, f in by_name.items() if not f.graded] == ["ankle rise", "hitting upper arm from torso", "hitting elbow angle"]
+    # Elbow height is graded at trophy pose alone; shoulder tilt moves too much with where the phone
+    # stands (tools/shoulder_tilt_perspective.py) and is drawn only.
+    assert [n for n, f in by_name.items() if not f.graded] == [
+        "hitting elbow height", "shoulder tilt", "ankle rise", "hitting upper arm from torso", "hitting elbow angle"]
     assert by_name["hitting elbow angle"].stretches == ("trophy_pose_to_contact",)
     assert {n for n, f in by_name.items() if f.graded} == GRADED_FEATURES
+    assert [n for n, f in by_name.items() if f.trophy_graded] == TROPHY_GRADED
+    # The forearm is graded up to trophy pose and only drawn from there to contact.
+    forearm = by_name["hitting forearm from vertical"]
+    assert (forearm.curve_graded("start_to_trophy_pose"), forearm.curve_graded("trophy_pose_to_contact")) == (True, False)
+
+
+def test_body_lean_is_the_front_ankle_to_nose_line_from_vertical_positive_toward_the_image_left():
+    frame = _frame_at_trophy()
+    ankle, nose = frame.keypoints["left_ankle"], frame.keypoints["nose"]
+    rise = nose.y - ankle.y
+    lean = _feature("body lean over the front foot").read
+
+    # Nose straight above the ankle is upright; a run as long as the rise is 45 degrees, left positive.
+    assert lean(_moved(frame, "nose", dx=ankle.x - nose.x)) == pytest.approx(0.0)
+    assert lean(_moved(frame, "nose", dx=ankle.x - rise / frame.aspect_ratio - nose.x)) == pytest.approx(45.0)
+    assert lean(_moved(frame, "nose", dx=ankle.x + rise / frame.aspect_ratio - nose.x)) == pytest.approx(-45.0)
+
+
+def test_elbow_height_and_shoulder_tilt_are_vertical_offsets_in_torso_lengths():
+    frame = _frame_at_trophy()
+    shoulder = frame.keypoints["right_shoulder"]
+    torso = mv.torso_length(frame)
+
+    # Elbow a torso above the shoulder reads 1, half a torso below reads -0.5.
+    up = _moved(frame, "right_elbow", dy=shoulder.y + torso - frame.keypoints["right_elbow"].y)
+    down = _moved(frame, "right_elbow", dy=shoulder.y - torso / 2 - frame.keypoints["right_elbow"].y)
+    assert _feature("hitting elbow height").read(up) == pytest.approx(1.0)
+    assert _feature("hitting elbow height").read(down) == pytest.approx(-0.5)
+    # The toss-side (front) shoulder 0.05 above the hitting-side one reads positive, in torsos.
+    raised = _moved(frame, "left_shoulder", dy=shoulder.y + 0.05 - frame.keypoints["left_shoulder"].y)
+    assert _feature("shoulder tilt").read(raised) == pytest.approx(0.05 / mv.torso_length(raised))
+
+
+@pytest.mark.parametrize("offset, grade", [(2.0, "match"), (2.01, "close"), (4.0, "close"), (4.01, "off")])
+def test_trophy_pose_grades_the_last_point_alone_against_the_pros_median_and_spread_there(offset, grade):
+    entry = {"median": [0.0] * 20 + [10.0], "spread": [99.0] * 20 + [2.0]}
+    curve = np.array([0.0] * 20 + [10.0 + offset])
+
+    result = mv.compare_trophy_pose(curve, entry)
+
+    assert result["gap"] == pytest.approx(offset) and result["spread"] == 2.0
+    assert result["ratio"] == pytest.approx(offset / 2.0) and result["grade"] == grade
+    assert mv.compare_trophy_pose(-curve, entry)["gap"] == pytest.approx(-20 - offset)
+
+
+def test_a_trophy_pose_reading_the_pose_model_did_not_see_is_left_out():
+    entry = {"median": [0.0] * 21, "spread": [1.0] * 21}
+    unseen = np.array([0.0] * 20 + [np.nan])
+    assert mv.compare_trophy_pose(unseen, entry) is None
+    assert mv.compare_trophy_pose(np.zeros(21), {"median": [0.0] * 20 + [None], "spread": [1.0] * 21}) is None
 
 
 # ---------------------------------------------------------------------------
@@ -310,7 +366,18 @@ async def test_a_pro_adds_movement_with_two_stretches_graded_features_and_the_pr
     assert (second["start_event"], second["end_event"]) == ("trophy_pose", "contact")
     assert first["start_time"] == pytest.approx(movement["events"]["start"])
     graded = {f["feature"] for f in first["features"] if f["graded"]}
-    assert graded == GRADED_FEATURES | {mv.TIMING_FEATURE}
+    assert graded == GRADED_FEATURES | {mv.TIMING_FEATURE, "hitting elbow height"}
+    # A trophy-pose reading sits beside the curve grade, once per feature graded there, with no
+    # largest-gap point of its own; the curve readings carry no `point`.
+    at_trophy = [f for f in first["features"] if f["point"] == "trophy_pose"]
+    assert sorted(f["feature"] for f in at_trophy) == sorted(TROPHY_GRADED)
+    assert all(f["graded"] and f["largest_gap"] is None and f["grade"] in {"match", "close", "off"} for f in at_trophy)
+    assert {f["point"] for f in first["features"] if f not in at_trophy} == {None}
+    # Drawn only: the shoulder-tilt curve, the elbow-height curve, and the forearm after trophy pose.
+    drawn = {f["feature"]: f["grade"] for f in first["features"] if f["feature"] in {"shoulder tilt", "hitting elbow height"} and f["point"] is None}
+    assert drawn == {"shoulder tilt": None, "hitting elbow height": None}
+    forearm_after = next(f for f in second["features"] if f["feature"] == "hitting forearm from vertical")
+    assert (forearm_after["graded"], forearm_after["grade"]) == (False, None)
     assert mv.TIMING_FEATURE not in {f["feature"] for f in second["features"]}
     for stretch in movement["stretches"]:
         for f in stretch["features"]:
@@ -340,8 +407,11 @@ def test_each_pros_held_out_serves_grade_match_or_close_on_every_graded_feature_
     grades = pro_movement.graded_readings(_frames(serve), pros.PROFILES[own]["views"]["behind_server"]["movement"])
     against_other = pro_movement.graded_readings(_frames(serve), pros.PROFILES[other]["views"]["behind_server"]["movement"])
 
-    # 8 graded features in each of 2 stretches, plus the release to trophy pose time.
-    assert len(grades) == len(GRADED_FEATURES) * 2 + 1
+    # Start stretch: 10 graded curves, the release to trophy pose time and 2 trophy-pose readings;
+    # trophy pose to contact: the 8 graded curves left once the forearm is only drawn (body lean is
+    # a start-stretch feature).
+    assert len(grades) == 10 + 1 + 2 + 8
+    assert {f for (_, f) in grades if f.endswith("at trophy pose")} == {f"{n} at trophy pose" for n in TROPHY_GRADED}
     assert set(grades.values()) <= {"match", "close"}
     # The other pro's profile grades the same serve no better: the pick matters.
     rank = {"match": 0, "close": 1, "off": 2}
@@ -418,26 +488,40 @@ def test_step_zero_reads_a_looser_either_direction_count_beside_the_gate():
     assert both == {} and [f for _, f in either] == ["shoulder coil"]
 
 
-def test_the_real_pros_stop_step_zero_with_one_feature_off_both_ways_and_two_by_the_looser_reading():
+def test_the_real_pros_pass_step_zero_with_four_features_off_both_ways():
     profiles, serves = pro_movement.build_profiles(LABELS, "behind_server", FIXTURES / "pro_serves")
     text, ok = pro_movement.report(profiles, serves, LABELS, "behind_server", FIXTURES / "pro_serves", FIXTURES / "pro_serves_detections")
 
     both, either = pro_movement.separation(profiles)
-    assert sorted(f for _, f in both) == [mv.TIMING_FEATURE]
-    assert sorted(f for _, f in either) == ["front knee angle", mv.TIMING_FEATURE]
-    assert ok is False and "STOP: report before 6b." in text
+    # 6a found one (the release to trophy pose time); the forearm curve, elbow height and body lean at
+    # trophy pose join it. Body lean over the whole stretch grades off one way and close the other.
+    assert sorted(f for _, f in both) == sorted([
+        mv.TIMING_FEATURE, "hitting forearm from vertical", "hitting elbow height at trophy pose", "body lean over the front foot at trophy pose"])
+    assert {f for _, f in either} - {f for _, f in both} == {"front knee angle", "body lean over the front foot"}
+    assert ok is True and "CONTINUE to 6b." in text
     assert "Held-out serves of each pro grade match or close on every graded feature against their own profile: yes." in text
 
 
-def test_the_tool_writes_movement_into_each_pros_view_and_exits_1_on_stop(tmp_path, monkeypatch, capsys):
+def test_step_zero_stops_when_too_few_features_grade_off_both_ways_though_each_pro_matches_their_own_serves(monkeypatch):
+    profiles, serves = pro_movement.build_profiles(LABELS, "behind_server", FIXTURES / "pro_serves")
+    both, _ = pro_movement.separation(profiles)
+    monkeypatch.setattr(pro_movement, "MIN_SEPARATING", len(both) + 1)
+
+    text, ok = pro_movement.report(profiles, serves, LABELS, "behind_server", FIXTURES / "pro_serves", FIXTURES / "pro_serves_detections")
+
+    assert ok is False and "STOP: report before 6b." in text
+    assert "against their own profile: yes." in text
+
+
+def test_the_tool_writes_movement_into_each_pros_view_and_exits_0_when_step_zero_passes(tmp_path, monkeypatch, capsys):
     for pid in ("ben_shelton", "carlos_alcaraz"):
         (tmp_path / f"{pid}.json").write_text(json.dumps({"views": {"behind_server": {"rules": {}}}}))
     monkeypatch.setattr("sys.argv", ["pro_movement.py", "--out-dir", str(tmp_path)])
 
-    assert pro_movement.main() == 1
+    assert pro_movement.main() == 0
     written = json.loads((tmp_path / "ben_shelton.json").read_text())["views"]["behind_server"]
     assert written["rules"] == {} and set(written["movement"]["stretches"]) == set(STRETCH_NAMES)
-    assert "STOP" in capsys.readouterr().out
+    assert "CONTINUE" in capsys.readouterr().out
     assert pro_id("Ben Shelton") == "ben_shelton"
 
 
