@@ -8,7 +8,8 @@
     "license": "CC BY 4.0"
   },
   "unit": "seconds",
-  "band": "percentiles 10 to 90 of pro medians, at least 0.067 wide",
+  "band": "percentiles 10 to 90 of pro medians, at least 0.067 wide (0.133 for knee_pause)",
+  "knee_pause": "front knee within 8 degrees of its deepest bend, from 0.4 s before release to contact, read at 15 poses a second; style any is every serve of the tour",
   "min_serves_per_pro": 10,
   "min_pros_per_band": 5,
   "pinpoint": "back foot within 0.35 torso lengths of the front foot 0.3 s or more before contact",
@@ -58,6 +59,12 @@
             "median": 0.1,
             "high": 0.25,
             "pros": 28
+          },
+          "knee_pause": {
+            "low": 0.133,
+            "median": 0.2,
+            "high": 0.287,
+            "pros": 28
           }
         }
       },
@@ -100,6 +107,24 @@
             "median": -0.05,
             "high": 0.144,
             "pros": 15
+          },
+          "knee_pause": {
+            "low": 0.133,
+            "median": 0.2,
+            "high": 0.334,
+            "pros": 15
+          }
+        }
+      },
+      "any": {
+        "serves": 1733,
+        "pros": 44,
+        "measures": {
+          "knee_pause": {
+            "low": 0.133,
+            "median": 0.2,
+            "high": 0.267,
+            "pros": 44
           }
         }
       }
@@ -144,6 +169,12 @@
             "median": 0.067,
             "high": 0.167,
             "pros": 41
+          },
+          "knee_pause": {
+            "low": 0.066,
+            "median": 0.133,
+            "high": 0.2,
+            "pros": 41
           }
         }
       },
@@ -151,6 +182,18 @@
         "serves": 79,
         "pros": 2,
         "measures": {}
+      },
+      "any": {
+        "serves": 1603,
+        "pros": 43,
+        "measures": {
+          "knee_pause": {
+            "low": 0.07,
+            "median": 0.133,
+            "high": 0.204,
+            "pros": 43
+          }
+        }
       }
     }
   }
