@@ -18,7 +18,7 @@ struct AssessmentHistoryPresenter {
 
     init(session: ServeSession) {
         let results = session.results.sorted { $0.serveIndex < $1.serveIndex }
-        let allCues = results.flatMap(\.cues)
+        let allCues = results.flatMap { $0.cues.withoutHiddenCues() }
 
         serveCount = results.count
         angleTitle = RecordingAngle(persisted: session.recordingAngle).title
@@ -28,7 +28,7 @@ struct AssessmentHistoryPresenter {
         minorCount = allCues.filter { $0.severity == "minor" }.count
 
         let cueDisplaysPerServe = results.map { result in
-            result.cues.sortedByCoachingPriority().enumerated().map { index, record in
+            result.cues.withoutHiddenCues().sortedByCoachingPriority().enumerated().map { index, record in
                 AssessmentCueDisplay(
                     id: "\(result.serveIndex)-\(index)-\(record.ruleId)",
                     message: record.message,

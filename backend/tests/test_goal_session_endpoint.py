@@ -204,7 +204,7 @@ async def test_final_chunk_evicts_buffer_so_next_chunk_starts_fresh(tmp_path):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("bad_goal", ["not_a_real_rule", "behind_server_contact_left_hip_angle"])
+@pytest.mark.parametrize("bad_goal", ["not_a_real_rule", "behind_server_contact_shoulder_angle"])
 async def test_unknown_or_other_view_goal_rule_id_returns_400_and_leaves_buffer_untouched(tmp_path, bad_goal):
     video_path = tmp_path / "clip.mp4"
     _make_video(video_path, num_frames=90)

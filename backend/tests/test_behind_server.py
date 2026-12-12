@@ -223,11 +223,11 @@ async def test_analyze_with_behind_server_view_runs_the_behind_server_rule_set(c
 
 
 @pytest.mark.asyncio
-async def test_analyze_behind_server_flags_a_collapsed_hip_at_contact(client):
-    # Guards the empty-cues assertion above, which would also pass if the view filter dropped
-    # every rule: swing the knee of a real serve out sideways at its contact frame and the
-    # behind-server hip rule must fire. The detector reads the toss-side knee only to place the
-    # finish, in frames after contact, so editing the contact frame leaves every phase in place.
+async def test_analyze_behind_server_leaves_a_collapsed_hip_at_contact_unscored(client):
+    # P7n part 1 switched hip drive off. Swing the knee of a real serve out sideways at its contact
+    # frame: the reading falls below the rule's 116 degrees, yet no hip cue is returned. The
+    # detector reads the toss-side knee only to place the finish, in frames after contact, so
+    # editing the contact frame leaves every phase in place.
     payload = _first_serve_payload()
     request = {**payload, "view": "behind_server"}
     baseline = (await client.post("/v1/analyze", json=request)).json()
@@ -243,8 +243,11 @@ async def test_analyze_behind_server_flags_a_collapsed_hip_at_contact(client):
     response = (await client.post("/v1/analyze", json=request)).json()
 
     assert response["phases"] == baseline["phases"]
+    rule = RULES_BY_ID["behind_server_contact_left_hip_angle"]
+    contact_frame = Frame(**payload["frames"][contact["frame_index"]])
+    assert compute_metric_value(contact_frame, rule.metric, rule.joints) < rule.threshold_min
     cues = {c["rule_id"]: c for c in response["cues"]}
-    assert cues["behind_server_contact_left_hip_angle"]["measured_value"] < 120
+    assert "behind_server_contact_left_hip_angle" not in cues
     assert all(RULES_BY_ID[rule_id].view == "behind_server" for rule_id in cues)
 
 

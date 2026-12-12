@@ -42,7 +42,7 @@ final class AssessmentResultViewModel {
             AssessmentServeDisplay(
                 serveIndex: result.serveIndex,
                 summary: result.coaching.summary,
-                cues: result.coaching.cues.sortedByCoachingPriority(),
+                cues: result.coaching.cues.withoutHiddenCues().sortedByCoachingPriority(),
                 phaseFrames: result.phaseFrames
             )
         }

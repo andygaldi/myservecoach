@@ -20,16 +20,15 @@ _DIRECTION_PHRASES: dict[str, str | tuple[str, str]] = {
     "release_toss_hand_eye_height": ("Release the ball a bit higher, closer to eye level.", "Release the ball a bit lower, closer to eye level."),
     "trophy_hitting_elbow_shoulder_line": ("Raise your hitting elbow to line up with your shoulders.", "Lower your hitting elbow to line up with your shoulders."),
     "racket_drop_ball_height": ("Toss the ball a bit higher above your shoulder.", "Toss the ball a bit lower above your shoulder."),
-    "racket_drop_ball_front": ("Toss the ball further out in front of you.", "Toss the ball less far out in front of you."),
-    "contact_left_hip_angle": ("Drive your hips through more for extension.", "Ease off the hip drive slightly at contact."),
+    "racket_drop_ball_front": ("Toss further in front: a toss behind you jams the shoulder.", "Toss less far in front: a toss you reach for loses the whip."),
     "behind_server_trophy_hitting_elbow_torso": ("Lift your hitting elbow out from your body, toward a right angle.", "Lower your hitting elbow a little, toward a right angle with your torso."),
     "behind_server_racket_drop_ball_height": ("Toss the ball a bit higher above your shoulder.", "Toss the ball a bit lower above your shoulder."),
     # Seen from behind, image right is the server's right, so a ball past the high bound is too far
     # to the server's right and the cue sends it left. Cues say left and right, never in front.
     "behind_server_racket_drop_ball_left_right": ("Toss the ball a bit more to your right.", "Toss the ball a bit more to your left."),
     "behind_server_racket_drop_racket_depth": "Let your racket drop lower down your back.",
-    "behind_server_contact_shoulder_angle": ("Lift your hitting shoulder higher at contact.", "Ease your hitting shoulder down a little at contact."),
-    "contact_shoulders_stacked": ("Raise your hitting shoulder to stack over your non-hitting shoulder.", "Lower your hitting shoulder to stack over your non-hitting shoulder."),
+    "behind_server_contact_shoulder_angle": ("Tilt your trunk so the hitting shoulder sits above the other, without shrugging.", "Ease your hitting shoulder down a little at contact."),
+    "contact_shoulders_stacked": ("Tilt your trunk so the hitting shoulder sits above the other, without shrugging.", "Lower your hitting shoulder to stack over your non-hitting shoulder."),
 }
 
 

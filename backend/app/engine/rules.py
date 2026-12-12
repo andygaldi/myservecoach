@@ -46,6 +46,11 @@ class _Rule(BaseModel):
     # rules.json loads as a distinct, permanently-unmatched value rather than failing
     # validation at import.
     view: str = "open_side"
+    # A switched-off rule stays in rules.json so a source can bring it back, but no scoring path
+    # reads it: `active_rules` leaves it out, so analyze, Set Goal chunks, shadow swing and the pro
+    # comparison never score it.
+    enabled: bool = True
+    disabled_note: str | None = None
 
     @model_validator(mode="after")
     def _validate_thresholds(self) -> "_Rule":
@@ -67,7 +72,7 @@ _RULES: list[_Rule] = [_Rule(**r) for r in json.loads(_RULES_PATH.read_text())["
 # The drift-check surface for Set Goal's goal_rule_id validation (Group 1/2) — computed once at
 # import time alongside _RULES, so a goal that no longer names a real rule is rejected at request
 # time rather than silently no-op'ing.
-RULE_IDS: frozenset[str] = frozenset(rule.id for rule in _RULES)
+RULE_IDS: frozenset[str] = frozenset(rule.id for rule in _RULES if rule.enabled)
 
 # Looks up a rule's own spec (notably `.phase`) by id, regardless of whether it fired — used by
 # score_segment to report which ServePhase a goal's frame should come from.
@@ -188,7 +193,7 @@ def _passes(value: float, rule: _Rule) -> bool:
 def active_rules(view: str, swing: str) -> list[_Rule]:
     """The rules that apply to a camera view and swing, in rules.json order: the single place that
     decides which checkpoints run, so the pass/fail check and the pro comparison never disagree."""
-    return [r for r in _RULES if r.view == view and not (swing == "shadow" and skipped_in_shadow(r))]
+    return [r for r in _RULES if r.enabled and r.view == view and not (swing == "shadow" and skipped_in_shadow(r))]
 
 
 def evaluate_rules(

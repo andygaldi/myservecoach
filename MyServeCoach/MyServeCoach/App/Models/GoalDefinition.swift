@@ -28,10 +28,9 @@ enum GoalCatalog {
         GoalDefinition(ruleId: "trophy_toss_arm_vertical", displayName: "Trophy pose toss arm vertical", phase: "trophy_pose", angle: .openSide),
         GoalDefinition(ruleId: "racket_drop_ball_height", displayName: "Racket drop toss height", phase: "racket_drop", angle: .openSide, readsBall: true),
         GoalDefinition(ruleId: "racket_drop_ball_front", displayName: "Racket drop toss placement", phase: "racket_drop", angle: .openSide, readsBall: true),
-        GoalDefinition(ruleId: "contact_left_hip_angle", displayName: "Hip drive at contact", phase: "contact", angle: .openSide),
         GoalDefinition(ruleId: "contact_shoulders_stacked", displayName: "Shoulders stacked at contact", phase: "contact", angle: .openSide),
 
-        // Behind the server. Release has none; the toss arm and hip rules that Assessment still
+        // Behind the server. Release has none; the toss arm rules that Assessment still
         // reads from behind are not goals.
         GoalDefinition(ruleId: "behind_server_trophy_hitting_elbow_torso", displayName: "Trophy pose hitting elbow out from torso", phase: "trophy_pose", angle: .behindServer),
         GoalDefinition(ruleId: "behind_server_racket_drop_ball_height", displayName: "Racket drop toss height", phase: "racket_drop", angle: .behindServer, readsBall: true),

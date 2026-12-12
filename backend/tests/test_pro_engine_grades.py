@@ -1,7 +1,8 @@
 """P7i part 3: the held-out serves graded through the engine (tools/pro_engine_grades.py).
 
 Intent: the task's words, "report the held-out grading of each pro through the engine". The counts
-are the report's own numbers for the 4 committed held-out behind-server serves, typed from a run.
+are the report's own numbers for the 4 committed held-out behind-server serves, typed from a run,
+without the hip drive row, which P7n part 1 switched off.
 """
 
 import json
@@ -22,10 +23,10 @@ def _own_tally(pro_id: str) -> Counter:
 
 
 def test_alcaraz_held_out_serves_grade_match_or_close_through_the_engine():
-    assert _own_tally("carlos_alcaraz") == Counter(match=10, close=4)
+    assert _own_tally("carlos_alcaraz") == Counter(match=9, close=3)
 
 
 def test_shelton_held_out_serves_include_one_serve_whose_release_the_engine_places_late():
     # shelton_behind_dec25_04642: the engine puts release at the trophy-pose frame, 0.4 s after the
     # hand label, so its release and trophy readings grade off (the release-timing gap, MYSE-62).
-    assert _own_tally("ben_shelton") == Counter(match=8, close=2, off=4)
+    assert _own_tally("ben_shelton") == Counter(match=7, close=1, off=4)

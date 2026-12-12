@@ -11,13 +11,12 @@ import Testing
 @MainActor
 struct ShadowSwingTests {
 
-    @Test("a shadow swing lists only goals that read no ball: five from the open side, three from behind")
+    @Test("a shadow swing lists only goals that read no ball: four from the open side, three from behind")
     func shadowGoalListPerAngle() {
         #expect(GoalCatalog.goals(for: .openSide, swing: .shadow).map(\.ruleId) == [
             "trophy_hitting_elbow_shoulder_line",
             "trophy_toss_arm_straight",
             "trophy_toss_arm_vertical",
-            "contact_left_hip_angle",
             "contact_shoulders_stacked",
         ])
         #expect(GoalCatalog.goals(for: .behindServer, swing: .shadow).map(\.ruleId) == [
@@ -25,7 +24,7 @@ struct ShadowSwingTests {
             "behind_server_racket_drop_racket_depth",
             "behind_server_contact_shoulder_angle",
         ])
-        #expect(GoalCatalog.goals(for: .openSide, swing: .court).count == 9)
+        #expect(GoalCatalog.goals(for: .openSide, swing: .court).count == 8)
         #expect(GoalCatalog.goals(for: .behindServer, swing: .court).count == 5)
     }
 
@@ -146,7 +145,7 @@ struct ShadowSwingTests {
     @Test("results and history say swing and name the shadow swing beside the angle")
     func shadowWording() {
         let results = (0..<3).map { AssessmentServeResult(serveIndex: $0, coaching: CoachingResult(cues: [
-            Cue(ruleId: "contact_left_hip_angle", phase: "contact", message: "Drive your hips", severity: "minor"),
+            Cue(ruleId: "contact_shoulders_stacked", phase: "contact", message: "Tilt your trunk", severity: "minor"),
         ], summary: nil)) }
         let vm = AssessmentResultViewModel(results: results, inputType: "imported", videoURL: nil, swingKind: .shadow)
         #expect(vm.sections.map(\.title) == ["Swing 1", "Swing 2", "Swing 3"])

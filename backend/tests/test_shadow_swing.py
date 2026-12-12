@@ -25,7 +25,7 @@ from httpx import ASGITransport, AsyncClient
 import app.engine.rules as rules_module
 from app.engine.context import ServeContext
 from app.engine.phases import segment_serves, slice_detections_by_segments
-from app.engine.rules import RULES_BY_ID, skipped_in_shadow
+from app.engine.rules import RULES_BY_ID, active_rules, skipped_in_shadow
 from app.engine.scoring import UnknownGoalRuleId, score_segment, without_ball
 from app.main import app
 from app.models import Detection, Frame
@@ -70,12 +70,12 @@ def _swing(stem: str, index: int, swing: str) -> tuple[list[Frame], list[list[De
     return segments[index - 1], detections[index - 1], context
 
 
-# Which checks a shadow swing keeps, typed from rules.json by reading each rule's phase and metric.
+# Which switched-on checks a shadow swing keeps (`skipped_in_shadow`), typed from rules.json by
+# reading each rule's phase and metric. The switched-off hip drive rules are in neither set.
 OPEN_SIDE_SHADOW_CHECKS = {
     "trophy_hitting_elbow_shoulder_line",
     "trophy_toss_arm_straight",
     "trophy_toss_arm_vertical",
-    "contact_left_hip_angle",
     "contact_shoulders_stacked",
 }
 BEHIND_SERVER_SHADOW_CHECKS = {
@@ -84,7 +84,6 @@ BEHIND_SERVER_SHADOW_CHECKS = {
     "behind_server_trophy_hitting_elbow_torso",
     "behind_server_racket_drop_racket_depth",
     "behind_server_contact_shoulder_angle",
-    "behind_server_contact_left_hip_angle",
     # P7m's two serve fundamentals read the body only, so a shadow swing keeps them.
     "behind_server_trophy_hitting_hand_low",
     "behind_server_contact_full_reach",
@@ -96,7 +95,7 @@ BEHIND_SERVER_SHADOW_CHECKS = {
     [("open_side", OPEN_SIDE_SHADOW_CHECKS), ("behind_server", BEHIND_SERVER_SHADOW_CHECKS)],
 )
 def test_shadow_swing_keeps_only_the_checks_that_read_no_ball_and_no_release(view, expected):
-    kept = {rule.id for rule in RULES_BY_ID.values() if rule.view == view and not skipped_in_shadow(rule)}
+    kept = {rule.id for rule in active_rules(view, "shadow")}
     assert kept == expected
 
 

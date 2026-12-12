@@ -47,7 +47,8 @@ BEHIND_CHECKPOINTS = [
     "behind_server_trophy_toss_arm_vertical",
     "behind_server_trophy_hitting_elbow_torso",
     "behind_server_contact_shoulder_angle",
-    "behind_server_contact_left_hip_angle",
+    # behind_server_contact_left_hip_angle is switched off (P7n part 1): the profile keeps its
+    # numbers, the comparison leaves the row out.
 ]
 
 
@@ -232,7 +233,7 @@ def test_a_checkpoint_the_profile_leaves_out_is_not_compared(monkeypatch):
     scored = score_segment(frames, detections, context=ServeContext(view="behind_server", pro="ben_shelton"))
 
     assert "behind_server_contact_shoulder_angle" not in [c.rule_id for c in scored.pro_comparison.checkpoints]
-    assert len(scored.pro_comparison.checkpoints) == 6
+    assert len(scored.pro_comparison.checkpoints) == 5
 
 
 def test_the_committed_profiles_ride_rules_json_without_copying_it():

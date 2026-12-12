@@ -79,10 +79,12 @@
       "threshold_max": 0.6,
       "severity": "major",
       "view": "open_side",
-      "message": "Toss the ball further in front of your non-hitting shoulder at the racket drop."
+      "message": "Toss in front of you, but not so far you reach for it: a toss behind you jams the shoulder, one you reach for loses the whip."
     },
     {
       "id": "contact_left_hip_angle",
+      "enabled": false,
+      "disabled_note": "Hidden: little confidence in hip drive at contact, and no published source for it. Returns only if a source such as Kovacs or a coaching video supports it.",
       "phase": "contact",
       "metric": "angle",
       "joints": ["left_shoulder", "left_hip", "left_knee"],
@@ -103,7 +105,7 @@
       "threshold_max": 0.2,
       "severity": "major",
       "view": "open_side",
-      "message": "Keep your hitting shoulder stacked above your non-hitting shoulder at contact."
+      "message": "Tilt your trunk so the hitting shoulder sits above the other, without shrugging."
     },
     {
       "id": "behind_server_release_toss_arm_straight",
@@ -207,10 +209,12 @@
       "threshold_max": 180,
       "severity": "major",
       "view": "behind_server",
-      "message": "Get your hitting shoulder up above your other shoulder at contact."
+      "message": "Tilt your trunk so the hitting shoulder sits above the other, without shrugging."
     },
     {
       "id": "behind_server_contact_left_hip_angle",
+      "enabled": false,
+      "disabled_note": "Hidden: little confidence in hip drive at contact, and no published source for it. Returns only if a source such as Kovacs or a coaching video supports it.",
       "phase": "contact",
       "metric": "angle",
       "joints": ["left_shoulder", "left_hip", "left_knee"],
@@ -241,7 +245,7 @@
       "threshold": 0.85,
       "severity": "major",
       "view": "behind_server",
-      "message": "Reach up to full extension at contact."
+      "message": "Reach up with your trunk to full extension; let the shoulder roll, don't shrug it up."
     }
   ]
 }
