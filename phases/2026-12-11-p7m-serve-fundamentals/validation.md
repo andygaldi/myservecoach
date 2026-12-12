@@ -4,7 +4,7 @@
 
 | Check | How to verify |
 |---|---|
-| Both checks pass all 20 court-level pro serves at the frames the app picks and at the hand-labeled ones; the player's counts are as recorded; Assessment shows both cues with or without a pro and in shadow swing; no pro profile holds them | `scripts/verify.sh backend` (`tests/test_serve_fundamentals.py`) |
+| Both checks pass all 20 court-level pro serves at the frames the app picks and at the hand-labeled ones; the reach check flags most of the player's serves and the hand check flags some (exact counts are in the step-zero section below); Assessment shows both cues with or without a pro and in shadow swing; no pro profile holds them | `scripts/verify.sh backend` (`tests/test_serve_fundamentals.py`) |
 | Thresholds in `rules.json` equal the bands the recorded numbers give | same, `test_rules_json_holds_the_bands_the_recorded_numbers_give` |
 | Step-zero numbers reproduce | `python backend/tools/serve_fundamentals.py --data backend/tools/calibration_data/us_open_2024` (needs the git-ignored US Open files) |
 | Lint | `cd backend && ruff check .` |

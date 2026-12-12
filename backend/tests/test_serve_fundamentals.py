@@ -163,7 +163,7 @@ async def _analyze(body: dict) -> dict:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("extra", [{}, {"pro_id": "carlos_alcaraz"}, {"swing": "shadow"}, {"swing": "shadow", "pro_id": "ben_shelton"}])
 async def test_assessment_shows_both_cues_with_or_without_a_pro_and_in_shadow_swing(extra):
-    # The player's first serve of three reads above both bands (hand higher, reach lower).
+    # The player's first serve of three falls outside both bands (hand too high, reach too low).
     body = await _analyze(_payload(STEM, 1, **extra))
     cues = {c["rule_id"]: c for c in body["cues"]}
     assert {sf.HAND_LOW, sf.FULL_REACH} <= set(cues)
