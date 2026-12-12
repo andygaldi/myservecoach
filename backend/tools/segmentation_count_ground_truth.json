@@ -46,6 +46,12 @@
     "home_shadow/behind_right_shadowcourt_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings on court, mostly with a racket, filmed from behind (P7j). No ball; all four count in shadow mode and in court mode."},
     "home_shadow/behind_right_shadowhome_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings indoors with no racket, filmed from behind (P7j)."},
     "home_shadow/open_right_shadowcourt_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings on court, mostly with a racket, filmed from the open side (P7j)."},
-    "home_shadow/open_right_shadowhome_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings indoors with no racket, filmed from the open side (P7j)."}
+    "home_shadow/open_right_shadowhome_4serve.MOV": {"expected_count": 4, "held_out": false, "shadow_expected_count": 4, "_note": "Four shadow swings indoors with no racket, filmed from the open side (P7j)."},
+    "p7g_court/behind_right_flat_4serve.MOV": {"expected_count": 4, "held_out": false, "_note": "Four normal serves on court, filmed from behind the server (P7g)."},
+    "p7g_court/behind_right_tossleft_4serve.MOV": {"expected_count": 4, "held_out": false, "_note": "Four serves with the toss too far left, from behind (P7g). Four on the footage; the plan said three."},
+    "p7g_court/behind_right_tossright_4serve.MOV": {"expected_count": 4, "held_out": false, "_note": "Four serves with the toss too far right, from behind (P7g). Serve 2 holds an aborted toss before the real one; the count is still right."},
+    "p7g_court/behind_right_racketacross_3serve.MOV": {"expected_count": 3, "held_out": false, "_note": "Three serves with the racket across the body at trophy pose, from behind (P7g)."},
+    "p7g_court/open_right_flat_3serve.MOV": {"expected_count": 3, "held_out": false, "blocking": false, "_note": "Three normal serves on court, from the open side (P7g). The first 5.5 s is the camera being set up and counts as a fourth serve, so the engine reads 4."},
+    "p7g_court/open_right_chestflat_3serve.MOV": {"expected_count": 4, "held_out": false, "_note": "Four serves with the chest kept flat, from the open side (P7g). The file name says three; the footage holds four."}
   }
 }

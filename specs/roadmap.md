@@ -327,7 +327,7 @@ Requires P7b (the behind-server labels and the per-session view). **Careful revi
 > - **Set Goal counts hold at full size.** The Set Goal path was replayed on the 18 count clips at detector sizes 640 and 1280, and every count matched at both sizes: 16 of 16 blocking clips right, and the two shadow-swing clips read 3 for 2, a known limit since P6d.
 > - **Behind toss height not added.** It reads 0.23 to 0.42 on 17 good serves. The 4-serve clip's serve 3 reads 0.06 because the ball pick finds another ball.
 > - **Open-side toss ranges refit** on nine serves.
-> - **iPhone check skipped.** The real-iPhone Assessment from each angle was skipped by choice; labeled-clip scoring and simulator tests stood in. The captain chose to ship P7e without its on-court session, so the real-iPhone Assessment from each angle is still open. It runs in the on-court session (P7g).
+> - **iPhone check skipped.** The real-iPhone Assessment from each angle was skipped by choice; labeled-clip scoring and simulator tests stood in. The captain chose to ship P7e without its on-court session, so the real-iPhone Assessment from each angle is still open. P7g filmed one normal-serve clip per angle (Dec 12) and the backend scoring of both is recorded (the Assessment cues on those frames are in `phases/2026-12-12-p7g-on-court-session/validation.md`); the captain's own import of each clip into the app's Assessment, at home, is the check still open.
 
 ### Phase P7e — Goals for Each Camera Angle (2D) ✅
 
@@ -358,7 +358,7 @@ Requires P7b; benefits from P7d. The nine open-side goals stay as they are. Lite
 > - **Toss left/right range.** The range is the literal nose-to-hitting-shoulder span plus a 0.03 margin. The span is small (median 0.019 of frame width), so the margin sets most of the range. It flags 13 of the 18 good serves, 12 of them on the hitting side. Taking the span from the contact frame instead still flags 12 of 18, so the flags are not a quirk of the moment chosen. The toss rule stays as it is: P7h found the ball in 1 of 20 pro serves, so it could not re-score it from pro footage and only converted it to torso lengths.
 > - **Departures from the list above.** The hitting elbow "behind the body" is not measured; "about 90 degrees" is a 35 to 110 degree range in 2D; contact "sideways" is read as the hitting shoulder raised, not body turn.
 > - **Filed as later goals.** Racket side at trophy pose (MYS-67). Thoracic extension is replaced by chest facing upwards at racket drop, viewed from behind (MYS-68); P7h measured the plan's reading from behind and it does not separate the pros from the measuring error, so no range was set and the goal stays in the backlog. MYS-103's measuring moves the chest view to the open side: the behind-view torso-shortening retry is dropped, since the player's 0.90-1.05 at racket drop sits inside the pros' 0.52-2.40 and one pose moves the ratio 0.12 (P7n part 3 holds the open-side reading).
-> - **On-court check not run.** The real-iPhone checks (Set Goal from behind, the Assessment from each angle and the off-line tosses) are in the on-court session (P7g, MYS-69). The captain accepted shipping P7e without it.
+> - **On-court check not run.** The real-iPhone checks (Set Goal from behind, the Assessment from each angle and the off-line tosses) are in the on-court session (P7g, MYS-69). The captain accepted shipping P7e without it. P7g's clips (Dec 12) scored the toss range on eight deliberate off-line tosses: the range flags all four tosses too far right and two of the three measurable ones too far left, but it also flags all four normal serves (they read 0.16 to 0.40 past the range's 0.14 edge). Set Goal from behind on court was not run: the clips were filmed with the iPhone Camera app. Detail in `phases/2026-12-12-p7g-on-court-session/validation.md`.
 
 ### Phase P7f — Retro Tennis App Design ✅
 
@@ -379,9 +379,9 @@ App-wide design refresh: a retro tennis look with tennis colors, a vintage displ
 
 **Gate.** `scripts/verify.sh ios`; Home checked in day and night on the simulator, then by the captain on an iPhone after piece 1; every screen and the icon after pieces 2 and 3.
 
-> **Outcome note.** All three pieces merged: the theme and Home screen (PR #42), the other screens (PR #44), and the app icon and launch screen (PR #43). Phase folder: `phases/2026-12-03-p7f-retro-tennis-design/`. No iPhone check of the camera screens or the icon is recorded; P7g runs it.
+> **Outcome note.** All three pieces merged: the theme and Home screen (PR #42), the other screens (PR #44), and the app icon and launch screen (PR #43). Phase folder: `phases/2026-12-03-p7f-retro-tennis-design/`. No iPhone check of the camera screens or the icon is recorded. P7g's Dec 12 session filmed with the iPhone Camera app and did not use the app, so the check is still open.
 
-### Phase P7g — On-Court Session (2D) ⬜
+### Phase P7g — On-Court Session (2D) 🔄
 
 One on-court iPhone session, filmed by the captain only, with the captain as the only player (one player stays a known limit). It runs the real-iPhone checks that P7d and P7e skipped:
 
@@ -393,6 +393,13 @@ One on-court iPhone session, filmed by the captain only, with the captain as the
 - 3 serves from the open side with the chest kept flat, for the chest-up goal (MYS-68; P7n part 3 measured the open-side reading).
 
 The clips are scored afterwards. The two behind-server goals, MYS-67 and MYS-68, wait on this session. Tracked as MYS-69.
+
+> **Scoring note (Dec 12).** The captain filmed six clips with the iPhone Camera app (`backend/tools/calibration_data/p7g_court/`, gitignored): four from behind (normal 4, toss left 4, toss right 4, racket across 3) and two from the open side (normal 3, chest kept flat 4, filmed in place of the behind-view chest-flat clip). Keypoint and detection fixtures are committed; `backend/tools/p7g_court_score.py` reprints every number below. Record: `phases/2026-12-12-p7g-on-court-session/validation.md`.
+> - **Counts.** The engine counts all six right except the open-side normal clip, which opens with 5.5 s of camera set-up that reads as a fourth serve (the row is non-blocking). The chest-flat file name says three serves; the footage holds four. Toss-left and toss-right hold four each, one more than planned.
+> - **Toss range (P7e).** It flags all four tosses too far right (reads 0.57 to 0.90 against the 0.14 edge) and two of the three measurable far-left ones (-0.29, -0.40; the third reads -0.04, inside the range, and the fourth has no ball found). It also flags all four normal serves (0.16 to 0.40), so the range cannot tell a normal serve from a mild toss right; the deliberate right tosses still read past every normal serve. The range is not changed here.
+> - **MYS-67 (racket across at trophy pose).** Racket height above the nose reads 0.46 to 0.80 on normal serves and -0.36 on the one racket-across serve whose box exists at the trophy frame, but the box is missing at that frame on 2 of 3 faulty serves, and one frame later a normal serve's racket is already as low (-0.20) as the racket held across (-0.16). It does not separate yet, so the goal stays unbuilt.
+> - **MYS-68 (chest, open side).** Chest to the sky reads 1.4 to 4.0 degrees back on normal serves and -2.8 to 3.3 on chest-flat serves. The medians differ by 3.9 degrees (the lab's reading error is 1.5), but the ranges overlap and none reaches the 15-degree target, so at that target the goal cannot tell the two apart. Four and three serves are too few to set a different target.
+> - **Still open.** The captain's own two Assessment imports (P7d), Set Goal from behind on court (P7e) and the P7f screens and icon on the iPhone: none ran on court because the app was not used.
 
 **Release.** v0.3.0 carries P7d, P7e, P7f, P7h and P7j, plus the Local Network fix (MYS-91). It is cut from develop once the P7g clips are scored (MYS-92) and the Local Network fix is merged, as MYS-93 tracks. Main holds P7h's first piece outside a release (PR #46), so the release takes develop's side in the six files that conflict with it.
 
