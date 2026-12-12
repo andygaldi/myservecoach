@@ -227,7 +227,7 @@
       "metric": "y_diff_torso",
       "joints": ["right_wrist", "nose"],
       "comparison": "lte",
-      "threshold": -0.08,
+      "threshold": -0.1,
       "severity": "minor",
       "view": "behind_server",
       "message": "Let your hitting arm rise with your legs: keep the hand low as your knees bend most."

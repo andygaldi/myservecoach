@@ -26,11 +26,11 @@
     "behind_server_contact_full_reach": 0.5544
   },
   "margin": {
-    "behind_server_trophy_hitting_hand_low": 0.1361,
+    "behind_server_trophy_hitting_hand_low": 0.117,
     "behind_server_contact_full_reach": 0.1145
   },
   "bands": {
-    "behind_server_trophy_hitting_hand_low": -0.08,
+    "behind_server_trophy_hitting_hand_low": -0.1,
     "behind_server_contact_full_reach": 0.85
   }
 }

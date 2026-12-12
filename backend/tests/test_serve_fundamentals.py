@@ -71,8 +71,8 @@ def test_no_pro_profile_carries_a_standard_only_check():
 
 
 def test_hand_low_band_is_the_ninetieth_percentile_of_pro_medians_plus_the_margin_rounded_outward():
-    # Typed: -0.2221 + 0.1361 = -0.086, which rounds up to -0.08.
-    assert sf.hand_low_band(-0.2221, 0.1361) == -0.08
+    # Typed: -0.2221 + 0.117 = -0.1051, which rounds up to -0.10.
+    assert sf.hand_low_band(-0.2221, 0.117) == -0.1
 
 
 def test_full_reach_band_is_the_lowest_pro_reading_less_the_margin_rounded_outward():
@@ -82,7 +82,7 @@ def test_full_reach_band_is_the_lowest_pro_reading_less_the_margin_rounded_outwa
     assert sf.full_reach_band(0.9645, 0.1145) == 0.85
 
 
-def test_margin_is_the_larger_of_the_one_frame_error_and_the_phone_shift_but_contact_takes_only_the_phone_shift():
+def test_hand_low_margin_is_the_one_frame_error_and_reach_margin_is_the_phone_shift():
     pros = {
         f"s{i}": {
             sf.HAND_LOW: sf.Reading(f"s{i}", -1.0, 0.10),
@@ -90,9 +90,11 @@ def test_margin_is_the_larger_of_the_one_frame_error_and_the_phone_shift_but_con
         }
         for i in range(10)
     }
-    margin = sf.margins(pros, {sf.HAND_LOW: 0.05, sf.FULL_REACH: 0.12})
-    assert margin == {sf.HAND_LOW: pytest.approx(0.10), sf.FULL_REACH: 0.12}
-    assert sf.margins(pros, {sf.HAND_LOW: 0.14, sf.FULL_REACH: 0.12})[sf.HAND_LOW] == 0.14
+    # The phone shift never widens hand low (it is a separate reported gate), and the contact
+    # one-frame error never widens reach.
+    for hand_shift in (0.05, 0.14):
+        margin = sf.margins(pros, {sf.HAND_LOW: hand_shift, sf.FULL_REACH: 0.12})
+        assert margin == {sf.HAND_LOW: pytest.approx(0.10), sf.FULL_REACH: 0.12}
 
 
 def test_phone_shift_is_the_95th_percentile_at_the_worst_corner():

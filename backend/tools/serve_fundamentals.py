@@ -16,11 +16,14 @@ and `test_serve_fundamentals.py` ties rules.json to that file):
 - full reach at contact, `gte`: the lowest of the court-level pro serves, widened below by the margin.
   The US Open data cannot set this band: its lifter puts a contact hand about 0.45 torso lengths
   lower than the court clips show for the same pro.
-- the margin is the larger of P7h's measuring error (the 90th percentile of the pro serves' one-frame
-  error) and the shift a phone's position causes (`phone_shift`). Contact is the exception: the
-  hand moves 0.2 to 0.6 torso lengths between sampled frames there, so P7h's error
-  would put the floor below every serve of the player's; the 20 pro readings already hold the
-  engine's own contact misplacement, so only the phone's shift widens it.
+- hand low's margin is P7h's measuring error (the 90th percentile of the pro serves' one-frame
+  error). Full reach's margin is the shift a phone's position causes (`phone_shift`): the hand
+  moves 0.2 to 0.6 torso lengths between sampled frames at contact, so P7h's error would put the
+  floor below every serve of the player's; the 20 pro readings already hold the engine's own
+  contact misplacement, so only the phone's shift widens it.
+- the phone-position check is a separate gate the tool reports for both checks: the worst corner's
+  95th-percentile shift against the margin, and the share of readings that move past it. It does
+  not set a band; a check whose shift exceeds its margin is reported OVER.
 
 Usage:
     python backend/tools/serve_fundamentals.py --data backend/tools/calibration_data/us_open_2024
@@ -160,8 +163,9 @@ def phone_shift(shifts: list[list[float]]) -> float:
 
 
 def margins(pros: dict[str, dict[str, Reading]], phone: dict[str, float]) -> dict[str, float]:
+    """Each check's widening: P7h's one-frame error for hand low, the phone shift for full reach."""
     return {
-        HAND_LOW: max(one_frame_margin(pros, HAND_LOW), phone[HAND_LOW]),
+        HAND_LOW: one_frame_margin(pros, HAND_LOW),
         FULL_REACH: phone[FULL_REACH],
     }
 
@@ -284,7 +288,8 @@ def report(b: dict) -> str:
             f"  lowest court-level pro reach at contact: {b['lowest_pro_reach']:.2f}"]
     out += ["", "Phone position: 3 to 8 m behind, 0.8 to 1.5 m high (reading moves, torso lengths, by grid corner: p95)"]
     for rid in CHECK_IDS:
-        out.append(f"  {rid}: worst corner p95 {b['phone'][rid]:.3f}; largest single move {max(max(c) for c in b['shifts'][rid]):.3f}; "
+        verdict = "under" if b["phone"][rid] <= b["margin"][rid] else "OVER"
+        out.append(f"  {rid}: worst corner p95 {b['phone'][rid]:.3f} is {verdict} the margin {b['margin'][rid]:.3f}; largest single move {max(max(c) for c in b['shifts'][rid]):.3f}; "
                    f"median move {statistics.median(v for c in b['shifts'][rid] for v in c):.3f}")
     out += ["", "Margins and bands:"]
     for rid in CHECK_IDS:
