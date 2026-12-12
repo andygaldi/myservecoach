@@ -22,8 +22,9 @@ and `test_serve_fundamentals.py` ties rules.json to that file):
   floor below every serve of the player's; the 20 pro readings already hold the engine's own
   contact misplacement, so only the phone's shift widens it.
 - the phone-position check is a separate gate the tool reports for both checks: the worst corner's
-  95th-percentile shift against the margin, and the share of readings that move past it. It does
-  not set a band; a check whose shift exceeds its margin is reported OVER.
+  95th-percentile shift against the margin, and the share of readings that move past it. For hand
+  low it sets no band, and a shift above the margin is reported OVER. Reach's margin is the shift
+  itself, so its gate is at the margin by construction.
 
 Usage:
     python backend/tools/serve_fundamentals.py --data backend/tools/calibration_data/us_open_2024
@@ -288,8 +289,11 @@ def report(b: dict) -> str:
             f"  lowest court-level pro reach at contact: {b['lowest_pro_reach']:.2f}"]
     out += ["", "Phone position: 3 to 8 m behind, 0.8 to 1.5 m high (reading moves, torso lengths, by grid corner: p95)"]
     for rid in CHECK_IDS:
-        verdict = "under" if b["phone"][rid] <= b["margin"][rid] else "OVER"
-        out.append(f"  {rid}: worst corner p95 {b['phone'][rid]:.3f} is {verdict} the margin {b['margin'][rid]:.3f}; largest single move {max(max(c) for c in b['shifts'][rid]):.3f}; "
+        if rid == FULL_REACH:
+            verdict = "its margin by construction, and equals"
+        else:
+            verdict = "under the margin" if b["phone"][rid] <= b["margin"][rid] else "OVER the margin"
+        out.append(f"  {rid}: worst corner p95 {b['phone'][rid]:.3f} is {verdict} {b['margin'][rid]:.3f}; largest single move {max(max(c) for c in b['shifts'][rid]):.3f}; "
                    f"median move {statistics.median(v for c in b['shifts'][rid] for v in c):.3f}")
     out += ["", "Margins and bands:"]
     for rid in CHECK_IDS:
