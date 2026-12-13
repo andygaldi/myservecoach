@@ -18,8 +18,11 @@ struct PersistedGoalAttemptDisplay {
     let detections: [BackendDetection]
     /// `nil` on a pass, or when the cue JSON is missing/won't decode.
     let highlightedCue: Cue?
+    /// The kept clip; `nil` for an attempt saved before the replay or whose clip file is gone.
+    let replay: ReplayContent?
 
-    init(_ attempt: GoalAttemptRecord) {
+    init(_ attempt: GoalAttemptRecord, swingKind: SwingKind = .court) {
+        replay = Self.replay(of: attempt, swingKind: swingKind)
         segmentIndex = attempt.segmentIndex
         passed = attempt.passed
         spokenCue = attempt.spokenCue
@@ -42,5 +45,14 @@ struct PersistedGoalAttemptDisplay {
         poseFrame = decoded.frame
         detections = decoded.detections
         highlightedCue = phaseFrame.cueJSON.flatMap { try? JSONDecoder().decode(Cue.self, from: $0) }
+    }
+
+    private static func replay(of attempt: GoalAttemptRecord, swingKind: SwingKind) -> ReplayContent? {
+        guard let name = attempt.replayClipName, ReplayClipStore.shared.exists(name),
+              let data = attempt.replayJSON, let replay = try? JSONDecoder().decode(ServeReplay.self, from: data)
+        else { return nil }
+        return ReplayContent(
+            title: "\(swingKind.capitalizedNoun) \(attempt.segmentIndex + 1)", clipName: name, replay: replay, pro: nil
+        )
     }
 }

@@ -1,5 +1,12 @@
 import Foundation
 
+/// A serve's kept replay clip: the file's name in `ReplayClipStore` and the poses and events that
+/// go with it.
+struct ServeClip: Sendable {
+    let clipName: String
+    let replay: ServeReplay
+}
+
 struct AssessmentServeResult: Sendable {
     let serveIndex: Int
     let coaching: CoachingResult
@@ -7,11 +14,14 @@ struct AssessmentServeResult: Sendable {
     /// `AssessmentPhaseConstants.displayedPhases` order. Empty when frame extraction failed —
     /// cues are still valid without imagery.
     let phaseFrames: [AssessmentPhaseFrame]
+    /// The trimmed clip kept for the replay; `nil` when it could not be cut (the cues stand alone).
+    let clip: ServeClip?
 
-    init(serveIndex: Int, coaching: CoachingResult, phaseFrames: [AssessmentPhaseFrame] = []) {
+    init(serveIndex: Int, coaching: CoachingResult, phaseFrames: [AssessmentPhaseFrame] = [], clip: ServeClip? = nil) {
         self.serveIndex = serveIndex
         self.coaching = coaching
         self.phaseFrames = phaseFrames
+        self.clip = clip
     }
 }
 
@@ -43,15 +53,18 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
     private let videoSegmentationService: any VideoSegmentationServiceProtocol
     private let coachingService: any CoachingServiceProtocol
     private let imageProvider: any PhaseFrameImageProviding
+    private let clipExporter: any ReplayClipExporting
 
     init(
         videoSegmentationService: any VideoSegmentationServiceProtocol = LiveVideoSegmentationService(),
         coachingService: any CoachingServiceProtocol = LiveCoachingService(),
-        imageProvider: any PhaseFrameImageProviding = PhaseFrameImageExtractor()
+        imageProvider: any PhaseFrameImageProviding = PhaseFrameImageExtractor(),
+        clipExporter: any ReplayClipExporting = ReplayClipStore.shared
     ) {
         self.videoSegmentationService = videoSegmentationService
         self.coachingService = coachingService
         self.imageProvider = imageProvider
+        self.clipExporter = clipExporter
     }
 
     /// A phase frame resolved from the backend's response, before its image has been extracted.
@@ -98,6 +111,13 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
             }
         }
 
+        // Each serve's replay clip, cut while the session video still exists. Best-effort like the
+        // images: a serve whose clip fails keeps its cues.
+        var clips: [Int: ServeClip] = [:]
+        for (index, coaching) in coachingResults.enumerated() {
+            clips[index] = await keepClip(for: coaching, frames: segments[index].frames, from: videoURL)
+        }
+
         return coachingResults.enumerated().map { index, coaching in
             let frames = pending
                 .filter { $0.serveIndex == index }
@@ -111,7 +131,25 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
                         detections: candidate.detections
                     )
                 }
-            return AssessmentServeResult(serveIndex: index, coaching: coaching, phaseFrames: frames)
+            return AssessmentServeResult(serveIndex: index, coaching: coaching, phaseFrames: frames, clip: clips[index])
+        }
+    }
+
+    private func keepClip(
+        for coaching: CoachingResult, frames: [BackendFrame], from videoURL: URL
+    ) async -> ServeClip? {
+        let events = ReplayEvents.events(from: coaching)
+        guard let range = ReplayWindow.range(events: events, frames: frames) else { return nil }
+        do {
+            let file = try await clipExporter.exportClip(from: videoURL, range: range)
+            let replay = ServeReplay(
+                clipStart: file.start, clipEnd: file.end, events: events,
+                frames: frames.filter { $0.timestamp >= file.start && $0.timestamp <= file.end }
+            )
+            return ServeClip(clipName: file.name, replay: replay)
+        } catch {
+            print("[ProServeAnalysis] replay clip failed: \(error)")
+            return nil
         }
     }
 

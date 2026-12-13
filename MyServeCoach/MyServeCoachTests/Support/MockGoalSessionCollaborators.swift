@@ -75,3 +75,19 @@ private extension NSLock {
         return body()
     }
 }
+
+/// A clip exporter that records what it was asked to cut and hands back a file named for it.
+final class MockReplayClipExporter: ReplayClipExporting, @unchecked Sendable {
+    private let lock = NSLock()
+    private(set) var requestedRanges: [ClosedRange<Double>] = []
+    var error: Error?
+
+    func exportClip(from videoURL: URL, range: ClosedRange<Double>) async throws -> ReplayClipFile {
+        let count = lock.withLock { () -> Int in
+            requestedRanges.append(range)
+            return requestedRanges.count
+        }
+        if let error { throw error }
+        return ReplayClipFile(name: "clip-\(count).mp4", start: range.lowerBound, end: range.upperBound)
+    }
+}

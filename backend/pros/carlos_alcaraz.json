@@ -3851,6 +3851,13 @@
       "median": 0.5333,
       "spread": 0.0667
      }
+    },
+    "events": {
+     "start": -0.4,
+     "release": 0.0,
+     "trophy_pose": 0.5333,
+     "racket_drop": 0.7667,
+     "contact": 0.8333
     }
    }
   }

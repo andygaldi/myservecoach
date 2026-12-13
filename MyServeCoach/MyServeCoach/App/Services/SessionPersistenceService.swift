@@ -28,6 +28,18 @@ struct SessionPersistenceService {
         }
         context.insert(session)
     }
+
+    /// Deletes a session and the replay clips kept with it: SwiftData's cascade removes the rows
+    /// but knows nothing of the files.
+    func delete(_ session: ServeSession, from context: ModelContext, clips: ReplayClipStore = .shared) {
+        clips.remove(session.replayClipNames)
+        context.delete(session)
+    }
+
+    func delete(_ session: GoalSession, from context: ModelContext, clips: ReplayClipStore = .shared) {
+        clips.remove(session.replayClipNames)
+        context.delete(session)
+    }
 }
 
 private extension UIImage {

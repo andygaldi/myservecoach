@@ -20,16 +20,65 @@ struct ProCheckpoint: Codable, Equatable, Sendable {
     }
 }
 
-/// A serve's `pro_comparison` from `/v1/analyze`. Only the checkpoints are read here; the
-/// backend's movement stretches belong to a later part.
+/// The pro's median moving skeleton over one stretch of the serve: per joint, one [x, y] per curve
+/// point (torso lengths from the mid-hip, y up, a right-handed server), `nil` where a point was not
+/// seen. Skeleton points only, never pro footage.
+struct ProMovementStretch: Codable, Equatable, Sendable {
+    let stretch: String
+    let startEvent: String
+    let endEvent: String
+    let skeleton: [String: [[Double?]]]
+
+    enum CodingKeys: String, CodingKey {
+        case stretch, skeleton
+        case startEvent = "start_event"
+        case endEvent = "end_event"
+    }
+}
+
+/// The part of `pro_comparison.movement` the replay plays: where the player's own events fell
+/// (the session video's seconds) and the pro's moving skeleton with the pro's event times. The
+/// per-feature grades are not read here.
+struct ProMovement: Codable, Equatable, Sendable {
+    /// An event the body gave no time for is left out.
+    let events: [String: Double]
+    let stretches: [ProMovementStretch]
+    /// The pro's events in seconds from the pro's own toss release (start is negative). Racket drop
+    /// is absent for a pro whose profile cannot vouch for it.
+    let proEvents: [String: Double]
+
+    enum CodingKeys: String, CodingKey {
+        case events, stretches
+        case proEvents = "pro_events"
+    }
+
+    init(events: [String: Double], stretches: [ProMovementStretch], proEvents: [String: Double]) {
+        self.events = events
+        self.stretches = stretches
+        self.proEvents = proEvents
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        events = try container.decode([String: Double?].self, forKey: .events).compactMapValues { $0 }
+        stretches = try container.decodeIfPresent([ProMovementStretch].self, forKey: .stretches) ?? []
+        proEvents = try container.decodeIfPresent([String: Double].self, forKey: .proEvents) ?? [:]
+    }
+}
+
+/// A serve's `pro_comparison` from `/v1/analyze`. The checkpoints feed the results table; the
+/// movement feeds the replay.
 struct ProComparison: Codable, Equatable, Sendable {
     let proId: String
     let name: String
     let checkpoints: [ProCheckpoint]
+    /// `nil` for a pro with no movement profile for the view, and for a response saved before the
+    /// replay existed.
+    var movement: ProMovement? = nil
 
     enum CodingKeys: String, CodingKey {
         case proId = "pro_id"
-        case name, checkpoints
+        case name, checkpoints, movement
     }
 }
 

@@ -23,6 +23,7 @@ final class SetGoalSessionViewModel {
     private let spokenFeedback: any SpokenFeedbackServicing
     private let concatenator: any ChunkVideoConcatenating
     private let imageProvider: any PhaseFrameImageProviding
+    private let clipExporter: any ReplayClipExporting
     private var chunkURLs: [URL] = []
 
     init(
@@ -33,8 +34,10 @@ final class SetGoalSessionViewModel {
         goalSessionService: any GoalSessionServicing = LiveGoalSessionService(),
         spokenFeedback: any SpokenFeedbackServicing = SpokenFeedbackService(),
         concatenator: any ChunkVideoConcatenating = ChunkVideoConcatenator(),
-        imageProvider: any PhaseFrameImageProviding = PhaseFrameImageExtractor()
+        imageProvider: any PhaseFrameImageProviding = PhaseFrameImageExtractor(),
+        clipExporter: any ReplayClipExporting = ReplayClipStore.shared
     ) {
+        self.clipExporter = clipExporter
         self.goal = goal
         self.swing = swing
         self.proId = proId
@@ -88,7 +91,8 @@ final class SetGoalSessionViewModel {
             defer { outstandingUploadIDs.removeAll { $0 == uploadID } }
             do {
                 let results = try await goalSessionService.uploadChunk(
-                    fileURL: url, sessionId: sessionId, goalRuleId: goal.ruleId, angle: goal.angle, swing: swing, proId: proId, isFinal: isFinal
+                    fileURL: url, sessionId: sessionId, goalRuleId: goal.ruleId, angle: goal.angle,
+                    swing: swing, proId: proId, isFinal: isFinal
                 )
                 // This upload's own ID may have been evicted (dropped) by a later chunk's
                 // handleChunk call while this one was in flight — a stray late response is ignored.
@@ -100,7 +104,8 @@ final class SetGoalSessionViewModel {
                         spokenCue: result.goalResult.spokenCue,
                         phaseFrame: result.phaseFrame,
                         cue: result.goalResult.cue,
-                        measured: result.goalResult.measured
+                        measured: result.goalResult.measured,
+                        replayPayload: result.replay
                     )
                     attempts.append(display)
                     spokenFeedback.speak(display.spokenCue)
@@ -130,6 +135,8 @@ final class SetGoalSessionViewModel {
         }
         guard let videoURL else { return }
 
+        await keepClips(from: videoURL)
+
         let timestamps = attempts.compactMap(\.phaseFrame?.frame.timestamp)
         guard !timestamps.isEmpty else { return }
         // Set Goal tolerance absorbs the backend's own timestamp drift (see
@@ -145,7 +152,39 @@ final class SetGoalSessionViewModel {
         }
     }
 
+    /// Cuts each attempt's replay clip from the assembled session video, while it still exists.
+    /// Best-effort: an attempt whose clip fails keeps its pass or miss.
+    private func keepClips(from videoURL: URL) async {
+        for index in attempts.indices {
+            guard let payload = attempts[index].replayPayload,
+                  let range = ReplayWindow.range(events: payload.events, frames: payload.frames) else { continue }
+            do {
+                let file = try await clipExporter.exportClip(from: videoURL, range: range)
+                attempts[index].clip = ServeClip(
+                    clipName: file.name,
+                    replay: ServeReplay(
+                        clipStart: file.start, clipEnd: file.end, events: payload.events,
+                        frames: payload.frames.filter { $0.timestamp >= file.start && $0.timestamp <= file.end }
+                    )
+                )
+            } catch {
+                print("[SetGoalSession] replay clip failed: \(error)")
+            }
+        }
+    }
+
+    /// The clip to replay for an attempt, `nil` when none was kept.
+    func replay(for attempt: GoalAttemptDisplay) -> ReplayContent? {
+        attempt.clip.map {
+            ReplayContent(
+                title: "\(swing.capitalizedNoun) \(attempt.segmentIndex + 1)", clipName: $0.clipName, replay: $0.replay,
+                pro: nil
+            )
+        }
+    }
+
     func discard() {
+        ReplayClipStore.shared.remove(attempts.compactMap { $0.clip?.clipName })
         if let videoURL {
             try? FileManager.default.removeItem(at: videoURL)
         }
@@ -180,6 +219,8 @@ final class SetGoalSessionViewModel {
                     cueJSON: cueJSON
                 )
             }
+            record.replayClipName = attempt.clip?.clipName
+            record.replayJSON = attempt.clip.flatMap { try? encoder.encode($0.replay) }
             return record
         }
         context.insert(session)

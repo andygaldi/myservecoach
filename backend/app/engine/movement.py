@@ -472,4 +472,4 @@ def compare_movement(frames: list[Frame], movement: dict, hitting: str = "right"
             "start_time": events.get(a), "end_time": events.get(b),
             "features": features, "skeleton": pro["skeleton"],
         })
-    return {"events": events.as_dict(), "stretches": stretches}
+    return {"events": events.as_dict(), "stretches": stretches, "pro_events": dict(movement.get("events", {}))}

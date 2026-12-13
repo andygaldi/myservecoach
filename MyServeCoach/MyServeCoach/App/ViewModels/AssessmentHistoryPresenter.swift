@@ -50,8 +50,12 @@ struct AssessmentHistoryPresenter {
         let proSkeletons = proCatalog.skeletons(proId: session.proId, angle: angle)
 
         aggregatedCues = AssessmentDisplayBuilder.aggregate(cuesPerServe: cueDisplaysPerServe, swingKind: swingKind)
-        sections = zip(results, cueDisplaysPerServe).map { result, cueDisplays in
-            AssessmentDisplayBuilder.section(
+        let comparisons = results.map { result in
+            result.proComparisonJSON.flatMap { try? decoder.decode(ProComparison.self, from: $0) }
+        }
+        sections = zip(zip(results, cueDisplaysPerServe), comparisons).map { pair, comparison in
+            let (result, cueDisplays) = pair
+            return AssessmentDisplayBuilder.section(
                 serveIndex: result.serveIndex,
                 summary: result.summary,
                 cueDisplays: cueDisplays,
@@ -73,9 +77,18 @@ struct AssessmentHistoryPresenter {
                         )
                     },
                 swingKind: swingKind,
-                proSkeletons: proSkeletons
+                proSkeletons: proSkeletons,
+                replay: Self.replay(of: result, title: "\(swingKind.capitalizedNoun) \(result.serveIndex + 1)", comparison: comparison)
             )
         }
+    }
+
+    /// The saved clip as a replay, `nil` when the serve kept none or the file is gone.
+    private static func replay(of result: ServeResult, title: String, comparison: ProComparison?) -> ReplayContent? {
+        guard let name = result.replayClipName, ReplayClipStore.shared.exists(name),
+              let data = result.replayJSON, let replay = try? JSONDecoder().decode(ServeReplay.self, from: data)
+        else { return nil }
+        return ReplayContent(title: title, clipName: name, replay: replay, pro: ReplayPro(comparison: comparison))
     }
 
     private static func phaseRank(_ phase: String) -> Int {

@@ -192,6 +192,10 @@ class MovementComparison(BaseModel):
     # Where each event fell, in clip seconds; None where the body gave none.
     events: dict[str, float | None]
     stretches: list[MovementStretch] = Field(default_factory=list)
+    # The pro's own events in seconds from their toss release (start is negative), so a replay can
+    # play the pro's skeleton in real time beside the player's clip. An event the pro's profile
+    # cannot vouch for (racket drop for Shelton) is left out, never ticked wrongly.
+    pro_events: dict[str, float] = Field(default_factory=dict)
 
 
 class ProComparison(BaseModel):
@@ -216,9 +220,19 @@ class GoalPhaseFrame(BaseModel):
     detections: list[Detection] = Field(default_factory=list)
 
 
+class ServeReplay(BaseModel):
+    """What the app needs to replay one serve of a Set Goal session beside a pro: the serve's own
+    poses (the segment's frames) and where the body placed its events, in the session video's
+    seconds. The app trims both to the clip it keeps."""
+
+    events: dict[str, float | None]
+    frames: list[Frame]
+
+
 class GoalChunkResult(BaseModel):
     segment_index: int
     goal_result: GoalResult
+    replay: ServeReplay | None = None
     # None when the goal's own phase was never detected in this segment — the existing
     # "frame still shows without a skeleton" tolerance, not an error case.
     phase_frame: GoalPhaseFrame | None = None

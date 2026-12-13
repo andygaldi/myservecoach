@@ -10,6 +10,8 @@ struct AssessmentServeDisplay: Identifiable {
     let cues: [Cue]  // pre-sorted: major before minor, then Kovacs phase order
     /// Retained phase frames, in `AssessmentPhaseConstants.displayedPhases` order.
     let phaseFrames: [AssessmentPhaseFrame]
+    /// The serve's kept replay clip, `nil` when none could be cut.
+    let clip: ServeClip?
 }
 
 @MainActor
@@ -52,7 +54,8 @@ final class AssessmentResultViewModel {
                 serveIndex: result.serveIndex,
                 summary: result.coaching.summary,
                 cues: result.coaching.cues.withoutHiddenCues().sortedByCoachingPriority(),
-                phaseFrames: result.phaseFrames
+                phaseFrames: result.phaseFrames,
+                clip: result.clip
             )
         }
 
@@ -72,8 +75,9 @@ final class AssessmentResultViewModel {
         }
 
         self.aggregatedCues = AssessmentDisplayBuilder.aggregate(cuesPerServe: cueDisplaysPerServe, swingKind: swingKind)
-        self.sections = zip(serves, cueDisplaysPerServe).map { serve, cueDisplays in
-            AssessmentDisplayBuilder.section(
+        self.sections = zip(zip(serves, cueDisplaysPerServe), results.map(\.coaching.proComparison)).map { pair, comparison in
+            let (serve, cueDisplays) = pair
+            return AssessmentDisplayBuilder.section(
                 serveIndex: serve.serveIndex,
                 summary: serve.summary,
                 cueDisplays: cueDisplays,
@@ -87,7 +91,13 @@ final class AssessmentResultViewModel {
                     )
                 },
                 swingKind: swingKind,
-                proSkeletons: proSkeletons
+                proSkeletons: proSkeletons,
+                replay: serve.clip.map {
+                    ReplayContent(
+                        title: "\(swingKind.capitalizedNoun) \(serve.serveIndex + 1)", clipName: $0.clipName,
+                        replay: $0.replay, pro: ReplayPro(comparison: comparison)
+                    )
+                }
             )
         }
     }
@@ -131,6 +141,10 @@ final class AssessmentResultViewModel {
                     keypointsJSON: keypointsJSON,
                     detectionsJSON: detectionsJSON
                 )
+            }
+            if let clip = serve.clip {
+                result.replayClipName = clip.clipName
+                result.replayJSON = try? encoder.encode(clip.replay)
             }
             session.results.append(result)
         }

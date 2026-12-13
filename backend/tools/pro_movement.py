@@ -69,11 +69,32 @@ def _per_point(stack: np.ndarray, error: np.ndarray) -> tuple[np.ndarray, np.nda
     return median, spread
 
 
+# Racket drop is read from the forearm's furthest swing from vertical, which comes 0.25 to 0.30 s
+# before the hand label on 9 of Shelton's 11 serves (P7i validation.md, "Part 6a"; Alcaraz is within
+# 0.04 s). The replay's timeline must not tick it for him, so his profile carries no racket drop.
+UNTRUSTED_EVENTS: dict[str, tuple[str, ...]] = {"ben_shelton": ("racket_drop",)}
+
+
+def event_offsets(placed: list[tuple[list[Frame], mv.Events]], omit: tuple[str, ...] = ()) -> dict[str, float]:
+    """Median seconds of each event from the toss release, over the serves that placed both, for the
+    replay's pro timeline. An event fewer than MIN_PROFILE_SERVES serves placed is left out."""
+    offsets: dict[str, float] = {}
+    for name in mv.EVENTS:
+        if name in omit:
+            continue
+        values = [e.get(name) - e.release for _, e in placed if e.release is not None and e.get(name) is not None]
+        if len(values) >= MIN_PROFILE_SERVES:
+            offsets[name] = round(statistics.median(values), 4)
+    return offsets
+
+
 def build_movement(
     serves: list[list[Frame]], stretches_of_pro: tuple[str, ...] = mv.COURT_STRETCHES, min_serves: int = MIN_PROFILE_SERVES,
+    omit_events: tuple[str, ...] = (),
 ) -> dict:
     """The movement profile of a pro from serve segments (frames, one list per serve), over the
-    stretches `stretches_of_pro` names, each read from at least `min_serves` serves."""
+    stretches `stretches_of_pro` names, each read from at least `min_serves` serves. `omit_events`
+    leaves events out of the profile's replay offsets."""
     stretches: dict[str, dict] = {}
     releases_to_trophy: list[float] = []
     placed = [(frames, events, mv.stretch_curves(frames, events)) for frames, events in
@@ -111,7 +132,10 @@ def build_movement(
             "median": round(statistics.median(releases_to_trophy), 4),
             "spread": round(max(statistics.stdev(releases_to_trophy), mv.POSE_SECONDS), 4),
         }
-    return {"points": mv.STRETCH_POINTS, "pose_seconds": round(mv.POSE_SECONDS, 4), "stretches": stretches, "timing": timing}
+    return {
+        "points": mv.STRETCH_POINTS, "pose_seconds": round(mv.POSE_SECONDS, 4), "stretches": stretches,
+        "timing": timing, "events": event_offsets(placed, omit_events),
+    }
 
 
 def pro_serves(labels: dict, view: str, fixtures_dir: Path) -> dict[str, dict[str, list]]:
@@ -128,7 +152,10 @@ def pro_serves(labels: dict, view: str, fixtures_dir: Path) -> dict[str, dict[st
 
 def build_profiles(labels: dict, view: str, fixtures_dir: Path) -> tuple[dict[str, dict], dict[str, dict[str, list]]]:
     serves = pro_serves(labels, view, fixtures_dir)
-    return {pro_id(name): build_movement([f for _, f in groups["fit"]]) for name, groups in serves.items()}, serves
+    return {
+        pro_id(name): build_movement([f for _, f in groups["fit"]], UNTRUSTED_EVENTS.get(pro_id(name), ()))
+        for name, groups in serves.items()
+    }, serves
 
 
 # ---------------------------------------------------------------------------

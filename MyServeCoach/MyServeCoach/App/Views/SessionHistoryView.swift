@@ -67,9 +67,9 @@ struct SessionHistoryView: View {
                             for index in offsets {
                                 switch entries[index] {
                                 case .serve(let session):
-                                    modelContext.delete(session)
+                                    SessionPersistenceService().delete(session, from: modelContext)
                                 case .goal(let goalSession):
-                                    modelContext.delete(goalSession)
+                                    SessionPersistenceService().delete(goalSession, from: modelContext)
                                 }
                             }
                         }
