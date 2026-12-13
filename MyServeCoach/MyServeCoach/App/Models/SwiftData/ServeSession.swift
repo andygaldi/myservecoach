@@ -18,6 +18,9 @@ final class ServeSession {
     @Relationship(deleteRule: .cascade) var phases: [PhaseRecord] = []
     @Relationship(deleteRule: .cascade) var results: [ServeResult] = []
 
+    /// Every kept replay clip of the session, so deleting the session can delete the files too.
+    var replayClipNames: [String] { results.compactMap(\.replayClipName) }
+
     init(
         inputType: String, videoURL: URL?, mode: String = "lite", recordingAngle: RecordingAngle = .openSide,
         swingKind: SwingKind = .court, proId: String? = nil

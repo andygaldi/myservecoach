@@ -367,4 +367,49 @@ struct ProServeAnalysisPipelineTests {
         #expect(await coaching.swings.values == [.shadow])
         #expect(results[0].phaseFrames.map { $0.detections.map(\.label) } == [["racket"], ["racket"]])
     }
+
+    // MARK: - Replay clips (P7i part 6b)
+
+    private func segmentWithPhases() -> ProServeSegment {
+        ProServeSegment(frames: frames(count: 60), detections: nil)
+    }
+
+    @Test("each serve keeps a clip from 1 s before its release to 0.3 s after its contact, with the poses inside it")
+    func keepsATrimmedClipPerServe() async throws {
+        let exporter = MockReplayClipExporter()
+        let movement = ProMovement(events: ["start": 1.6, "release": 2.0, "contact": 3.5], stretches: [], proEvents: [:])
+        let coaching = CoachingResult(
+            cues: [], summary: nil,
+            proComparison: ProComparison(proId: "p", name: "P", checkpoints: [], movement: movement)
+        )
+        let pipeline = ProServeAnalysisPipeline(
+            videoSegmentationService: MockVideoSegmentationService(segments: [segmentWithPhases()]),
+            coachingService: MockCoachingService(resultsByCallIndex: [coaching]),
+            clipExporter: exporter
+        )
+
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .behindServer, swing: .court)
+
+        #expect(exporter.requestedRanges == [1.0...3.8])
+        let clip = try #require(results[0].clip)
+        #expect(clip.replay.events == ["start": 1.6, "release": 2.0, "contact": 3.5])
+        #expect(clip.replay.frames.first?.timestamp == 1.0)
+        #expect(clip.replay.frames.last?.timestamp == 3.8)
+    }
+
+    @Test("a serve whose clip cannot be cut keeps its cues")
+    func aFailedClipKeepsTheCues() async throws {
+        let exporter = MockReplayClipExporter()
+        exporter.error = MockError.failed
+        let pipeline = ProServeAnalysisPipeline(
+            videoSegmentationService: MockVideoSegmentationService(segments: [segmentWithPhases()]),
+            coachingService: MockCoachingService(resultsByCallIndex: [CoachingResult(cues: [], summary: "kept")]),
+            clipExporter: exporter
+        )
+
+        let results = try await pipeline.analyze(videoURL: dummyVideoURL(), angle: .openSide, swing: .court)
+
+        #expect(results[0].coaching.summary == "kept")
+        #expect(results[0].clip == nil)
+    }
 }

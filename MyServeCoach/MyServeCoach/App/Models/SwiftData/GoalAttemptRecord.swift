@@ -11,6 +11,10 @@ final class GoalAttemptRecord {
     /// before it existed read as measured.
     var measured: Bool = true
     var timestamp: Date = Date.now
+    /// The kept replay clip's file name in `ReplayClipStore` and the JSON-encoded `ServeReplay`;
+    /// `nil` for an attempt saved before the replay, or whose clip could not be cut.
+    var replayClipName: String?
+    var replayJSON: Data?
     var session: GoalSession?
     @Relationship(deleteRule: .cascade) var phaseFrame: GoalPhaseFrameRecord?
 

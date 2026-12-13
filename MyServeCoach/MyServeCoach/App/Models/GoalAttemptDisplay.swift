@@ -12,6 +12,10 @@ struct GoalAttemptDisplay: Identifiable, Sendable {
     /// Extracted client-side from the assembled session video in `finalizeVideo()`, after the
     /// video exists — `nil` at construction time, populated in place once extraction finishes.
     var stillImage: UIImage?
+    /// The serve's poses and events from the backend, kept until the clip is cut.
+    let replayPayload: GoalReplayPayload?
+    /// The kept replay clip, set once it is cut from the assembled session video.
+    var clip: ServeClip?
 
     init(
         segmentIndex: Int,
@@ -20,8 +24,10 @@ struct GoalAttemptDisplay: Identifiable, Sendable {
         phaseFrame: GoalPhaseFrame? = nil,
         cue: Cue? = nil,
         measured: Bool = true,
-        stillImage: UIImage? = nil
+        stillImage: UIImage? = nil,
+        replayPayload: GoalReplayPayload? = nil
     ) {
+        self.replayPayload = replayPayload
         self.segmentIndex = segmentIndex
         self.passed = passed
         self.spokenCue = spokenCue

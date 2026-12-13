@@ -118,7 +118,8 @@ struct SetGoalRecordingView: View {
                     stillImage: attempt.stillImage,
                     poseFrame: attempt.phaseFrame?.frame,
                     detections: attempt.phaseFrame?.detections ?? [],
-                    highlightedCue: attempt.cue
+                    highlightedCue: attempt.cue,
+                    replay: viewModel.replay(for: attempt)
                 )
                 .themedRow()
             }

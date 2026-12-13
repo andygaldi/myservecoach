@@ -49,6 +49,8 @@ struct AssessmentServeSectionDisplay: Identifiable {
     /// image extraction failed. Shown as plain rows so no cue is ever silently dropped.
     let unpairedCues: [AssessmentCueDisplay]
     var swingKind: SwingKind = .court
+    /// The kept clip to replay beside the pro; `nil` when the serve has none.
+    var replay: ReplayContent?
 
     var title: String { "\(swingKind.capitalizedNoun) \(serveIndex + 1)" }
     var hasNoCues: Bool { phaseFrames.allSatisfy { $0.cues.isEmpty } && unpairedCues.isEmpty }
@@ -90,7 +92,8 @@ enum AssessmentDisplayBuilder {
         cueDisplays: [AssessmentCueDisplay],
         decodedFrames: [DecodedPhaseFrame],
         swingKind: SwingKind = .court,
-        proSkeletons: [String: [String: [Double]]]? = nil
+        proSkeletons: [String: [String: [Double]]]? = nil,
+        replay: ReplayContent? = nil
     ) -> AssessmentServeSectionDisplay {
         let cuesByPhase = Dictionary(grouping: cueDisplays, by: \.phase)
 
@@ -113,7 +116,8 @@ enum AssessmentDisplayBuilder {
             summary: summary,
             phaseFrames: frames,
             unpairedCues: cueDisplays.filter { !shownPhases.contains($0.phase) },
-            swingKind: swingKind
+            swingKind: swingKind,
+            replay: replay
         )
     }
 

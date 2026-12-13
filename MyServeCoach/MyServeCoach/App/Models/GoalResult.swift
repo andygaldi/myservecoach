@@ -37,20 +37,46 @@ struct GoalResult: Codable, Sendable {
     }
 }
 
+/// A confirmed serve's poses and body-placed events, from which the app cuts and keeps the replay
+/// clip. Times are the session video's seconds.
+nonisolated struct GoalReplayPayload: Decodable, Sendable {
+    let events: [String: Double]
+    let frames: [BackendFrame]
+
+    init(events: [String: Double], frames: [BackendFrame]) {
+        self.events = events
+        self.frames = frames
+    }
+
+    enum CodingKeys: String, CodingKey { case events, frames }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        events = try container.decode([String: Double?].self, forKey: .events).compactMapValues { $0 }
+        frames = try container.decode([BackendFrame].self, forKey: .frames)
+    }
+}
+
 struct GoalChunkResult: Decodable, Sendable {
     let segmentIndex: Int
     let goalResult: GoalResult
     let phaseFrame: GoalPhaseFrame?
+    /// `nil` from a backend that predates the replay.
+    let replay: GoalReplayPayload?
 
-    init(segmentIndex: Int, goalResult: GoalResult, phaseFrame: GoalPhaseFrame? = nil) {
+    init(
+        segmentIndex: Int, goalResult: GoalResult, phaseFrame: GoalPhaseFrame? = nil, replay: GoalReplayPayload? = nil
+    ) {
         self.segmentIndex = segmentIndex
         self.goalResult = goalResult
         self.phaseFrame = phaseFrame
+        self.replay = replay
     }
 
     enum CodingKeys: String, CodingKey {
         case segmentIndex = "segment_index"
         case goalResult = "goal_result"
         case phaseFrame = "phase_frame"
+        case replay
     }
 }

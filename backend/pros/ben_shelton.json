@@ -3868,6 +3868,12 @@
       "median": 0.2669,
       "spread": 0.0667
      }
+    },
+    "events": {
+     "start": -0.4,
+     "release": 0.0,
+     "trophy_pose": 0.2669,
+     "contact": 0.6673
     }
    }
   }

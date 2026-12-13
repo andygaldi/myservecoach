@@ -16,6 +16,8 @@ struct GoalAttemptRowView: View {
     var detections: [BackendDetection] = []
     /// The failing-joint highlight, `nil` on a pass (skeleton draws alone).
     var highlightedCue: Cue? = nil
+    /// The kept clip to replay; `nil` when none was kept.
+    var replay: ReplayContent? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -35,6 +37,9 @@ struct GoalAttemptRowView: View {
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
                 }
+            }
+            if let replay {
+                ReplayButton(content: replay)
             }
         }
     }

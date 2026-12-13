@@ -17,6 +17,9 @@ final class GoalSession {
     var proId: String?
     @Relationship(deleteRule: .cascade) var attempts: [GoalAttemptRecord] = []
 
+    /// Every kept replay clip of the session, so deleting the session can delete the files too.
+    var replayClipNames: [String] { attempts.compactMap(\.replayClipName) }
+
     init(
         goalRuleId: String, goalDisplayName: String, videoURL: URL?, recordingAngle: RecordingAngle = .openSide,
         swingKind: SwingKind = .court, proId: String? = nil

@@ -133,6 +133,10 @@ struct AssessmentServeSectionView: View {
                     .font(.subheadline)
             }
 
+            if let replay = section.replay {
+                ReplayButton(content: replay)
+            }
+
             ForEach(section.phaseFrames) { phaseFrame in
                 PhaseFrameBlockView(phaseFrame: phaseFrame)
             }

@@ -33,7 +33,7 @@ struct GoalSessionHistoryDetailView: View {
         .padding([.horizontal, .top])
 
         List(sortedAttempts, id: \.id) { attempt in
-            let display = PersistedGoalAttemptDisplay(attempt)
+            let display = PersistedGoalAttemptDisplay(attempt, swingKind: SwingKind(persisted: session.swingKind))
             GoalAttemptRowView(
                 segmentIndex: display.segmentIndex,
                 passed: display.passed,
@@ -43,7 +43,8 @@ struct GoalSessionHistoryDetailView: View {
                 stillImage: display.stillImage,
                 poseFrame: display.poseFrame,
                 detections: display.detections,
-                highlightedCue: display.highlightedCue
+                highlightedCue: display.highlightedCue,
+                replay: display.replay
             )
             .themedRow()
         }
