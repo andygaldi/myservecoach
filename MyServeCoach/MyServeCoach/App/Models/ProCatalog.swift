@@ -106,7 +106,7 @@ struct ProCatalog: Sendable {
         let file = try JSONDecoder().decode(File.self, from: jsonData)
         self.pros = file.pros.map { pro in
             ProProfile(
-                id: pro.id, name: pro.name, skeletons: pro.views.mapValues(\.skeleton),
+                id: pro.id, name: pro.name, skeletons: pro.views.mapValues(\.skeleton), credit: pro.credit,
                 goals: pro.views.mapValues { view in
                     view.goals.mapValues { ProGoalTarget(metric: $0.metric, target: $0.target, matchBand: $0.matchBand) }
                 }

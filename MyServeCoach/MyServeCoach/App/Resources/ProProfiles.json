@@ -630,6 +630,48 @@
    "name": "Alex de Minaur",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        92.8756,
+        131.1351
+       ],
+       "metric": "angle",
+       "target": 112.0053
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        159.9122,
+        178.9396
+       ],
+       "metric": "angle",
+       "target": 169.4259
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2495,
+        0.4076
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.079
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        164.7474,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 174.8131
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.9608,
+        17.5961
+       ],
+       "metric": "angle_from_vertical",
+       "target": 9.2785
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -889,6 +931,48 @@
    "name": "Alexander Zverev",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        96.66,
+        166.3249
+       ],
+       "metric": "angle",
+       "target": 131.4925
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        131.1404,
+        178.1896
+       ],
+       "metric": "angle",
+       "target": 154.665
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2756,
+        0.3849
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0547
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        150.0124,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 166.8446
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        17.9867,
+        41.9241
+       ],
+       "metric": "angle_from_vertical",
+       "target": 29.9554
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -1148,6 +1232,48 @@
    "name": "Andrey Rublev",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        102.2988,
+        141.9289
+       ],
+       "metric": "angle",
+       "target": 122.1138
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        151.389,
+        174.5449
+       ],
+       "metric": "angle",
+       "target": 162.967
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2227,
+        0.3523
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0648
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        160.4772,
+        169.2069
+       ],
+       "metric": "angle",
+       "target": 164.8421
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        14.6832,
+        23.1472
+       ],
+       "metric": "angle_from_vertical",
+       "target": 18.9152
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -1407,6 +1533,48 @@
    "name": "Aryna Sabalenka",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        52.9529,
+        172.3407
+       ],
+       "metric": "angle",
+       "target": 112.6468
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        151.9756,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 168.6994
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2528,
+        0.4162
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0817
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        156.3707,
+        170.8682
+       ],
+       "metric": "angle",
+       "target": 163.6194
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        27.7824
+       ],
+       "metric": "angle_from_vertical",
+       "target": 9.0441
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -1666,6 +1834,48 @@
    "name": "Bianca Andreescu",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        84.0172,
+        160.131
+       ],
+       "metric": "angle",
+       "target": 122.0741
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        149.2661,
+        171.9802
+       ],
+       "metric": "angle",
+       "target": 160.6232
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2088,
+        0.3444
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0678
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        153.1344,
+        170.5442
+       ],
+       "metric": "angle",
+       "target": 161.8393
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.8793,
+        8.8289
+       ],
+       "metric": "angle_from_vertical",
+       "target": 4.8541
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -1925,6 +2135,48 @@
    "name": "Botic van de Zandschulp",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        89.1505,
+        149.4995
+       ],
+       "metric": "angle",
+       "target": 119.325
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        157.9334,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 170.8569
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2268,
+        0.3185
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0458
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        160.3997,
+        167.6926
+       ],
+       "metric": "angle",
+       "target": 164.0461
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        7.2538,
+        16.2226
+       ],
+       "metric": "angle_from_vertical",
+       "target": 11.7382
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -2184,6 +2436,48 @@
    "name": "Brandon Nakashima",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        26.7901,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 121.7268
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        159.2931,
+        177.1724
+       ],
+       "metric": "angle",
+       "target": 168.2328
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2186,
+        0.3107
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0461
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        169.8015,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 176.8055
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        2.1844,
+        15.5986
+       ],
+       "metric": "angle_from_vertical",
+       "target": 8.8915
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -2443,6 +2737,48 @@
    "name": "Caroline Wozniacki",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        50.4429,
+        168.1731
+       ],
+       "metric": "angle",
+       "target": 109.308
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        113.138,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 168.5772
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.8634,
+        1.0536
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0951
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        157.2384,
+        172.3372
+       ],
+       "metric": "angle",
+       "target": 164.7878
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        38.3873
+       ],
+       "metric": "angle_from_vertical",
+       "target": 6.5807
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -2702,6 +3038,48 @@
    "name": "Casper Ruud",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        97.0355,
+        144.413
+       ],
+       "metric": "angle",
+       "target": 120.7242
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        157.7149,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 169.0905
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2354,
+        0.3804
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0725
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        165.5,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 172.9024
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        15.5268,
+        49.399
+       ],
+       "metric": "angle_from_vertical",
+       "target": 32.4629
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -2961,6 +3339,48 @@
    "name": "Clara Burel",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        95.9742,
+        141.4164
+       ],
+       "metric": "angle",
+       "target": 118.6953
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        152.4132,
+        174.1431
+       ],
+       "metric": "angle",
+       "target": 163.2781
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.3335,
+        0.5171
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0918
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        159.8548,
+        179.1106
+       ],
+       "metric": "angle",
+       "target": 169.4827
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        1.4214,
+        17.5059
+       ],
+       "metric": "angle_from_vertical",
+       "target": 9.4637
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -3220,6 +3640,48 @@
    "name": "Coco Gauff",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        92.0842,
+        117.5797
+       ],
+       "metric": "angle",
+       "target": 104.832
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        105.8679,
+        161.2842
+       ],
+       "metric": "angle",
+       "target": 133.5761
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2745,
+        0.403
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0643
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        131.0852,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 159.9037
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        24.727
+       ],
+       "metric": "angle_from_vertical",
+       "target": 11.063
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -3479,6 +3941,48 @@
    "name": "Daniel Evans",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        78.0029,
+        176.2267
+       ],
+       "metric": "angle",
+       "target": 127.1148
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        161.7448,
+        173.6885
+       ],
+       "metric": "angle",
+       "target": 167.7167
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2624,
+        0.3962
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0669
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        153.4212,
+        170.1685
+       ],
+       "metric": "angle",
+       "target": 161.7948
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        25.1073,
+        39.7987
+       ],
+       "metric": "angle_from_vertical",
+       "target": 32.453
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -3738,6 +4242,48 @@
    "name": "David Goffin",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        95.8168,
+        162.9809
+       ],
+       "metric": "angle",
+       "target": 129.3988
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        121.5282,
+        157.4835
+       ],
+       "metric": "angle",
+       "target": 139.5058
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2765,
+        0.3849
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0542
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        152.0309,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 169.2372
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        22.7222
+       ],
+       "metric": "angle_from_vertical",
+       "target": 7.619
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -3997,6 +4543,48 @@
    "name": "Elina Svitolina",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        73.961,
+        141.6289
+       ],
+       "metric": "angle",
+       "target": 107.7949
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        55.4417,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 167.058
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -1.6199,
+        1.8017
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0909
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        127.3811,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 168.3647
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        59.8201
+       ],
+       "metric": "angle_from_vertical",
+       "target": 14.7868
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -4256,6 +4844,48 @@
    "name": "Elise Mertens",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        82.9974,
+        152.619
+       ],
+       "metric": "angle",
+       "target": 117.8082
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        141.5628,
+        176.7189
+       ],
+       "metric": "angle",
+       "target": 159.1408
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2496,
+        0.407
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0787
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        149.1193,
+        161.9382
+       ],
+       "metric": "angle",
+       "target": 155.5288
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        8.5524
+       ],
+       "metric": "angle_from_vertical",
+       "target": 3.7206
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -4515,6 +5145,48 @@
    "name": "Emma Navarro",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        66.6491,
+        137.5399
+       ],
+       "metric": "angle",
+       "target": 102.0945
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        155.0834,
+        171.4275
+       ],
+       "metric": "angle",
+       "target": 163.2554
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2653,
+        0.438
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0863
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        146.7033,
+        167.7538
+       ],
+       "metric": "angle",
+       "target": 157.2285
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.278,
+        17.0053
+       ],
+       "metric": "angle_from_vertical",
+       "target": 8.6417
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -4774,6 +5446,48 @@
    "name": "Emma Raducanu",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        49.2773,
+        170.8888
+       ],
+       "metric": "angle",
+       "target": 110.083
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        129.6368,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 164.1881
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.9334,
+        1.0688
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0677
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        161.9854,
+        178.2799
+       ],
+       "metric": "angle",
+       "target": 170.1326
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        17.6147
+       ],
+       "metric": "angle_from_vertical",
+       "target": 7.4645
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -5033,6 +5747,48 @@
    "name": "Frances Tiafoe",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        103.7865,
+        143.1217
+       ],
+       "metric": "angle",
+       "target": 123.4541
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        89.067,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 163.219
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2428,
+        0.3665
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0619
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        163.122,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 174.5223
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        6.0333,
+        17.6505
+       ],
+       "metric": "angle_from_vertical",
+       "target": 11.8419
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -5292,6 +6048,48 @@
    "name": "Grigor Dimitrov",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        96.4934,
+        145.1015
+       ],
+       "metric": "angle",
+       "target": 120.7974
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        148.9218,
+        166.2885
+       ],
+       "metric": "angle",
+       "target": 157.6052
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2322,
+        0.3384
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0531
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        154.9996,
+        175.0892
+       ],
+       "metric": "angle",
+       "target": 165.0444
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        24.7209
+       ],
+       "metric": "angle_from_vertical",
+       "target": 10.0727
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -5551,6 +6349,48 @@
    "name": "Iga Swiatek",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        51.6206,
+        176.9777
+       ],
+       "metric": "angle",
+       "target": 114.2991
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        134.6079,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 162.8765
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2539,
+        0.3661
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0561
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        152.0167,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 168.3907
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        10.0012,
+        27.1164
+       ],
+       "metric": "angle_from_vertical",
+       "target": 18.5588
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -5810,6 +6650,48 @@
    "name": "Jannik Sinner",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        101.0702,
+        139.0509
+       ],
+       "metric": "angle",
+       "target": 120.0606
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        134.5278,
+        165.6991
+       ],
+       "metric": "angle",
+       "target": 150.1134
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2281,
+        0.383
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0775
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        150.7617,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 167.1611
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        26.8041
+       ],
+       "metric": "angle_from_vertical",
+       "target": 8.2972
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -6069,6 +6951,48 @@
    "name": "Jasmine Paolini",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        87.3754,
+        134.8371
+       ],
+       "metric": "angle",
+       "target": 111.1063
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        138.0959,
+        171.8163
+       ],
+       "metric": "angle",
+       "target": 154.9561
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -1.17,
+        1.2996
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0648
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        140.2491,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 161.4583
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        2.5765,
+        38.5411
+       ],
+       "metric": "angle_from_vertical",
+       "target": 20.5588
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -6328,6 +7252,48 @@
    "name": "Jessica Bouzas Maneiro",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        66.6942,
+        172.9356
+       ],
+       "metric": "angle",
+       "target": 119.8149
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        141.3868,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 170.4655
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.3644,
+        0.498
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0668
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        147.2781,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 169.1251
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        42.3797
+       ],
+       "metric": "angle_from_vertical",
+       "target": 11.2537
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -6587,6 +7553,48 @@
    "name": "Jessica Pegula",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        77.0524,
+        129.9479
+       ],
+       "metric": "angle",
+       "target": 103.5002
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        145.8373,
+        179.36
+       ],
+       "metric": "angle",
+       "target": 162.5986
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2409,
+        0.3508
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0549
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        150.7507,
+        176.4881
+       ],
+       "metric": "angle",
+       "target": 163.6194
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        38.0696
+       ],
+       "metric": "angle_from_vertical",
+       "target": 18.9219
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -6846,6 +7854,48 @@
    "name": "Karolina Muchova",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        82.9345,
+        128.9573
+       ],
+       "metric": "angle",
+       "target": 105.9459
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        128.8165,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 159.0254
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2093,
+        0.2805
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0356
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        152.6383,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 167.5856
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        17.1713
+       ],
+       "metric": "angle_from_vertical",
+       "target": 2.4748
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -7105,6 +8155,48 @@
    "name": "Katie Boulter",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        82.3977,
+        126.031
+       ],
+       "metric": "angle",
+       "target": 104.2143
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        130.6445,
+        177.7665
+       ],
+       "metric": "angle",
+       "target": 154.2055
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2815,
+        0.3857
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0521
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        139.8578,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 167.5532
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        7.0732,
+        25.7903
+       ],
+       "metric": "angle_from_vertical",
+       "target": 16.4317
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -7364,6 +8456,48 @@
    "name": "Lorenzo Sonego",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        103.7212,
+        140.031
+       ],
+       "metric": "angle",
+       "target": 121.8761
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        144.2703,
+        166.8538
+       ],
+       "metric": "angle",
+       "target": 155.5621
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2418,
+        0.4262
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0922
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        148.3831,
+        157.1047
+       ],
+       "metric": "angle",
+       "target": 152.7439
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.998,
+        11.9033
+       ],
+       "metric": "angle_from_vertical",
+       "target": 6.4507
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -7623,6 +8757,48 @@
    "name": "Madison Keys",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        85.4698,
+        162.7179
+       ],
+       "metric": "angle",
+       "target": 124.0938
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        167.2815,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 175.2693
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.3017,
+        0.4866
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0925
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        160.8155,
+        169.914
+       ],
+       "metric": "angle",
+       "target": 165.3647
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        6.3176
+       ],
+       "metric": "angle_from_vertical",
+       "target": 2.5693
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -7882,6 +9058,48 @@
    "name": "Mariano Navone",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        117.6493,
+        146.6717
+       ],
+       "metric": "angle",
+       "target": 132.1605
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        127.6429,
+        175.488
+       ],
+       "metric": "angle",
+       "target": 151.5654
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2592,
+        0.3992
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.07
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        127.6578,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 164.9389
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        16.6773,
+        35.5058
+       ],
+       "metric": "angle_from_vertical",
+       "target": 26.0915
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -8141,6 +9359,48 @@
    "name": "Novak Djokovic",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        116.9859,
+        143.3984
+       ],
+       "metric": "angle",
+       "target": 130.1921
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        118.12,
+        147.8021
+       ],
+       "metric": "angle",
+       "target": 132.961
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.1791,
+        0.2548
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0379
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        158.1877,
+        164.6797
+       ],
+       "metric": "angle",
+       "target": 161.4337
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        11.8878,
+        29.6723
+       ],
+       "metric": "angle_from_vertical",
+       "target": 20.78
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -8400,6 +9660,48 @@
    "name": "Nuno Borges",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        99.1543,
+        165.4293
+       ],
+       "metric": "angle",
+       "target": 132.2918
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        150.4414,
+        164.192
+       ],
+       "metric": "angle",
+       "target": 157.3167
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2219,
+        0.3251
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0516
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        154.8404,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 168.4608
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        22.3871
+       ],
+       "metric": "angle_from_vertical",
+       "target": 8.0031
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -8659,6 +9961,48 @@
    "name": "Otto Virtanen",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        98.4008,
+        118.6891
+       ],
+       "metric": "angle",
+       "target": 108.545
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        146.2361,
+        170.3717
+       ],
+       "metric": "angle",
+       "target": 158.3039
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2676,
+        0.3792
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0558
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        168.5377,
+        174.6829
+       ],
+       "metric": "angle",
+       "target": 171.6103
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        6.8112,
+        12.9721
+       ],
+       "metric": "angle_from_vertical",
+       "target": 9.8917
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -8918,6 +10262,48 @@
    "name": "Paula Badosa",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        66.3751,
+        179.9356
+       ],
+       "metric": "angle",
+       "target": 123.1553
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        154.2197,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 168.5208
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2804,
+        0.353
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0363
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        158.438,
+        172.5288
+       ],
+       "metric": "angle",
+       "target": 165.4834
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        3.2097,
+        20.1957
+       ],
+       "metric": "angle_from_vertical",
+       "target": 11.7027
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -9177,6 +10563,48 @@
    "name": "Qinwen Zheng",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        72.7171,
+        162.956
+       ],
+       "metric": "angle",
+       "target": 117.8365
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        137.5928,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 168.9765
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2245,
+        0.3416
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0585
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        160.5456,
+        174.7165
+       ],
+       "metric": "angle",
+       "target": 167.6311
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        2.511,
+        17.979
+       ],
+       "metric": "angle_from_vertical",
+       "target": 10.245
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -9436,6 +10864,48 @@
    "name": "Sofia Kenin",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        85.794,
+        143.6557
+       ],
+       "metric": "angle",
+       "target": 114.7249
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        112.2278,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 150.1744
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.5163,
+        0.6995
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0916
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        106.9688,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 162.9549
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        92.2679
+       ],
+       "metric": "angle_from_vertical",
+       "target": 10.2796
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -9695,6 +11165,48 @@
    "name": "Taylor Fritz",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        79.4167,
+        156.7968
+       ],
+       "metric": "angle",
+       "target": 118.1067
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        139.0133,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 166.9217
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.3279,
+        0.4492
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0606
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        144.0604,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 163.1276
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        45.5189
+       ],
+       "metric": "angle_from_vertical",
+       "target": 15.3926
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -9954,6 +11466,48 @@
    "name": "Thanasi Kokkinakis",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        9.1359,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 121.6189
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        140.7685,
+        172.6837
+       ],
+       "metric": "angle",
+       "target": 156.7261
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2019,
+        0.3154
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0567
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        148.8715,
+        175.9851
+       ],
+       "metric": "angle",
+       "target": 162.4283
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        24.4515
+       ],
+       "metric": "angle_from_vertical",
+       "target": 7.4373
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -10213,6 +11767,48 @@
    "name": "Tomas Machac",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        72.0118,
+        177.1184
+       ],
+       "metric": "angle",
+       "target": 124.5651
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        151.837,
+        168.2703
+       ],
+       "metric": "angle",
+       "target": 160.0537
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2283,
+        0.3209
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0463
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        161.552,
+        167.2127
+       ],
+       "metric": "angle",
+       "target": 164.3823
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.3922,
+        6.8489
+       ],
+       "metric": "angle_from_vertical",
+       "target": 3.6206
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -10472,6 +12068,48 @@
    "name": "Tommy Paul",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        93.0374,
+        161.0564
+       ],
+       "metric": "angle",
+       "target": 127.0469
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        123.8455,
+        166.921
+       ],
+       "metric": "angle",
+       "target": 145.3833
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2867,
+        0.4196
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0665
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        152.2504,
+        171.9232
+       ],
+       "metric": "angle",
+       "target": 162.0868
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        6.6607,
+        16.8784
+       ],
+       "metric": "angle_from_vertical",
+       "target": 11.7695
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -10731,6 +12369,48 @@
    "name": "Victoria Azarenka",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        89.0688,
+        129.9847
+       ],
+       "metric": "angle",
+       "target": 109.5267
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        113.4493,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 157.1058
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.365,
+        0.5364
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0857
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        80.7628,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 167.0947
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        27.6308
+       ],
+       "metric": "angle_from_vertical",
+       "target": 9.2073
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -10990,6 +12670,48 @@
    "name": "Yafan Wang",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        79.7804,
+        136.9065
+       ],
+       "metric": "angle",
+       "target": 108.3434
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        144.5527,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 166.8578
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2708,
+        0.4016
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0654
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        146.1958,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 166.1487
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        15.1781
+       ],
+       "metric": "angle_from_vertical",
+       "target": 4.4155
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -11249,6 +12971,48 @@
    "name": "Yuliia Starodubtseva",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        91.602,
+        122.503
+       ],
+       "metric": "angle",
+       "target": 107.0525
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        150.3999,
+        169.6927
+       ],
+       "metric": "angle",
+       "target": 160.0463
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.2511,
+        0.3689
+       ],
+       "metric": "y_diff_torso",
+       "target": 0.0589
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        142.3712,
+        180.0
+       ],
+       "metric": "angle",
+       "target": 163.4201
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        67.4826
+       ],
+       "metric": "angle_from_vertical",
+       "target": 23.0602
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
