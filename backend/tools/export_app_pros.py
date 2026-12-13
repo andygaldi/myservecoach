@@ -8,7 +8,7 @@ MyServeCoach/MyServeCoach/App/Resources/ProProfiles.json, written here from back
 the app and the engine cannot name different pros. Only the id, name and skeleton points leave the
 backend: Assessment bands and targets come back in each analysis response. Set Goal lists each
 goal's pro target before any serve is recorded (P7i part 5), so the included checkpoints' metric,
-median and match band are bundled too. A profile rebuilt with new numbers or a redrawn skeleton
+median and match band are bundled too, and so are the stretches a movement goal can name (part 6c). A profile rebuilt with new numbers or a redrawn skeleton
 needs an app release, so tests/test_export_app_pros.py fails when the committed file is out of date.
 
 Usage:
@@ -20,6 +20,10 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app.engine.movement import STRETCHES  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 PROS_DIR = REPO / "backend" / "pros"
@@ -44,6 +48,11 @@ def build(pros_dir: Path = PROS_DIR) -> dict:
             "views": {
                 view: {
                     "skeleton": {phase: sk["joints"] for phase, sk in data["skeleton"].items()},
+                    # The stretches a Set Goal "move like" target can be set on, in the order of the
+                    # serve, so the list shows them before any serve is recorded (P7i part 6c).
+                    "movement_stretches": [
+                        stretch for stretch in STRETCHES if stretch in data.get("movement", {}).get("stretches", {})
+                    ],
                     "goals": {
                         rule_id: {"metric": e["metric"], "target": e["median"], "match_band": e["match_band"]}
                         for rule_id, e in sorted(data["rules"].items())

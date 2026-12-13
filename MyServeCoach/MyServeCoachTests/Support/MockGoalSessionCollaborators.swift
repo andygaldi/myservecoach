@@ -11,6 +11,7 @@ final class MockGoalSessionService: GoalSessionServicing, @unchecked Sendable {
         let angle: RecordingAngle
         let swing: SwingKind
         let proId: String?
+        let racket: Bool
         let isFinal: Bool
     }
 
@@ -22,10 +23,10 @@ final class MockGoalSessionService: GoalSessionServicing, @unchecked Sendable {
     var handler: @Sendable (URL, String, String, Bool) async throws -> [GoalChunkResult] = { _, _, _, _ in [] }
 
     func uploadChunk(
-        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, proId: String?, isFinal: Bool
+        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, proId: String?, racket: Bool, isFinal: Bool
     ) async throws -> [GoalChunkResult] {
         lock.withLock {
-            calls.append(Call(sessionId: sessionId, goalRuleId: goalRuleId, angle: angle, swing: swing, proId: proId, isFinal: isFinal))
+            calls.append(Call(sessionId: sessionId, goalRuleId: goalRuleId, angle: angle, swing: swing, proId: proId, racket: racket, isFinal: isFinal))
         }
         return try await handler(fileURL, sessionId, goalRuleId, isFinal)
     }

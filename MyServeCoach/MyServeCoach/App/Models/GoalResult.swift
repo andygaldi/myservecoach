@@ -63,14 +63,19 @@ struct GoalChunkResult: Decodable, Sendable {
     let phaseFrame: GoalPhaseFrame?
     /// `nil` from a backend that predates the replay.
     let replay: GoalReplayPayload?
+    /// The serve read against the picked pro, with the pro's moving skeleton for the replay;
+    /// `nil` for Standard.
+    let proComparison: ProComparison?
 
     init(
-        segmentIndex: Int, goalResult: GoalResult, phaseFrame: GoalPhaseFrame? = nil, replay: GoalReplayPayload? = nil
+        segmentIndex: Int, goalResult: GoalResult, phaseFrame: GoalPhaseFrame? = nil, replay: GoalReplayPayload? = nil,
+        proComparison: ProComparison? = nil
     ) {
         self.segmentIndex = segmentIndex
         self.goalResult = goalResult
         self.phaseFrame = phaseFrame
         self.replay = replay
+        self.proComparison = proComparison
     }
 
     enum CodingKeys: String, CodingKey {
@@ -78,5 +83,6 @@ struct GoalChunkResult: Decodable, Sendable {
         case goalResult = "goal_result"
         case phaseFrame = "phase_frame"
         case replay
+        case proComparison = "pro_comparison"
     }
 }

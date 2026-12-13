@@ -51,8 +51,10 @@ struct PersistedGoalAttemptDisplay {
         guard let name = attempt.replayClipName, ReplayClipStore.shared.exists(name),
               let data = attempt.replayJSON, let replay = try? JSONDecoder().decode(ServeReplay.self, from: data)
         else { return nil }
+        let comparison = attempt.proComparisonJSON.flatMap { try? JSONDecoder().decode(ProComparison.self, from: $0) }
         return ReplayContent(
-            title: "\(swingKind.capitalizedNoun) \(attempt.segmentIndex + 1)", clipName: name, replay: replay, pro: nil
+            title: "\(swingKind.capitalizedNoun) \(attempt.segmentIndex + 1)", clipName: name, replay: replay,
+            pro: ReplayPro(comparison: comparison)
         )
     }
 }

@@ -43,6 +43,7 @@ def goal_session_chunk(  # sync def, not async — see latency note below
     view: ServeView = "open_side",
     swing: Swing = "court",
     pro_id: str | None = None,
+    racket: bool = False,
     pose_model: RTMPoseModel = Depends(get_pose_model),
     detection_model: ObjectDetectionModel = Depends(get_object_detection_model),
 ) -> GoalChunkResponse:
@@ -58,7 +59,7 @@ def goal_session_chunk(  # sync def, not async — see latency note below
     """
     # `view` is the recording angle; a goal of the other angle's rule set is refused here, so a
     # session never scores against a rule that cannot fire from this camera position.
-    context = ServeContext(view=view, swing=swing, pro=pro_id)
+    context = ServeContext(view=view, swing=swing, pro=pro_id, racket=racket)
     try:
         validate_goal_rule_id(goal_rule_id, context)
         validate_pro(context)

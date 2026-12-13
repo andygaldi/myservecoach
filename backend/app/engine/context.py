@@ -21,6 +21,9 @@ class ServeContext:
     # A pro whose profile grades the session's checkpoints (P7i). None is Standard: today's rules
     # alone. Validated against the loaded profiles by app.engine.pros.validate_pro.
     pro: str | None = None
+    # A shadow swing made with a racket in hand. Only a movement goal reads it: racket drop is not
+    # found on a swing without one (Linear MYS-88), so trophy pose to contact is offered with it.
+    racket: bool = False
 
     @property
     def shadow(self) -> bool:

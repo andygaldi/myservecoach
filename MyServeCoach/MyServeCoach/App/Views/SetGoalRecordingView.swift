@@ -5,17 +5,22 @@ struct SetGoalRecordingView: View {
     let goal: GoalDefinition
     let swing: SwingKind
     let proId: String?
+    var racket: Bool = false
     var onDone: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @State private var viewModel: SetGoalSessionViewModel
+    /// The replay a "Move like" session ends on; set once, when the summary first appears.
+    @State private var closingReplay: ReplayContent?
+    @State private var closingReplayShown = false
 
-    init(goal: GoalDefinition, swing: SwingKind = .court, proId: String? = nil, onDone: @escaping () -> Void) {
+    init(goal: GoalDefinition, swing: SwingKind = .court, proId: String? = nil, racket: Bool = false, onDone: @escaping () -> Void) {
         self.goal = goal
         self.swing = swing
         self.proId = proId
+        self.racket = racket
         self.onDone = onDone
-        _viewModel = State(initialValue: SetGoalSessionViewModel(goal: goal, swing: swing, proId: proId))
+        _viewModel = State(initialValue: SetGoalSessionViewModel(goal: goal, swing: swing, proId: proId, racket: racket))
     }
 
     var body: some View {
@@ -126,6 +131,13 @@ struct SetGoalRecordingView: View {
             .themedScreen()
             .goalScreenTitle("Session Summary · \(goal.angle.title)", swing: swing)
             .navigationBarTitleDisplayMode(.inline)
+            .fullScreenCover(item: $closingReplay) { ReplayView(content: $0) }
+            .onAppear {
+                if !closingReplayShown {
+                    closingReplayShown = true
+                    closingReplay = viewModel.closingReplay()
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {

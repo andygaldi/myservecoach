@@ -208,3 +208,18 @@ Reading: the dataset's pros are one set of numbers measured on a lifted skeleton
 - **Clips.** Cut from 1.0 s before the release (or the segment start) to 0.3 s after contact, re-encoded at 1280x720 so the cut is exact, stored under app storage; sessions keep only the file name. Deleting a session removes its clips (`SessionPersistenceService.delete`).
 - **Tests.** `tests/test_replay_events.py` (7) and `ReplayTests` plus two in `ProServeAnalysisPipelineTests`. Deliberate breaks, each failing tests: the Shelton omission dropped, the window lead halved, clip removal skipped on delete. Ten consecutive passes of the backend file and of `ReplayTests` with the pipeline tests (`-test-iterations 10`). Full `scripts/verify.sh ios` passes; backend 662 passed, 3 skipped with the three modules the local venv cannot collect run in CI; `ruff check` clean.
 - **Not checked.** A real clip played on a phone: the screenshots came from the Simulator with real pro and Shelton keypoints over a placeholder video. Slow-motion and scrubbing feel on a device is unchecked. Set Goal does not yet pass a pro to the replay, so it shows the user alone there.
+
+## Part 6c — Run notes (MYS-96)
+
+- **How often a pro's own serves pass.** The 20 labeled behind-server serves (16 fitted, 4 held out), scored through `score_segment` as a goal with each pro picked:
+
+  | Stretch | Own pro's serves that pass | Other pro's serves that pass |
+  |---|---|---|
+  | start to trophy pose | 6 of 20 (held out: 1 of 4) | 0 of 20 |
+  | trophy pose to contact | 14 of 20 (held out: 4 of 4) | 11 of 20 |
+
+  A pass needs every graded feature of the stretch (13 over the start stretch) at a ratio of 1 or less, so on the start stretch one feature a little past its spread fails the swing, and a pro's own serve usually does. On trophy pose to contact the pros' curves overlap, so the stretch passes the other pro's serves too. Both follow from the plan's rule and the step-zero results of part 6a2; the rule is one function (`movement_goals.passed`) if the home session shows it too strict.
+- **Racket.** A shadow swing reads trophy pose to contact only with the new Racket in hand switch on. The backend cannot tell a racket from the swing's keypoints, so the switch is the player's word.
+- **Tests.** `tests/test_move_like_goal.py` (21), the endpoint cases, and `MoveLikeGoalTests` (12). Deliberate breaks, each failing at least one test: a pass on any feature, the smallest gap named, the racket check dropped, the pro requirement dropped, a flipped back-foot phrase, a stretch with nothing graded passing, the racket filter dropped from the goal list, the closing replay offered for every goal, and the pro left out of the replay. Ten consecutive passes of both new test files (Python and `-test-iterations 10` on the Simulator). Backend 884 passed, 3 skipped; `scripts/verify.sh ios` passes; `ruff check` clean.
+- **Not checked.** The one Set Goal shadow-swing session at home with a movement target (the gate), the Racket in hand switch and the goal list on a screen, and the replay opening at session end on a device. No picture of the new goal list.
+

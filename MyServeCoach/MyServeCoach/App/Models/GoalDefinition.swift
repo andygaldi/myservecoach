@@ -11,7 +11,44 @@ struct GoalDefinition: Identifiable, Hashable, Sendable {
     /// backend skips those rules for a shadow swing (rules.py `skipped_in_shadow`), so they are not
     /// offered then.
     var readsBall: Bool = false
+    /// Set for a "Move like <pro>" goal: the stretch of the serve it compares with the pro.
+    var movementStretch: MovementStretch?
     var id: String { ruleId }
+
+    var isMovement: Bool { movementStretch != nil }
+}
+
+/// A stretch of the serve a "Move like" goal compares with a pro. The raw value is the backend's
+/// stretch name, and the goal's rule id is `move_like_` plus it.
+enum MovementStretch: String, Sendable {
+    case startToTrophyPose = "start_to_trophy_pose"
+    case releaseToTrophyPose = "release_to_trophy_pose"
+    case trophyPoseToContact = "trophy_pose_to_contact"
+
+    var ruleId: String { "move_like_\(rawValue)" }
+
+    /// How the goal list and the cue name the stretch.
+    var title: String {
+        switch self {
+        case .startToTrophyPose: "start to trophy pose"
+        case .releaseToTrophyPose: "toss release to trophy pose"
+        case .trophyPoseToContact: "trophy pose to contact"
+        }
+    }
+
+    /// The serve phase the goal's still is taken at: where the stretch ends.
+    var endPhase: String { self == .trophyPoseToContact ? "contact" : "trophy_pose" }
+}
+
+extension GoalDefinition {
+    /// "Move like Alcaraz, start to trophy pose": the pro's surname, as the spoken cues use.
+    static func moveLike(proName: String, stretch: MovementStretch, angle: RecordingAngle) -> GoalDefinition {
+        let surname = proName.split(separator: " ").last.map(String.init) ?? proName
+        return GoalDefinition(
+            ruleId: stretch.ruleId, displayName: "Move like \(surname), \(stretch.title)", phase: stretch.endPhase,
+            angle: angle, movementStretch: stretch
+        )
+    }
 }
 
 /// Every `ruleId` here must match a `backend/rules.json` id verbatim — checked manually (Group 8's

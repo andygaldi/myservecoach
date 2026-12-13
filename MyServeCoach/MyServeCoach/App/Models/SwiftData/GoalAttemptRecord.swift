@@ -15,6 +15,9 @@ final class GoalAttemptRecord {
     /// `nil` for an attempt saved before the replay, or whose clip could not be cut.
     var replayClipName: String?
     var replayJSON: Data?
+    /// The JSON-encoded `ProComparison` the serve was read against, which the replay needs for the
+    /// pro's moving skeleton; `nil` for Standard and for attempts saved before it was kept.
+    var proComparisonJSON: Data?
     var session: GoalSession?
     @Relationship(deleteRule: .cascade) var phaseFrame: GoalPhaseFrameRecord?
 
