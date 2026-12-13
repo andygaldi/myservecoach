@@ -5,6 +5,64 @@
    "name": "Ben Shelton",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_left_hip_angle": {
+       "match_band": [
+        112.6109,
+        158.4086
+       ],
+       "metric": "angle",
+       "target": 135.5097
+      },
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        85.4989,
+        124.4037
+       ],
+       "metric": "angle",
+       "target": 104.9513
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        140.0665,
+        163.8526
+       ],
+       "metric": "angle",
+       "target": 151.9595
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -1.2146,
+        -0.1133
+       ],
+       "metric": "y_diff_torso",
+       "target": -0.664
+      },
+      "behind_server_trophy_hitting_elbow_torso": {
+       "match_band": [
+        37.5771,
+        92.791
+       ],
+       "metric": "angle",
+       "target": 65.1841
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        169.0725,
+        174.5444
+       ],
+       "metric": "angle",
+       "target": 171.8084
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        12.2906,
+        20.0233
+       ],
+       "metric": "angle_from_vertical",
+       "target": 16.1569
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -259,6 +317,64 @@
    "name": "Carlos Alcaraz",
    "views": {
     "behind_server": {
+     "goals": {
+      "behind_server_contact_left_hip_angle": {
+       "match_band": [
+        114.065,
+        156.1309
+       ],
+       "metric": "angle",
+       "target": 135.0979
+      },
+      "behind_server_contact_shoulder_angle": {
+       "match_band": [
+        82.0142,
+        129.0048
+       ],
+       "metric": "angle",
+       "target": 105.5095
+      },
+      "behind_server_release_toss_arm_straight": {
+       "match_band": [
+        144.3097,
+        166.9008
+       ],
+       "metric": "angle",
+       "target": 155.6053
+      },
+      "behind_server_release_toss_hand_eye_height": {
+       "match_band": [
+        -0.6017,
+        0.3453
+       ],
+       "metric": "y_diff_torso",
+       "target": -0.1282
+      },
+      "behind_server_trophy_hitting_elbow_torso": {
+       "match_band": [
+        1.9396,
+        63.3272
+       ],
+       "metric": "angle",
+       "target": 32.6334
+      },
+      "behind_server_trophy_toss_arm_straight": {
+       "match_band": [
+        163.9687,
+        176.194
+       ],
+       "metric": "angle",
+       "target": 170.0813
+      },
+      "behind_server_trophy_toss_arm_vertical": {
+       "match_band": [
+        0.0,
+        12.5464
+       ],
+       "metric": "angle_from_vertical",
+       "target": 4.2364
+      }
+     },
      "skeleton": {
       "contact": {
        "left_ankle": [

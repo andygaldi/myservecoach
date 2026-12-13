@@ -186,15 +186,6 @@ struct ProMimicTests {
         #expect(vm.mimicSelection == "ben_shelton")
     }
 
-    @Test("Set Goal sends no pro until part 5 builds it, even with one picked")
-    func setGoalWorkflowIgnoresThePick() {
-        let vm = makeSelectionVM(RecordingProAnalyzer())
-        vm.mimicSelection = "carlos_alcaraz"
-        #expect(vm.activeProId == "carlos_alcaraz")
-        vm.selectedWorkflow = .setGoal
-        #expect(vm.activeProId == nil)
-    }
-
     // MARK: - Wire format
 
     @Test("a response without pro_comparison decodes as Standard, and one with it keeps its checkpoints")

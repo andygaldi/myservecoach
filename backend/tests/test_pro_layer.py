@@ -133,10 +133,12 @@ async def test_without_a_pro_the_response_has_exactly_the_fields_it_had_before()
 
 
 @pytest.mark.asyncio
-async def test_a_pro_changes_no_cue_no_phase_and_no_goal_result():
-    plain = (await _analyze(_request_body(SHELTON_BALL_SERVE, goal_rule_id="behind_server_trophy_toss_arm_vertical"))).json()
-    with_pro = (await _analyze(_request_body(
-        SHELTON_BALL_SERVE, goal_rule_id="behind_server_trophy_toss_arm_vertical", pro_id="carlos_alcaraz"))).json()
+async def test_a_pro_changes_no_cue_and_no_phase_and_no_goal_it_has_no_target_for():
+    # The racket-depth rule is in no profile, so the goal scores as Standard. Goals a profile does
+    # cover are P7i part 5's (tests/test_set_goal_pro.py).
+    goal = "behind_server_racket_drop_racket_depth"
+    plain = (await _analyze(_request_body(SHELTON_BALL_SERVE, goal_rule_id=goal))).json()
+    with_pro = (await _analyze(_request_body(SHELTON_BALL_SERVE, goal_rule_id=goal, pro_id="carlos_alcaraz"))).json()
 
     assert plain["cues"], "the fixture serve must fire a cue for this to compare anything"
     with_pro.pop("pro_comparison")

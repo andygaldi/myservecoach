@@ -4,16 +4,18 @@ import SwiftUI
 struct SetGoalRecordingView: View {
     let goal: GoalDefinition
     let swing: SwingKind
+    let proId: String?
     var onDone: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @State private var viewModel: SetGoalSessionViewModel
 
-    init(goal: GoalDefinition, swing: SwingKind = .court, onDone: @escaping () -> Void) {
+    init(goal: GoalDefinition, swing: SwingKind = .court, proId: String? = nil, onDone: @escaping () -> Void) {
         self.goal = goal
         self.swing = swing
+        self.proId = proId
         self.onDone = onDone
-        _viewModel = State(initialValue: SetGoalSessionViewModel(goal: goal, swing: swing))
+        _viewModel = State(initialValue: SetGoalSessionViewModel(goal: goal, swing: swing, proId: proId))
     }
 
     var body: some View {

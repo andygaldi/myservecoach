@@ -87,7 +87,7 @@ struct ShadowSwingTests {
         defer { try? FileManager.default.removeItem(at: clip) }
         _ = try await goals.uploadChunk(
             fileURL: clip, sessionId: "s", goalRuleId: "behind_server_racket_drop_racket_depth",
-            angle: .behindServer, swing: .shadow, isFinal: true
+            angle: .behindServer, swing: .shadow, proId: nil, isFinal: true
         )
         let requestURL = try #require(StubURLProtocol.lastURL(for: goalURL))
         let items = try #require(URLComponents(url: requestURL, resolvingAgainstBaseURL: false)?.queryItems)

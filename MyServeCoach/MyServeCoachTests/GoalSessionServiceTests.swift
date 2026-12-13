@@ -32,7 +32,7 @@ struct GoalSessionServiceTests {
         defer { try? FileManager.default.removeItem(at: videoURL) }
 
         let results = try await service.uploadChunk(
-            fileURL: videoURL, sessionId: "abc-123", goalRuleId: "release_toss_arm_straight", angle: .openSide, swing: .court, isFinal: true
+            fileURL: videoURL, sessionId: "abc-123", goalRuleId: "release_toss_arm_straight", angle: .openSide, swing: .court, proId: nil, isFinal: true
         )
 
         #expect(results.count == 1)
@@ -62,12 +62,29 @@ struct GoalSessionServiceTests {
 
         _ = try await service.uploadChunk(
             fileURL: videoURL, sessionId: "abc-123", goalRuleId: "behind_server_racket_drop_ball_left_right",
-            angle: .behindServer, swing: .court, isFinal: false
+            angle: .behindServer, swing: .court, proId: nil, isFinal: false
         )
 
         let requestURL = try #require(StubURLProtocol.lastURL(for: baseURL))
         let queryItems = try #require(URLComponents(url: requestURL, resolvingAgainstBaseURL: false)?.queryItems)
         #expect(queryItems.contains(URLQueryItem(name: "view", value: "behind_server")))
+    }
+
+    @Test("sends the picked pro, and no pro_id for Standard")
+    func uploadChunkSendsTheProOnlyWhenPicked() async throws {
+        let (service, baseURL) = makeService(stub: .init(statusCode: 200, data: Data("{ \"results\": [] }".utf8)))
+        let videoURL = try makeDummyVideoFile()
+        defer { try? FileManager.default.removeItem(at: videoURL) }
+
+        for proId in ["carlos_alcaraz", nil] as [String?] {
+            _ = try await service.uploadChunk(
+                fileURL: videoURL, sessionId: "abc-123", goalRuleId: "behind_server_trophy_hitting_elbow_torso",
+                angle: .behindServer, swing: .court, proId: proId, isFinal: false
+            )
+            let requestURL = try #require(StubURLProtocol.lastURL(for: baseURL))
+            let queryItems = try #require(URLComponents(url: requestURL, resolvingAgainstBaseURL: false)?.queryItems)
+            #expect(queryItems.first { $0.name == "pro_id" }?.value == proId)
+        }
     }
 
     @Test("throws networkError on a non-2xx status")
@@ -78,7 +95,7 @@ struct GoalSessionServiceTests {
 
         await #expect(throws: ProUploadError.self) {
             _ = try await service.uploadChunk(
-                fileURL: videoURL, sessionId: "abc-123", goalRuleId: "release_toss_arm_straight", angle: .openSide, swing: .court, isFinal: false
+                fileURL: videoURL, sessionId: "abc-123", goalRuleId: "release_toss_arm_straight", angle: .openSide, swing: .court, proId: nil, isFinal: false
             )
         }
     }
