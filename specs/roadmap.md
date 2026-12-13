@@ -401,7 +401,7 @@ The clips are scored afterwards. The two behind-server goals, MYS-67 and MYS-68,
 > - **MYS-68 (chest, open side).** Chest to the sky reads 1.4 to 4.0 degrees back on normal serves and -2.8 to 3.3 on chest-flat serves. The medians differ by 3.9 degrees (the lab's reading error is 1.5), but the ranges overlap and none reaches the 15-degree target, so at that target the goal cannot tell the two apart. Four and three serves are too few to set a different target.
 > - **Still open.** The captain's own two Assessment imports (P7d), Set Goal from behind on court (P7e) and the P7f screens and icon on the iPhone: none ran on court because the app was not used.
 
-**Release.** v0.3.0 carries P7d, P7e, P7f, P7h and P7j, plus the Local Network fix (MYS-91). It is cut from develop once the P7g clips are scored (MYS-92) and the Local Network fix is merged, as MYS-93 tracks. Main holds P7h's first piece outside a release (PR #46), so the release takes develop's side in the six files that conflict with it.
+**Release.** v0.3.0 carries P7d, P7e, P7f, P7h and P7j, plus the Local Network fix (MYS-91). It is cut from develop once the P7g clips are scored (MYS-92) and the Local Network fix is merged, as MYS-93 tracks. Main holds P7h's first piece (PR #46) until this release, so the release takes develop's side in the eight files that conflict with it.
 
 ### Phase P7h — Rule Calibration from Pro Footage (2D) ✅
 
