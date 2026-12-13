@@ -43,6 +43,22 @@ git commit -am "chore: set the app version to <version>"
 git push origin develop
 ```
 
+## 3b. Refresh the walkthrough video
+
+Skip this step when no app code changed since the last video. The README's video line carries a comment naming the release the video was filmed for, `<!-- walkthrough: vX.Y.Z -->`:
+
+```bash
+git diff --quiet <that release>..HEAD -- MyServeCoach/MyServeCoach && echo "no app changes: skip"
+```
+
+Otherwise, on the version branch (the one whose pull request sets the app version into develop), with the Simulator's iOS 26.4 runtime, Homebrew ffmpeg and gh 2.99 or later (`brew upgrade gh`) installed, and `BackendConfig.swift` pointing at this Mac's address:
+
+```bash
+scripts/walkthrough.sh --pr <version pull request number>
+```
+
+The script films the app, edits the video and attaches it to the pull request. Open the pull request's description, copy the `https://github.com/user-attachments/assets/...` link it now holds, and replace the README's video line with that link on a line of its own followed by `<!-- walkthrough: <version> -->`. Commit the README change on the version branch. Watch the video once before merging: it shows the captain's serve, and it must be a behind-the-server clip.
+
 ## 4. Merge develop → main
 
 ```bash
