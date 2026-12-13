@@ -190,18 +190,18 @@ struct ReplayTimelineView: View {
         GeometryReader { proxy in
             let width = proxy.size.width
             ZStack(alignment: .topLeading) {
-                VStack(alignment: .leading, spacing: 2) {
-                    lane(title: "You", ticks: timeline.userTicks, color: Theme.primary, width: width)
-                    if model.proName != nil {
-                        lane(title: model.proName ?? "", ticks: proTicks, color: Theme.minor, width: width)
-                    }
-                }
                 Rectangle()
                     .fill(Theme.text)
                     .frame(width: 2, height: proxy.size.height)
                     .offset(x: x(forTime: model.time, width: width) - 1)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    lane(title: "You", ticks: timeline.userTicks, color: Theme.primary, width: width)
+                    if model.proName != nil {
+                        lane(title: model.proName ?? "", ticks: proTicks, color: Theme.minor, width: width)
+                    }
+                }
             }
             .contentShape(Rectangle())
             .gesture(
@@ -250,9 +250,15 @@ struct ReplayTimelineView: View {
                 // Events that fall close together stack their labels in a second row.
                 guard let row = rowEnds.firstIndex(where: { tx - labelWidth / 2 >= $0 }) else { continue }
                 rowEnds[row] = tx + labelWidth / 2
+                let labelY = baseline - 16 - CGFloat(row) * 12
+                // The playhead runs behind the labels; a backing keeps it from striking through a word.
+                context.fill(
+                    Path(CGRect(x: tx - labelWidth / 2, y: labelY - 7, width: labelWidth, height: 14)),
+                    with: .color(Theme.background)
+                )
                 context.draw(
                     Text(tick.label).font(.system(size: 10, weight: .semibold)).foregroundStyle(color),
-                    at: CGPoint(x: tx, y: baseline - 16 - CGFloat(row) * 12)
+                    at: CGPoint(x: tx, y: labelY)
                 )
             }
         }
