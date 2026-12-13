@@ -57,7 +57,7 @@ Otherwise, on the version branch (the one whose pull request sets the app versio
 scripts/walkthrough.sh --pr <version pull request number>
 ```
 
-The script films the app, edits the video and attaches it to the pull request. Open the pull request's description, copy the `https://github.com/user-attachments/assets/...` link it now holds, and replace the README's video line with that link on a line of its own followed by `<!-- walkthrough: <version> -->`. Commit the README change on the version branch. Watch the video once before merging: it shows the captain's serve, and it must be a behind-the-server clip.
+The script films the app, edits the video and attaches it to the pull request. Open the pull request's description and copy the `https://github.com/user-attachments/assets/...` link it now holds. In the README, replace the existing video link line with the new link on a line of its own. Replace the existing `<!-- walkthrough: ... -->` comment with `<!-- walkthrough: <version> -->`; keep only that one comment, never add a second. Update the version in the sentence `This walkthrough shows vX.Y.Z in the iOS Simulator` to `<version>`. Commit the README change on the version branch. Watch the video once before merging: it shows the captain's serve, and it must be a behind-the-server clip.
 
 ## 4. Merge develop → main
 
