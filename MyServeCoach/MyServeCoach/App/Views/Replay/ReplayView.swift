@@ -166,7 +166,7 @@ enum ReplayDrawing {
             bones.move(to: pa)
             bones.addLine(to: pb)
         }
-        context.stroke(bones, with: .color(.black.opacity(0.5)), 
+        context.stroke(bones, with: .color(.black.opacity(0.5)),
                        style: StrokeStyle(lineWidth: lineWidth + 2, lineCap: .round))
         context.stroke(bones, with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
         for name in PoseSkeletonGeometry.jointNames + ["nose"] {
