@@ -1,0 +1,48 @@
+"""P7i part 4: the pro list and skeleton points the iOS app bundles.
+
+Intent: the task's words ("a Mimic picker listing Standard plus the pros with a profile for that
+angle", "the pro's dashed skeleton"). The app reads ProProfiles.json for both, so it must name
+exactly the pros and views the engine has profiles for, with the engine's own skeleton points.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools import export_app_pros  # noqa: E402
+
+
+def _write_profile(directory: Path, pro_id: str, name: str, views: dict) -> None:
+    (directory / f"{pro_id}.json").write_text(json.dumps({"schema": 1, "pro_id": pro_id, "name": name, "views": views}))
+
+
+def _view(joints: dict) -> dict:
+    return {"rules": {"x": {"median": 1.0}}, "skeleton": {"trophy_pose": {"n": 7, "joints": joints}}}
+
+
+def test_each_pro_lists_the_views_it_has_a_profile_for_with_only_its_skeleton_points(tmp_path):
+    _write_profile(tmp_path, "pro_a", "Pro A", {"behind_server": _view({"nose": [0.1, 1.4]})})
+    _write_profile(tmp_path, "pro_b", "Pro B", {"behind_server": _view({"nose": [0.2, 1.5]}), "open_side": _view({"nose": [0.3, 1.6]})})
+
+    document = export_app_pros.build(tmp_path)
+
+    assert document == {
+        "schema": 1,
+        "pros": [
+            {"id": "pro_a", "name": "Pro A", "views": {"behind_server": {"skeleton": {"trophy_pose": {"nose": [0.1, 1.4]}}}}},
+            {
+                "id": "pro_b",
+                "name": "Pro B",
+                "views": {
+                    "behind_server": {"skeleton": {"trophy_pose": {"nose": [0.2, 1.5]}}},
+                    "open_side": {"skeleton": {"trophy_pose": {"nose": [0.3, 1.6]}}},
+                },
+            },
+        ],
+    }
+
+
+def test_the_committed_app_file_matches_the_shipped_profiles():
+    assert export_app_pros.APP_FILE.read_text() == export_app_pros.render(export_app_pros.build())

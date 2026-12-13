@@ -50,6 +50,24 @@ struct VideoSourceSelectionView: View {
                     .pickerStyle(.segmented)
                     .padding(.horizontal)
 
+                    if viewModel.selectedWorkflow == .assessment {
+                        HStack {
+                            Text("Mimic")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.secondaryText)
+                            Spacer()
+                            Picker("Mimic", selection: $viewModel.mimicSelection) {
+                                Text("Standard").tag(String?.none)
+                                ForEach(viewModel.availablePros) { pro in
+                                    Text(pro.name).tag(String?.some(pro.id))
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .tint(Theme.primary)
+                        }
+                        .padding(.horizontal)
+                    }
+
                     VStack(spacing: 6) {
                         Picker("Swing", selection: $viewModel.selectedSwing) {
                             ForEach(SwingKind.allCases) { swing in
@@ -135,7 +153,8 @@ struct VideoSourceSelectionView: View {
                             inputType: viewModel.pendingInputType,
                             videoURL: viewModel.pendingVideoURL,
                             recordingAngle: viewModel.pendingAngle,
-                            swingKind: viewModel.pendingSwing
+                            swingKind: viewModel.pendingSwing,
+                            proId: viewModel.pendingProId
                         ),
                         onDone: { viewModel.dismissAssessmentResults() }
                     )

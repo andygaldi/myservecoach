@@ -19,7 +19,12 @@ final class AssessmentResultViewModel {
     let inputType: String
     let recordingAngle: RecordingAngle
     let swingKind: SwingKind
+    /// The pro picked for the session, `nil` for Standard.
+    let proId: String?
+    /// The session's checkpoint medians against the pro; `nil` for Standard.
+    let proSummary: ProSessionSummary?
     private let videoURL: URL?
+    private let comparisons: [ProComparison?]
 
     /// Cues grouped by rule across every serve — the screen's top-level "this keeps happening"
     /// read, above the per-serve detail.
@@ -32,8 +37,12 @@ final class AssessmentResultViewModel {
 
     init(
         results: [AssessmentServeResult], inputType: String, videoURL: URL?, recordingAngle: RecordingAngle = .openSide,
-        swingKind: SwingKind = .court
+        swingKind: SwingKind = .court, proId: String? = nil, proCatalog: ProCatalog = .bundled
     ) {
+        self.proId = proId
+        self.comparisons = results.map(\.coaching.proComparison)
+        self.proSummary = ProSessionSummary(comparisons: results.map(\.coaching.proComparison))
+        let proSkeletons = proCatalog.skeletons(proId: proId, angle: recordingAngle)
         self.inputType = inputType
         self.recordingAngle = recordingAngle
         self.swingKind = swingKind
@@ -77,7 +86,8 @@ final class AssessmentResultViewModel {
                         detections: phaseFrame.detections
                     )
                 },
-                swingKind: swingKind
+                swingKind: swingKind,
+                proSkeletons: proSkeletons
             )
         }
     }
@@ -85,10 +95,12 @@ final class AssessmentResultViewModel {
     func persist(to context: ModelContext) {
         let encoder = JSONEncoder()
         let session = ServeSession(
-            inputType: inputType, videoURL: videoURL, mode: "pro2d", recordingAngle: recordingAngle, swingKind: swingKind
+            inputType: inputType, videoURL: videoURL, mode: "pro2d", recordingAngle: recordingAngle, swingKind: swingKind,
+            proId: proId
         )
-        for serve in serves {
+        for (serve, comparison) in zip(serves, comparisons) {
             let result = ServeResult(serveIndex: serve.serveIndex, summary: serve.summary)
+            result.proComparisonJSON = comparison.flatMap { try? encoder.encode($0) }
             result.cues = serve.cues.map {
                 CueRecord(
                     ruleId: $0.ruleId,

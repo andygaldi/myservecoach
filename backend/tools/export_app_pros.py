@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""
+export_app_pros.py — the pro list and skeleton points the iOS app ships (P7i part 4).
+
+The app's Mimic picker lists the pros that have a profile for the chosen camera angle, and the
+results screen draws a pro's median skeleton over each phase frame. Both read one bundled file,
+MyServeCoach/MyServeCoach/App/Resources/ProProfiles.json, written here from backend/pros/*.json so
+the app and the engine cannot name different pros. Only the id, name and skeleton points leave the
+backend: bands and targets come back in each analysis response, so a profile rebuilt with new
+numbers needs no app release for them. A skeleton redrawn by a profile rebuild does, so
+tests/test_export_app_pros.py fails when the committed file is out of date.
+
+Usage:
+    python backend/tools/export_app_pros.py          # rewrite the file
+    python backend/tools/export_app_pros.py --check  # exit 1 when the file is out of date
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+PROS_DIR = REPO / "backend" / "pros"
+APP_FILE = REPO / "MyServeCoach" / "MyServeCoach" / "App" / "Resources" / "ProProfiles.json"
+
+
+def build(pros_dir: Path = PROS_DIR) -> dict:
+    pros = []
+    for path in sorted(pros_dir.glob("*.json")):
+        profile = json.loads(path.read_text())
+        pros.append({
+            "id": profile["pro_id"],
+            "name": profile["name"],
+            "views": {
+                view: {"skeleton": {phase: sk["joints"] for phase, sk in data["skeleton"].items()}}
+                for view, data in sorted(profile["views"].items())
+            },
+        })
+    return {"schema": 1, "pros": pros}
+
+
+def render(document: dict) -> str:
+    return json.dumps(document, indent=1, sort_keys=True) + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    parser.add_argument("--check", action="store_true", help="exit 1 when the committed file is out of date")
+    args = parser.parse_args()
+    text = render(build())
+    if args.check:
+        current = APP_FILE.read_text() if APP_FILE.exists() else ""
+        if current != text:
+            print(f"{APP_FILE.relative_to(REPO)} is out of date: run backend/tools/export_app_pros.py")
+            return 1
+        return 0
+    APP_FILE.write_text(text)
+    print(f"wrote {APP_FILE.relative_to(REPO)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

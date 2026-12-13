@@ -9,12 +9,23 @@ struct AssessmentHeaderView: View {
     let minorCount: Int
     let angleTitle: String
     var swingKind: SwingKind = .court
+    /// The pro the session was compared with, or `nil` for Standard.
+    var proSummary: ProSessionSummary?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Camera angle: \(swingKind.describing(angleTitle))")
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
+            if let proSummary {
+                Text(proSummary.headline)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.text)
+                Text(proSummary.matchText)
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.secondaryText)
+            }
             Text("\(swingKind.counted(serveCount)) analyzed")
                 .font(.displayTitle)
                 .foregroundStyle(Theme.text)
@@ -22,6 +33,54 @@ struct AssessmentHeaderView: View {
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
                 .scoreboard()
+        }
+    }
+}
+
+/// One row per checkpoint: the session's median, the pro's target, the gap and its grade.
+struct AssessmentProSection: View {
+    let summary: ProSessionSummary
+
+    var body: some View {
+        if !summary.rows.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Against \(summary.proName)")
+                    .font(.displayHeadline)
+                    .foregroundStyle(Theme.text)
+                ForEach(summary.rows) { row in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(row.label)
+                                .font(.subheadline)
+                            Spacer()
+                            Text(row.grade.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(row.grade.color)
+                        }
+                        Text("You \(row.yourText) · \(summary.proName) \(row.targetText) · \(row.gapText)")
+                            .font(.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.secondaryText)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                Text("Medians over the session's serves. Dashed skeleton: \(summary.proName), scaled to your torso.")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+            .courtCard()
+        }
+    }
+}
+
+extension ProGrade {
+    var color: Color {
+        switch self {
+        case .match: Theme.good
+        case .close: Theme.minor
+        case .off: Theme.major
         }
     }
 }
@@ -98,7 +157,8 @@ struct PhaseFrameBlockView: View {
                 image: phaseFrame.image,
                 frame: phaseFrame.frame,
                 detections: phaseFrame.detections,
-                highlightedCue: phaseFrame.highlightedCue
+                highlightedCue: phaseFrame.highlightedCue,
+                proSkeleton: phaseFrame.proSkeleton
             )
             .accessibilityLabel("\(phaseFrame.label) frame with pose overlay")
 

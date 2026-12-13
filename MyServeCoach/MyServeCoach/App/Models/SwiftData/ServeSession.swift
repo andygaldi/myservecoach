@@ -12,17 +12,21 @@ final class ServeSession {
     var recordingAngle: String = RecordingAngle.openSide.rawValue
     /// `SwingKind` raw value. Defaulted so sessions saved before P7j read as on court.
     var swingKind: String = SwingKind.court.rawValue
+    /// The pro the session was compared against, or `nil` for Standard (and for sessions saved
+    /// before P7i).
+    var proId: String?
     @Relationship(deleteRule: .cascade) var phases: [PhaseRecord] = []
     @Relationship(deleteRule: .cascade) var results: [ServeResult] = []
 
     init(
         inputType: String, videoURL: URL?, mode: String = "lite", recordingAngle: RecordingAngle = .openSide,
-        swingKind: SwingKind = .court
+        swingKind: SwingKind = .court, proId: String? = nil
     ) {
         self.inputType = inputType
         self.videoURL = videoURL
         self.mode = mode
         self.recordingAngle = recordingAngle.rawValue
         self.swingKind = swingKind.rawValue
+        self.proId = proId
     }
 }

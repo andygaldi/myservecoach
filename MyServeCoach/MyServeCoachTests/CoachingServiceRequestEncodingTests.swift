@@ -71,4 +71,16 @@ struct CoachingServiceRequestEncodingTests {
         #expect(detections[0].count == 1)
         #expect(detections[0][0]["label"] as? String == "ball")
     }
+
+    @Test("a picked pro is sent as pro_id and Standard sends no pro_id key")
+    func proIdIsSentOnlyWhenPicked() async throws {
+        let (service, baseURL) = makeService()
+        let frame = BackendFrame(timestamp: 0.1, keypoints: [:])
+
+        _ = try await service.analyze(frames: [frame], detections: nil, sessionId: nil, angle: .behindServer, proId: "carlos_alcaraz")
+        #expect(try decodeBody(for: baseURL)["pro_id"] as? String == "carlos_alcaraz")
+
+        _ = try await service.analyze(frames: [frame], detections: nil, sessionId: nil, angle: .behindServer)
+        #expect(try decodeBody(for: baseURL).keys.contains("pro_id") == false)
+    }
 }

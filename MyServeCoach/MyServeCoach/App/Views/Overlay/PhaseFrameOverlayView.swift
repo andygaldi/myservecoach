@@ -13,6 +13,9 @@ struct PhaseFrameOverlayView: View {
     var detections: [BackendDetection] = []
     /// `nil` draws the skeleton alone: no highlight, no ideal indicator.
     var highlightedCue: Cue?
+    /// The picked pro's skeleton for this phase, already placed in the frame's normalized space
+    /// (`ProSkeletonGeometry`), drawn dashed over the player's. `nil` draws none.
+    var proSkeleton: [String: CGPoint]?
 
     private var severityColor: Color {
         Color(severity: highlightedCue?.severity ?? "major")
@@ -30,6 +33,9 @@ struct PhaseFrameOverlayView: View {
                             in: CGRect(origin: .zero, size: size)
                         )
                         drawSkeleton(frame, in: context, rect: rect)
+                        if let proSkeleton {
+                            drawProSkeleton(proSkeleton, in: context, rect: rect)
+                        }
                         if let cue = highlightedCue {
                             drawIdeal(cue, frame, in: context, rect: rect)
                             drawHighlight(cue, frame, in: context, rect: rect)
@@ -60,6 +66,19 @@ struct PhaseFrameOverlayView: View {
                 with: .color(.white.opacity(0.7))
             )
         }
+    }
+
+    private func drawProSkeleton(_ joints: [String: CGPoint], in context: GraphicsContext, rect: CGRect) {
+        var path = Path()
+        for (a, b) in ProSkeletonGeometry.boneSegments(of: joints) {
+            path.move(to: PoseSkeletonGeometry.point(a, in: rect))
+            path.addLine(to: PoseSkeletonGeometry.point(b, in: rect))
+        }
+        context.stroke(path, with: .color(.black.opacity(0.35)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+        context.stroke(
+            path, with: .color(Theme.ball),
+            style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [6, 5])
+        )
     }
 
     private func drawHighlight(_ cue: Cue, _ frame: BackendFrame, in context: GraphicsContext, rect: CGRect) {

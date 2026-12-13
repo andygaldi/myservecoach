@@ -14,9 +14,11 @@ struct AssessmentHistoryPresenter {
     let angleTitle: String
     let swingKind: SwingKind
     let aggregatedCues: [AssessmentAggregateRow]
+    /// The saved comparison with the pro the session was run against; `nil` for Standard.
+    let proSummary: ProSessionSummary?
     let sections: [AssessmentServeSectionDisplay]
 
-    init(session: ServeSession) {
+    init(session: ServeSession, proCatalog: ProCatalog = .bundled) {
         let results = session.results.sorted { $0.serveIndex < $1.serveIndex }
         let allCues = results.flatMap { $0.cues.withoutHiddenCues() }
 
@@ -39,6 +41,13 @@ struct AssessmentHistoryPresenter {
                 )
             }
         }
+
+        let angle = RecordingAngle(persisted: session.recordingAngle)
+        let decoder = JSONDecoder()
+        proSummary = ProSessionSummary(comparisons: results.map { result in
+            result.proComparisonJSON.flatMap { try? decoder.decode(ProComparison.self, from: $0) }
+        })
+        let proSkeletons = proCatalog.skeletons(proId: session.proId, angle: angle)
 
         aggregatedCues = AssessmentDisplayBuilder.aggregate(cuesPerServe: cueDisplaysPerServe, swingKind: swingKind)
         sections = zip(results, cueDisplaysPerServe).map { result, cueDisplays in
@@ -63,7 +72,8 @@ struct AssessmentHistoryPresenter {
                             detections: decoded.detections
                         )
                     },
-                swingKind: swingKind
+                swingKind: swingKind,
+                proSkeletons: proSkeletons
             )
         }
     }
