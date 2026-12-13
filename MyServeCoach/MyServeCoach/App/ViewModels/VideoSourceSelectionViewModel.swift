@@ -124,6 +124,8 @@ final class VideoSourceSelectionViewModel {
     private let permissionChecker: any PermissionChecking
     @ObservationIgnored
     private let defaults: UserDefaults
+    @ObservationIgnored
+    private let screenAwake: any ScreenAwakeKeeping
 
     init(
         coordinator: PipelineCoordinator = PipelineCoordinator(),
@@ -131,9 +133,11 @@ final class VideoSourceSelectionViewModel {
         reencoder: any VideoReencoding = VideoReencoder(),
         permissionChecker: any PermissionChecking = PhotoLibraryPermissionChecker(),
         defaults: UserDefaults = .standard,
-        proCatalog: ProCatalog = .bundled
+        proCatalog: ProCatalog = .bundled,
+        screenAwake: any ScreenAwakeKeeping = IdleTimerScreenAwake()
     ) {
         self.proCatalog = proCatalog
+        self.screenAwake = screenAwake
         self.coordinator = coordinator
         self.proPipeline = proPipeline
         self.reencoder = reencoder
@@ -218,6 +222,10 @@ final class VideoSourceSelectionViewModel {
 
     @MainActor
     private func runProPipeline(on url: URL, inputType: String = "imported") async {
+        // Auto-Lock suspends the app, which drops its open request to the server while the server
+        // still works on the clip, often for minutes. The screen stays on until the analysis ends.
+        screenAwake.keepAwake(true)
+        defer { screenAwake.keepAwake(false) }
         errorMessage = nil
         if let old = pendingVideoURL {
             try? FileManager.default.removeItem(at: old)
