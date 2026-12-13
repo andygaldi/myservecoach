@@ -53,3 +53,17 @@ def test_each_pro_lists_the_views_it_has_a_profile_for_with_only_its_skeleton_po
 
 def test_the_committed_app_file_matches_the_shipped_profiles():
     assert export_app_pros.APP_FILE.read_text() == export_app_pros.render(export_app_pros.build())
+
+
+def test_a_dataset_pro_carries_its_credit_and_court_level_pros_lead_the_list(tmp_path):
+    credit = {"source": "2024 US Open 3D serve dataset", "authors": "Wang et al., University of Virginia", "license": "CC BY 4.0"}
+    _write_profile(tmp_path, "a_dataset_pro", "A Dataset Pro", {"behind_server": _view({"nose": [0.1, 1.4]})})
+    _write_profile(tmp_path, "z_court_pro", "Z Court Pro", {"behind_server": _view({"nose": [0.2, 1.5]})})
+    path = tmp_path / "a_dataset_pro.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "credit": credit}))
+
+    pros = export_app_pros.build(tmp_path)["pros"]
+
+    assert [p["id"] for p in pros] == ["z_court_pro", "a_dataset_pro"]
+    assert "credit" not in pros[0]
+    assert pros[1]["credit"] == "2024 US Open 3D serve dataset, Wang et al., University of Virginia, CC BY 4.0"

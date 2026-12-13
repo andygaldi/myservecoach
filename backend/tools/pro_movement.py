@@ -69,29 +69,33 @@ def _per_point(stack: np.ndarray, error: np.ndarray) -> tuple[np.ndarray, np.nda
     return median, spread
 
 
-def build_movement(serves: list[list[Frame]]) -> dict:
-    """The movement profile of a pro from serve segments (frames, one list per serve)."""
+def build_movement(
+    serves: list[list[Frame]], stretches_of_pro: tuple[str, ...] = mv.COURT_STRETCHES, min_serves: int = MIN_PROFILE_SERVES,
+) -> dict:
+    """The movement profile of a pro from serve segments (frames, one list per serve), over the
+    stretches `stretches_of_pro` names, each read from at least `min_serves` serves."""
     stretches: dict[str, dict] = {}
     releases_to_trophy: list[float] = []
-    placed = [(frames, mv.place_events(frames)) for frames in serves]
-    for frames, events in placed:
+    placed = [(frames, events, mv.stretch_curves(frames, events)) for frames, events in
+              ((frames, mv.place_events(frames)) for frames in serves)]
+    for _, events, _ in placed:
         if events.release is not None and events.trophy_pose is not None:
             releases_to_trophy.append(events.trophy_pose - events.release)
-    for stretch in mv.STRETCHES:
-        covered = [(f, e) for f, e in placed if stretch in mv.stretch_curves(f, e)]
-        if len(covered) < MIN_PROFILE_SERVES:
+    for stretch in stretches_of_pro:
+        covered = [(f, e, c) for f, e, c in placed if stretch in c]
+        if len(covered) < min_serves:
             continue
         features: dict[str, dict] = {}
         for feature in mv.FEATURES:
             if stretch not in feature.stretches:
                 continue
-            curves = np.array([mv.stretch_curves(f, e)[stretch][feature.name] for f, e in covered])
-            errors = np.array([mv.pose_shift_error(f, e, stretch, feature) for f, e in covered])
+            curves = np.array([c[stretch][feature.name] for _, _, c in covered])
+            errors = np.array([mv.pose_shift_error(f, e, stretch, feature) for f, e, _ in covered])
             median, spread = _per_point(curves, errors)
             if np.isnan(median).all():
                 continue
             features[feature.name] = {"median": _round(median), "spread": _round(spread)}
-        skeletons = [mv.skeleton_curves(f, e)[stretch] for f, e in covered]
+        skeletons = [mv.skeleton_curves(f, e)[stretch] for f, e, _ in covered]
         skeleton = {}
         for joint in mv.SKELETON_JOINTS:
             stack = np.array([s[joint] for s in skeletons if joint in s])
@@ -101,7 +105,7 @@ def build_movement(serves: list[list[Frame]]) -> dict:
             skeleton[joint] = [_round(p) for p in med]
         stretches[stretch] = {"serves": len(covered), "features": features, "skeleton": skeleton}
     timing = {}
-    if len(releases_to_trophy) >= MIN_PROFILE_SERVES:
+    if len(releases_to_trophy) >= min_serves:
         timing[mv.TIMING_FEATURE] = {
             "n": len(releases_to_trophy),
             "median": round(statistics.median(releases_to_trophy), 4),
@@ -160,13 +164,13 @@ def median_curves_vs(movement_a: dict, movement_b: dict) -> dict[tuple[str, str]
                 result = mv.compare_curve(curve, pb["features"][name])
                 if result:
                     out[(stretch, name)] = result["grade"]
-            if feature.trophy_graded and stretch == "start_to_trophy_pose":
+            if feature.trophy_graded and stretch in mv.TROPHY_END_STRETCHES:
                 result = mv.compare_trophy_pose(curve, pb["features"][name])
                 if result:
                     out[(stretch, _reading_name(name, mv.TROPHY_POINT))] = result["grade"]
     ta, tb = movement_a["timing"].get(mv.TIMING_FEATURE), movement_b["timing"].get(mv.TIMING_FEATURE)
-    if ta and tb:
-        out[("start_to_trophy_pose", mv.TIMING_FEATURE)] = mv.compare_timing(ta["median"], tb)["grade"]
+    if ta and tb and (stretch := mv.timing_stretch(movement_a)):
+        out[(stretch, mv.TIMING_FEATURE)] = mv.compare_timing(ta["median"], tb)["grade"]
     return out
 
 

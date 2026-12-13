@@ -165,7 +165,7 @@ class MovementFeature(BaseModel):
     feature: str
     unit: str
     graded: bool
-    # "trophy_pose" for a reading of the start stretch's last point alone, None for a whole curve
+    # "trophy_pose" for a reading of the last point alone of the stretch that ends at trophy pose, None for a whole curve
     # (or the timing). A feature graded both ways appears twice, once for each.
     point: Literal["trophy_pose"] | None = None
     gap: float
@@ -176,7 +176,7 @@ class MovementFeature(BaseModel):
 
 
 class MovementStretch(BaseModel):
-    stretch: Literal["start_to_trophy_pose", "trophy_pose_to_contact"]
+    stretch: Literal["start_to_trophy_pose", "release_to_trophy_pose", "trophy_pose_to_contact"]
     start_event: str
     end_event: str
     start_time: float

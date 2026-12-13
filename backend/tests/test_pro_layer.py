@@ -239,7 +239,7 @@ def test_a_checkpoint_the_profile_leaves_out_is_not_compared(monkeypatch):
 
 
 def test_the_committed_profiles_ride_rules_json_without_copying_it():
-    assert set(pros.PROFILES) == {"carlos_alcaraz", "ben_shelton"}
+    assert {"carlos_alcaraz", "ben_shelton"} <= set(pros.PROFILES)
     for profile in pros.PROFILES.values():
         for view, data in profile["views"].items():
             for rule_id, entry in data["rules"].items():

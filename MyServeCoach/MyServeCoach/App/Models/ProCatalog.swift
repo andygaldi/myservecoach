@@ -32,6 +32,10 @@ struct ProProfile: Identifiable, Equatable, Sendable {
     /// the mid-hip in torso lengths, y up, a right-handed server (a left-hander's footage was
     /// mirrored before it was measured).
     let skeletons: [String: [String: [String: [Double]]]]
+    /// The attribution a profile built on a published dataset must carry (CC BY 4.0); `nil` for a
+    /// pro measured from our own court-level footage. A pro with a credit is compared from the toss
+    /// release on, not from before it.
+    var credit: String?
 
     /// Per camera angle, then goal rule id: the pro's target for each checkpoint a goal can use.
     var goals: [String: [String: ProGoalTarget]] = [:]
@@ -88,6 +92,7 @@ struct ProCatalog: Sendable {
             }
             let id: String
             let name: String
+            let credit: String?
             let views: [String: View]
         }
         let pros: [Pro]

@@ -10,7 +10,9 @@ court serve and the pro's court clips and the player's clip compare like for lik
 - contact: the hitting wrist's highest point.
 
 Two stretches are compared, start to trophy pose and trophy pose to contact, each resampled to
-`STRETCH_POINTS` points so the same point is the same moment of the motion in every serve. Racket
+`STRETCH_POINTS` points so the same point is the same moment of the motion in every serve. A pro
+whose footage begins at the toss release (the US Open pros, part 7) has no start, so its profile
+holds release to trophy pose in place of start to trophy pose. Racket
 drop to contact lasts about 0.08 s, one or two poses at the app's 15 poses a second, so it is not a
 stretch of its own and not timed. The checkpoint rules keep their own detector (`phases.py`); this
 module never changes which frame a checkpoint reads.
@@ -50,8 +52,17 @@ CLOSE_RATIO = 2.0
 EVENTS = ("start", "release", "trophy_pose", "racket_drop", "contact")
 STRETCHES: dict[str, tuple[str, str]] = {
     "start_to_trophy_pose": ("start", "trophy_pose"),
+    "release_to_trophy_pose": ("release", "trophy_pose"),
     "trophy_pose_to_contact": ("trophy_pose", "contact"),
 }
+# The stretches a profile may hold. Court-level pros (P7i part 2) have footage from before the toss,
+# so they cover start to trophy pose. The US Open pros (part 7) have it from the toss release on,
+# so they cover release to trophy pose instead: a profile never holds both.
+COURT_STRETCHES = ("start_to_trophy_pose", "trophy_pose_to_contact")
+RELEASE_STRETCHES = ("release_to_trophy_pose", "trophy_pose_to_contact")
+# The stretches that end at trophy pose, where a feature's last point is graded alone and where
+# the toss release to trophy pose time is graded.
+TROPHY_END_STRETCHES = ("start_to_trophy_pose", "release_to_trophy_pose")
 TIMING_FEATURE = "release to trophy pose time"
 # `point` of a feature's reading that is the start stretch's last point alone; None for a curve.
 TROPHY_POINT = "trophy_pose"
@@ -258,11 +269,11 @@ FEATURES: tuple[Feature, ...] = (
     Feature("shoulder coil", "torso lengths", True, lambda f: _scaled(f, _line_width("left_shoulder", "right_shoulder"))),
     Feature("hitting forearm from vertical", "degrees", True, lambda f: forearm_angle_from_vertical(f, "right"),
             drawn_in=("trophy_pose_to_contact",)),
-    Feature("hitting elbow height", "torso lengths", False, lambda f: _scaled(f, _elbow_height), ("start_to_trophy_pose",),
+    Feature("hitting elbow height", "torso lengths", False, lambda f: _scaled(f, _elbow_height), TROPHY_END_STRETCHES,
             trophy_graded=True),
-    Feature("body lean over the front foot", "degrees", True, _body_lean, ("start_to_trophy_pose",), trophy_graded=True),
+    Feature("body lean over the front foot", "degrees", True, _body_lean, TROPHY_END_STRETCHES, trophy_graded=True),
     Feature("shoulder tilt", "torso lengths", SHOULDER_TILT_GRADED, lambda f: _scaled(f, _shoulder_tilt),
-            ("start_to_trophy_pose",), trophy_graded=SHOULDER_TILT_GRADED),
+            TROPHY_END_STRETCHES, trophy_graded=SHOULDER_TILT_GRADED),
     Feature("ankle rise", "torso lengths", False, lambda f: _scaled(f, _ankle_rise)),
     Feature("hitting upper arm from torso", "degrees", False, _angle("right_hip", "right_shoulder", "right_elbow"), _ARMS),
     Feature("hitting elbow angle", "degrees", False, _angle("right_shoulder", "right_elbow", "right_wrist"), _ARMS),
@@ -415,6 +426,12 @@ def compare_timing(value: float, entry: dict) -> dict:
     return {"gap": gap, "spread": entry["spread"], "ratio": ratio, "grade": grade_ratio(ratio), "largest_gap": None}
 
 
+def timing_stretch(movement: dict) -> str | None:
+    """The stretch of a profile that carries the release to trophy pose time: the one ending at
+    trophy pose that the profile holds."""
+    return next((s for s in TROPHY_END_STRETCHES if s in movement["stretches"]), None)
+
+
 def compare_movement(frames: list[Frame], movement: dict, hitting: str = "right", toss: str = "left") -> dict:
     """The player's serve segment against a pro's movement profile (the `movement` section of one
     view): events, and per stretch the graded and ungraded features and the pro's skeleton.
@@ -437,12 +454,12 @@ def compare_movement(frames: list[Frame], movement: dict, hitting: str = "right"
             graded = feature.curve_graded(stretch)
             result["grade"] = result["grade"] if graded else None
             features.append({"feature": feature.name, "unit": feature.unit, "graded": graded, "point": None, **result})
-            if feature.trophy_graded and stretch == "start_to_trophy_pose":
+            if feature.trophy_graded and stretch in TROPHY_END_STRETCHES:
                 at_trophy = compare_trophy_pose(curves[stretch][feature.name], entry)
                 if at_trophy is not None:
                     features.append({"feature": feature.name, "unit": feature.unit, "graded": True, "point": TROPHY_POINT,
                                      **at_trophy})
-        if stretch == "start_to_trophy_pose" and events.release is not None and events.trophy_pose is not None \
+        if stretch == timing_stretch(movement) and events.release is not None and events.trophy_pose is not None \
                 and movement.get("timing", {}).get(TIMING_FEATURE):
             features.append({
                 "feature": TIMING_FEATURE, "unit": "seconds", "graded": True, "point": None,

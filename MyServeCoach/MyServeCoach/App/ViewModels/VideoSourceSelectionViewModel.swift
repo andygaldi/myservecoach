@@ -87,6 +87,14 @@ final class VideoSourceSelectionViewModel {
         set { selectedProId = newValue }
     }
 
+    /// What the picker says under a pick whose profile starts at the toss release and comes from a
+    /// published dataset: where the comparison starts, and who measured it. `nil` for Standard and
+    /// for a pro measured from court-level footage.
+    var mimicCredit: String? {
+        guard let credit = availablePros.first(where: { $0.id == mimicSelection })?.credit else { return nil }
+        return "Compared from the toss release on. Data: \(credit)."
+    }
+
     /// The pro this session compares against, or `nil` for Standard. A pick that the current
     /// camera angle has no profile for counts as Standard rather than being sent and refused.
     var activeProId: String? {
