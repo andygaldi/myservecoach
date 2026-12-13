@@ -15,6 +15,9 @@ struct AssessmentCueDisplay: Identifiable {
     let deviationCaption: String?
     /// Carried so the overlay can draw the segment this cue measured.
     let cue: Cue
+
+    /// The one-line drill for this cue's rule, `nil` when the rule has none.
+    var drill: String? { DrillCatalog.bundled.drill(forRuleId: cue.ruleId)?.text }
 }
 
 struct AssessmentPhaseFrameDisplay: Identifiable {
@@ -61,6 +64,7 @@ struct AssessmentAggregateRow: Identifiable {
     var swingKind: SwingKind = .court
 
     var isMajor: Bool { severity == "major" }
+    var drill: String? { DrillCatalog.bundled.drill(forRuleId: id)?.text }
     var subtitle: String {
         "\(flaggedServeCount) of \(swingKind.counted(totalServeCount)) · \(AssessmentPhaseConstants.label(for: phase).lowercased())"
     }

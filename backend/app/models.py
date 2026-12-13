@@ -97,6 +97,9 @@ class Cue(BaseModel):
     threshold: float | None = None
     threshold_min: float | None = None
     threshold_max: float | None = None
+    # One-line drill for this rule (P7n part 2); both None for a rule with no drill.
+    drill_id: str | None = None
+    drill: str | None = None
 
 
 class PhaseDetection(BaseModel):

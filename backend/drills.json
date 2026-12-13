@@ -1,0 +1,29 @@
+{
+  "source": "Fault Tolerant Tennis, 'Simple Serve Progressions - From Beginner to Advanced' (YouTube m1NBdd3Bigg)",
+  "drills": {
+    "service_line_whip": "Serve from the service line until the shoulder rolls over the ball, then move back.",
+    "upward_throw": "Throw a ball high over the fence; the serve should feel like that throw.",
+    "pull_the_arm_back": "At the top, hold the shoulder back with your back muscles. Try it once exaggerated; keep it only if the whip comes.",
+    "toss_spots": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "rules": {
+    "behind_server_contact_shoulder_angle": "service_line_whip",
+    "contact_shoulders_stacked": "service_line_whip",
+    "behind_server_contact_full_reach": "upward_throw",
+    "trophy_hitting_elbow_shoulder_line": "pull_the_arm_back",
+    "behind_server_trophy_hitting_elbow_torso": "pull_the_arm_back",
+    "behind_server_trophy_hitting_hand_low": "pull_the_arm_back",
+    "release_toss_arm_straight": "toss_spots",
+    "release_toss_hand_eye_height": "toss_spots",
+    "trophy_toss_arm_straight": "toss_spots",
+    "trophy_toss_arm_vertical": "toss_spots",
+    "racket_drop_ball_height": "toss_spots",
+    "racket_drop_ball_front": "toss_spots",
+    "behind_server_release_toss_arm_straight": "toss_spots",
+    "behind_server_release_toss_hand_eye_height": "toss_spots",
+    "behind_server_trophy_toss_arm_straight": "toss_spots",
+    "behind_server_trophy_toss_arm_vertical": "toss_spots",
+    "behind_server_racket_drop_ball_height": "toss_spots",
+    "behind_server_racket_drop_ball_left_right": "toss_spots"
+  }
+}

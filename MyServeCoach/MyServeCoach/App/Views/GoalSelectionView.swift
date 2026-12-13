@@ -15,6 +15,9 @@ struct GoalSelectionView: View {
                     Text(goal.phase)
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
+                    if let drill = DrillCatalog.bundled.drill(forRuleId: goal.ruleId) {
+                        DrillLine(text: drill.text)
+                    }
                 }
             }
             .themedRow()

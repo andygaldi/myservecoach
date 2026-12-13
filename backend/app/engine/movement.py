@@ -238,6 +238,12 @@ _ARMS = ("trophy_pose_to_contact",)
 # (tools/shoulder_tilt_perspective.py). Turn on only when that check passes.
 SHOULDER_TILT_GRADED = False
 
+# The pro comparison lists these after every arm and toss row (P7n part 2: legs after the arm).
+# The coaching video this follows argues against leg cues, and the hip drive check is switched off,
+# so the leg rows read as background, not as the first thing to fix.
+LEG_FEATURES = frozenset({"front knee angle", "back knee angle", "feet apart", "hips over the front foot"})
+
+
 # Graded: the features that repeat within a pro and differ between pros in the 2024 US Open
 # measuring (ICC 0.35 or more). Ankle rise and the arms after racket drop are drawn but not graded:
 # they repeat too little within a pro to say a player is off.
@@ -442,6 +448,8 @@ def compare_movement(frames: list[Frame], movement: dict, hitting: str = "right"
                 "feature": TIMING_FEATURE, "unit": "seconds", "graded": True, "point": None,
                 **compare_timing(events.trophy_pose - events.release, movement["timing"][TIMING_FEATURE]),
             })
+        # Stable, so arm and toss rows keep their order and so do the leg rows among themselves.
+        features.sort(key=lambda f: f["feature"] in LEG_FEATURES)
         stretches.append({
             "stretch": stretch, "start_event": a, "end_event": b,
             "start_time": events.get(a), "end_time": events.get(b),

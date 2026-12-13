@@ -1,0 +1,77 @@
+{
+ "drills": {
+  "behind_server_contact_full_reach": {
+   "id": "upward_throw",
+   "text": "Throw a ball high over the fence; the serve should feel like that throw."
+  },
+  "behind_server_contact_shoulder_angle": {
+   "id": "service_line_whip",
+   "text": "Serve from the service line until the shoulder rolls over the ball, then move back."
+  },
+  "behind_server_racket_drop_ball_height": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "behind_server_racket_drop_ball_left_right": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "behind_server_release_toss_arm_straight": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "behind_server_release_toss_hand_eye_height": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "behind_server_trophy_hitting_elbow_torso": {
+   "id": "pull_the_arm_back",
+   "text": "At the top, hold the shoulder back with your back muscles. Try it once exaggerated; keep it only if the whip comes."
+  },
+  "behind_server_trophy_hitting_hand_low": {
+   "id": "pull_the_arm_back",
+   "text": "At the top, hold the shoulder back with your back muscles. Try it once exaggerated; keep it only if the whip comes."
+  },
+  "behind_server_trophy_toss_arm_straight": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "behind_server_trophy_toss_arm_vertical": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "contact_shoulders_stacked": {
+   "id": "service_line_whip",
+   "text": "Serve from the service line until the shoulder rolls over the ball, then move back."
+  },
+  "racket_drop_ball_front": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "racket_drop_ball_height": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "release_toss_arm_straight": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "release_toss_hand_eye_height": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "trophy_hitting_elbow_shoulder_line": {
+   "id": "pull_the_arm_back",
+   "text": "At the top, hold the shoulder back with your back muscles. Try it once exaggerated; keep it only if the whip comes."
+  },
+  "trophy_toss_arm_straight": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  },
+  "trophy_toss_arm_vertical": {
+   "id": "toss_spots",
+   "text": "Toss a few spots and leans; keep the pair that whips freest."
+  }
+ },
+ "schema": 1
+}

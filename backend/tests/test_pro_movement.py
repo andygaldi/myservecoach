@@ -390,6 +390,24 @@ async def test_a_pro_adds_movement_with_two_stretches_graded_features_and_the_pr
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("pro", [("carlos_alcaraz", ALCARAZ_HELD), ("ben_shelton", SHELTON_HELD)], ids=lambda p: p[0])
+async def test_leg_rows_come_after_every_arm_and_toss_row_in_each_stretch(pro):
+    """P7n part 2, the legs answer after-arm: knee angles, feet apart and hips over the front foot
+    sort after the other rows, each group keeping its own order."""
+    pro_id_, serves = pro
+    legs = {"front knee angle", "back knee angle", "feet apart", "hips over the front foot"}
+    body = (await _analyze(_body(serves[0], pro_id=pro_id_))).json()
+    for stretch in body["pro_comparison"]["movement"]["stretches"]:
+        names = [f["feature"] for f in stretch["features"]]
+        flags = [n in legs for n in names]
+        assert any(flags) and not all(flags)
+        assert flags == sorted(flags), f"a leg row sits before an arm row in {stretch['stretch']}: {names}"
+        feature_order = [f.name for f in mv.FEATURES]
+        for group in ([n for n in names if n in legs], [n for n in names if n not in legs and n != mv.TIMING_FEATURE]):
+            assert group == sorted(group, key=feature_order.index)
+
+
+@pytest.mark.asyncio
 async def test_without_a_pro_there_is_no_movement_and_a_pro_without_curves_for_the_view_adds_none(monkeypatch):
     plain = (await _analyze(_body(ALCARAZ_HELD[0]))).json()
     assert "pro_comparison" not in plain
