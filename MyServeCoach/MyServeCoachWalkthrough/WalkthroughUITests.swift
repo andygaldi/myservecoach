@@ -33,8 +33,14 @@ final class WalkthroughUITests: XCTestCase {
         button(containing: "Choose from Library").tap()
         try pickFirstLibraryVideo()
         marker("ANALYSIS start")
+        // waitForExistence checks about once a second, which would start the results caption up to
+        // a second after the results screen.
         let done = app.buttons["Done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 600), "Assessment results never appeared")
+        let deadline = Date().addingTimeInterval(600)
+        while !done.exists {
+            XCTAssertLessThan(Date(), deadline, "Assessment results never appeared")
+            pause(0.2)
+        }
         marker("ANALYSIS end")
 
         step("assessment-results")
