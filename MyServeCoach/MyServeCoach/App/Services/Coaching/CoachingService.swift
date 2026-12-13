@@ -91,9 +91,12 @@ struct CoachingResult: Codable, Sendable {
     let cues: [Cue]
     let summary: String?
     let phases: [PhaseDetection]
+    /// How the serve reads against the picked pro; `nil` for Standard, which sends no pro.
+    let proComparison: ProComparison?
 
     enum CodingKeys: String, CodingKey {
         case cues, summary, phases
+        case proComparison = "pro_comparison"
     }
 
     init(from decoder: any Decoder) throws {
@@ -101,12 +104,14 @@ struct CoachingResult: Codable, Sendable {
         cues = try container.decode([Cue].self, forKey: .cues)
         summary = try container.decodeIfPresent(String.self, forKey: .summary)
         phases = try container.decodeIfPresent([PhaseDetection].self, forKey: .phases) ?? []
+        proComparison = try container.decodeIfPresent(ProComparison.self, forKey: .proComparison)
     }
 
-    init(cues: [Cue], summary: String?, phases: [PhaseDetection] = []) {
+    init(cues: [Cue], summary: String?, phases: [PhaseDetection] = [], proComparison: ProComparison? = nil) {
         self.cues = cues
         self.summary = summary
         self.phases = phases
+        self.proComparison = proComparison
     }
 }
 
@@ -119,7 +124,8 @@ protocol CoachingServiceProtocol {
         detections: [[BackendDetection]]?,
         sessionId: String?,
         angle: RecordingAngle,
-        swing: SwingKind
+        swing: SwingKind,
+        proId: String?
     ) async throws -> CoachingResult
 }
 
@@ -135,10 +141,13 @@ final class LiveCoachingService: CoachingServiceProtocol {
         let sessionId: String?
         let view: String
         let swing: String
+        /// `nil` (Standard) is left out of the JSON, so the request is the one Standard always sent.
+        let proId: String?
 
         enum CodingKeys: String, CodingKey {
             case frames, detections, view, swing
             case sessionId = "session_id"
+            case proId = "pro_id"
         }
     }
 
@@ -155,7 +164,8 @@ final class LiveCoachingService: CoachingServiceProtocol {
         detections: [[BackendDetection]]? = nil,
         sessionId: String? = nil,
         angle: RecordingAngle = .openSide,
-        swing: SwingKind = .court
+        swing: SwingKind = .court,
+        proId: String? = nil
     ) async throws -> CoachingResult {
         var request = URLRequest(url: baseURL.appendingPathComponent("v1/analyze"))
         request.httpMethod = "POST"
@@ -163,7 +173,7 @@ final class LiveCoachingService: CoachingServiceProtocol {
         request.httpBody = try JSONEncoder().encode(
             RequestBody(
                 frames: frames, detections: detections, sessionId: sessionId, view: angle.apiValue,
-                swing: swing.apiValue
+                swing: swing.apiValue, proId: proId
             )
         )
 

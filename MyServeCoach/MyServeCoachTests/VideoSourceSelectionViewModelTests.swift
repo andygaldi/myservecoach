@@ -549,7 +549,9 @@ private actor MockProServeAnalyzing: ProServeAnalyzing {
         self.error = error
     }
 
-    func analyze(videoURL: URL, angle: RecordingAngle, swing: SwingKind) async throws -> [AssessmentServeResult] {
+    func analyze(
+        videoURL: URL, angle: RecordingAngle, swing: SwingKind, proId: String?
+    ) async throws -> [AssessmentServeResult] {
         wasCalled = true
         receivedAngle = angle
         receivedSwing = swing

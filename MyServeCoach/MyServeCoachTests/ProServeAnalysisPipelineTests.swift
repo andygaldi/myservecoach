@@ -34,7 +34,7 @@ struct ProServeAnalysisPipelineTests {
 
         func analyze(
             frames: [BackendFrame], detections: [[BackendDetection]]?, sessionId: String?, angle: RecordingAngle,
-            swing: SwingKind
+            swing: SwingKind, proId: String?
         ) async throws -> CoachingResult {
             await angles.record(angle)
             await swings.record(swing)

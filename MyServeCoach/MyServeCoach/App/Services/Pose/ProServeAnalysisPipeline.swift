@@ -16,7 +16,16 @@ struct AssessmentServeResult: Sendable {
 }
 
 protocol ProServeAnalyzing: Sendable {
-    func analyze(videoURL: URL, angle: RecordingAngle, swing: SwingKind) async throws -> [AssessmentServeResult]
+    func analyze(
+        videoURL: URL, angle: RecordingAngle, swing: SwingKind, proId: String?
+    ) async throws -> [AssessmentServeResult]
+}
+
+extension ProServeAnalyzing {
+    /// Standard: no pro to compare against.
+    func analyze(videoURL: URL, angle: RecordingAngle, swing: SwingKind) async throws -> [AssessmentServeResult] {
+        try await analyze(videoURL: videoURL, angle: angle, swing: swing, proId: nil)
+    }
 }
 
 enum ProServeAnalysisError: Error, Equatable {
@@ -54,7 +63,9 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
         let detections: [BackendDetection]
     }
 
-    func analyze(videoURL: URL, angle: RecordingAngle, swing: SwingKind) async throws -> [AssessmentServeResult] {
+    func analyze(
+        videoURL: URL, angle: RecordingAngle, swing: SwingKind, proId: String?
+    ) async throws -> [AssessmentServeResult] {
         let segments = try await videoSegmentationService.segmentVideo(at: videoURL, sessionId: nil, angle: angle)
         guard !segments.isEmpty else {
             throw ProServeAnalysisError.noSegmentsDetected
@@ -66,7 +77,8 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
 
         for (index, segment) in segments.enumerated() {
             let coaching = try await coachingService.analyze(
-                frames: segment.frames, detections: segment.detections, sessionId: nil, angle: angle, swing: swing
+                frames: segment.frames, detections: segment.detections, sessionId: nil, angle: angle, swing: swing,
+                proId: proId
             )
             coachingResults.append(coaching)
             pending += resolvePhaseFrames(from: coaching, in: segment, serveIndex: index, swing: swing)

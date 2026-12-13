@@ -24,6 +24,16 @@ Parts, built in order (see `specs/roadmap.md`): 1 roadmap edit (done), 2 profile
 6. `tools/pro_engine_grades.py` grades the held-out serves through `score_segment` with a pro set.
 7. Tests: `tests/test_pro_layer.py`, `tests/test_pro_engine_grades.py`.
 
+## Part 4 — Pro picker and match results (MYS-74)
+
+1. `backend/tools/export_app_pros.py` writes `MyServeCoach/MyServeCoach/App/Resources/ProProfiles.json` (pro id, name, per view and phase the median skeleton) from `backend/pros/*.json`; `tests/test_export_app_pros.py` fails when the committed file is stale. Bands and targets are not bundled: they return in each analysis response.
+2. `ProCatalog` reads that file. The Mimic picker (Pro 2D, Assessment workflow, beside the camera angle) lists Standard plus the pros with a profile for the angle. The pick is not saved across launches (Standard is the default each time); a pick the angle lacks counts as Standard. Set Goal shows no picker until part 5.
+3. `pro_id` goes on `/v1/analyze` only when a pro is picked. `CoachingResult.proComparison` decodes `pro_comparison`.
+4. `ServeSession.proId`, `GoalSession.proId` (nil by default; nothing sets the goal one yet) and `ServeResult.proComparisonJSON` persist the pick and each serve's comparison.
+5. `ProSessionSummary` takes the median over the session's serves per checkpoint and grades it from the returned bands. The results header names the pro and counts matches; `AssessmentProSection` shows one row per checkpoint (your median, the target, the gap and its direction, the grade).
+6. `ProSkeletonGeometry` scales the pro's phase skeleton to the player's torso and pins it at the player's mid-hip; `PhaseFrameOverlayView` draws it dashed. History rebuilds the same from the saved comparisons.
+7. Tests: `ProMimicTests`, `CoachingServiceRequestEncodingTests`, `tests/test_export_app_pros.py`.
+
 ## Part 6a — Movement layer (MYS-84)
 
 1. `app/engine/movement.py` places five events from the body with no ball or racket, so a shadow swing reads like a court serve: contact is the hitting wrist's highest frame; release is the last time before the toss wrist's peak that it rises past the nose; trophy pose is the front knee's deepest bend from release to contact; racket drop is the hitting forearm's furthest swing from vertical between trophy pose and contact; start is 0.4 s before release. An event that cannot be placed is None, and so is each event placed from it. The checkpoint detector (`phases.py`) is untouched.

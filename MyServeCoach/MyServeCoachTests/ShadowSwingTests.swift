@@ -167,7 +167,9 @@ struct ShadowSwingTests {
 private actor ShadowMockProServeAnalyzing: ProServeAnalyzing {
     private(set) var receivedSwing: SwingKind?
 
-    func analyze(videoURL: URL, angle: RecordingAngle, swing: SwingKind) async throws -> [AssessmentServeResult] {
+    func analyze(
+        videoURL: URL, angle: RecordingAngle, swing: SwingKind, proId: String?
+    ) async throws -> [AssessmentServeResult] {
         receivedSwing = swing
         return [AssessmentServeResult(serveIndex: 0, coaching: CoachingResult(cues: [], summary: nil))]
     }

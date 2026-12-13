@@ -29,8 +29,12 @@ struct AssessmentHistoryDetailView: View {
                     majorCount: presenter.majorCount,
                     minorCount: presenter.minorCount,
                     angleTitle: presenter.angleTitle,
-                    swingKind: presenter.swingKind
+                    swingKind: presenter.swingKind,
+                    proSummary: presenter.proSummary
                 )
+                if let proSummary = presenter.proSummary {
+                    AssessmentProSection(summary: proSummary)
+                }
                 AssessmentAggregateSection(rows: presenter.aggregatedCues)
                 ForEach(presenter.sections) { section in
                     AssessmentServeSectionView(section: section)

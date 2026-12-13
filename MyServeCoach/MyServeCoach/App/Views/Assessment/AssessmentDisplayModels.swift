@@ -27,6 +27,9 @@ struct AssessmentPhaseFrameDisplay: Identifiable {
     let detections: [BackendDetection]
     /// Cues this phase produced, in priority order.
     let cues: [AssessmentCueDisplay]
+    /// The picked pro's skeleton for this phase, placed over this frame; `nil` for Standard or
+    /// when the frame's own shoulders and hips were not seen.
+    var proSkeleton: [String: CGPoint]?
 
     var label: String { AssessmentPhaseConstants.label(for: phaseKey) }
 
@@ -82,7 +85,8 @@ enum AssessmentDisplayBuilder {
         summary: String?,
         cueDisplays: [AssessmentCueDisplay],
         decodedFrames: [DecodedPhaseFrame],
-        swingKind: SwingKind = .court
+        swingKind: SwingKind = .court,
+        proSkeletons: [String: [String: [Double]]]? = nil
     ) -> AssessmentServeSectionDisplay {
         let cuesByPhase = Dictionary(grouping: cueDisplays, by: \.phase)
 
@@ -93,7 +97,8 @@ enum AssessmentDisplayBuilder {
                 image: decoded.image,
                 frame: decoded.frame,
                 detections: decoded.detections,
-                cues: cuesByPhase[decoded.phaseKey] ?? []
+                cues: cuesByPhase[decoded.phaseKey] ?? [],
+                proSkeleton: proSkeleton(for: decoded, in: proSkeletons)
             )
         }
 
@@ -106,6 +111,13 @@ enum AssessmentDisplayBuilder {
             unpairedCues: cueDisplays.filter { !shownPhases.contains($0.phase) },
             swingKind: swingKind
         )
+    }
+
+    private static func proSkeleton(
+        for decoded: DecodedPhaseFrame, in proSkeletons: [String: [String: [Double]]]?
+    ) -> [String: CGPoint]? {
+        guard let joints = proSkeletons?[decoded.phaseKey], let frame = decoded.frame else { return nil }
+        return ProSkeletonGeometry.joints(joints, pinnedTo: frame)
     }
 
     /// Groups cues by `ruleId` across serves.

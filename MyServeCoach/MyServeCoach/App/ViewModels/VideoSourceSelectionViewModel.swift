@@ -23,6 +23,7 @@ final class VideoSourceSelectionViewModel {
     private(set) var pendingInputType: String = "imported"
     private(set) var pendingAngle: RecordingAngle = .openSide
     private(set) var pendingSwing: SwingKind = .court
+    private(set) var pendingProId: String?
 
     // Not persisted (unlike selectedMode) — resets to Assessment each visit. Only read when
     // selectedMode == .pro2D.
@@ -70,6 +71,29 @@ final class VideoSourceSelectionViewModel {
     // Read for Pro 2D Assessment and Set Goal; Lite has no shadow swing.
     var selectedSwing: SwingKind = .court
 
+    // Not saved across launches, like the swing: Standard is the default every time, so a pro is
+    // only compared against when picked for this session. Assessment only for now; Set Goal toward
+    // a pro is part 5.
+    var selectedProId: String?
+    let proCatalog: ProCatalog
+
+    /// The pros the Mimic picker lists beside Standard: those with a profile for the camera angle.
+    var availablePros: [ProProfile] { proCatalog.pros(for: selectedAngle) }
+
+    /// What the Mimic picker shows selected: the pick, or Standard when the angle has no profile
+    /// for it. Reading this never changes the stored pick, so returning to the angle restores it.
+    var mimicSelection: String? {
+        get { availablePros.first { $0.id == selectedProId }?.id }
+        set { selectedProId = newValue }
+    }
+
+    /// The pro this Assessment compares against, or `nil` for Standard. A pick that the current
+    /// camera angle has no profile for counts as Standard rather than being sent and refused.
+    var activeProId: String? {
+        guard selectedMode == .pro2D, selectedWorkflow == .assessment else { return nil }
+        return availablePros.first { $0.id == selectedProId }?.id
+    }
+
     private let exporter = LibraryVideoExporter()
     private let coordinator: PipelineCoordinator
     private let proPipeline: any ProServeAnalyzing
@@ -86,8 +110,10 @@ final class VideoSourceSelectionViewModel {
         proPipeline: any ProServeAnalyzing = ProServeAnalysisPipeline(),
         reencoder: any VideoReencoding = VideoReencoder(),
         permissionChecker: any PermissionChecking = PhotoLibraryPermissionChecker(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        proCatalog: ProCatalog = .bundled
     ) {
+        self.proCatalog = proCatalog
         self.coordinator = coordinator
         self.proPipeline = proPipeline
         self.reencoder = reencoder
@@ -200,10 +226,12 @@ final class VideoSourceSelectionViewModel {
         do {
             let angle = selectedAngle
             let swing = selectedSwing
-            let results = try await proPipeline.analyze(videoURL: analysisURL, angle: angle, swing: swing)
+            let proId = activeProId
+            let results = try await proPipeline.analyze(videoURL: analysisURL, angle: angle, swing: swing, proId: proId)
             pendingVideoURL = analysisURL
             pendingAngle = angle
             pendingSwing = swing
+            pendingProId = proId
             pendingInputType = inputType
             assessmentResults = results
             navigateToAssessmentResults = true
