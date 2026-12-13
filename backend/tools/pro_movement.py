@@ -75,14 +75,14 @@ def _per_point(stack: np.ndarray, error: np.ndarray) -> tuple[np.ndarray, np.nda
 UNTRUSTED_EVENTS: dict[str, tuple[str, ...]] = {"ben_shelton": ("racket_drop",)}
 
 
-def event_offsets(placed: list[tuple[list[Frame], mv.Events]], omit: tuple[str, ...] = ()) -> dict[str, float]:
+def event_offsets(placed: list[tuple[list[Frame], mv.Events, dict]], omit: tuple[str, ...] = ()) -> dict[str, float]:
     """Median seconds of each event from the toss release, over the serves that placed both, for the
     replay's pro timeline. An event fewer than MIN_PROFILE_SERVES serves placed is left out."""
     offsets: dict[str, float] = {}
     for name in mv.EVENTS:
         if name in omit:
             continue
-        values = [e.get(name) - e.release for _, e in placed if e.release is not None and e.get(name) is not None]
+        values = [e.get(name) - e.release for _, e, _ in placed if e.release is not None and e.get(name) is not None]
         if len(values) >= MIN_PROFILE_SERVES:
             offsets[name] = round(statistics.median(values), 4)
     return offsets
@@ -153,7 +153,7 @@ def pro_serves(labels: dict, view: str, fixtures_dir: Path) -> dict[str, dict[st
 def build_profiles(labels: dict, view: str, fixtures_dir: Path) -> tuple[dict[str, dict], dict[str, dict[str, list]]]:
     serves = pro_serves(labels, view, fixtures_dir)
     return {
-        pro_id(name): build_movement([f for _, f in groups["fit"]], UNTRUSTED_EVENTS.get(pro_id(name), ()))
+        pro_id(name): build_movement([f for _, f in groups["fit"]], omit_events=UNTRUSTED_EVENTS.get(pro_id(name), ()))
         for name, groups in serves.items()
     }, serves
 
