@@ -66,6 +66,13 @@ struct VideoSourceSelectionView: View {
                     }
                     .padding(.horizontal)
 
+                    if let credit = viewModel.mimicCredit {
+                        Text(credit)
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondaryText)
+                            .padding(.horizontal)
+                    }
+
                     VStack(spacing: 6) {
                         Picker("Swing", selection: $viewModel.selectedSwing) {
                             ForEach(SwingKind.allCases) { swing in

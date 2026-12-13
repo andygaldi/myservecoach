@@ -26,13 +26,21 @@ PROS_DIR = REPO / "backend" / "pros"
 APP_FILE = REPO / "MyServeCoach" / "MyServeCoach" / "App" / "Resources" / "ProProfiles.json"
 
 
+def credit_line(credit: dict) -> str:
+    """The attribution a profile built on a dataset carries, as the app shows it."""
+    return f"{credit['source']}, {credit['authors']}, {credit['license']}"
+
+
 def build(pros_dir: Path = PROS_DIR) -> dict:
+    """Pros with court-level footage first (Alcaraz, Shelton), then the dataset's pros, each group
+    by name, so the picker leads with the pros whose whole serve is measured."""
+    profiles = [json.loads(path.read_text()) for path in pros_dir.glob("*.json")]
     pros = []
-    for path in sorted(pros_dir.glob("*.json")):
-        profile = json.loads(path.read_text())
+    for profile in sorted(profiles, key=lambda p: ("credit" in p, p["name"])):
         pros.append({
             "id": profile["pro_id"],
             "name": profile["name"],
+            **({"credit": credit_line(profile["credit"])} if "credit" in profile else {}),
             "views": {
                 view: {
                     "skeleton": {phase: sk["joints"] for phase, sk in data["skeleton"].items()},

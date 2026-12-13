@@ -114,11 +114,41 @@ struct ProMimicTests {
 
     // MARK: - Picker's list
 
-    @Test("the bundled catalog offers Alcaraz and Shelton behind the server and no one open side")
+    @Test("the bundled catalog leads with Shelton and Alcaraz, then the US Open pros, behind the server only")
     func bundledCatalogListsProsByAngle() {
         let catalog = ProCatalog.bundled
-        #expect(catalog.pros(for: .behindServer).map(\.name) == ["Ben Shelton", "Carlos Alcaraz"])
+        let behind = catalog.pros(for: .behindServer)
+        #expect(behind.prefix(2).map(\.name) == ["Ben Shelton", "Carlos Alcaraz"])
+        #expect(behind.prefix(2).allSatisfy { $0.credit == nil })
+        #expect(behind.count > 2)
+        #expect(behind.dropFirst(2).allSatisfy { $0.credit != nil })
         #expect(catalog.pros(for: .openSide).isEmpty)
+    }
+
+    @Test("a US Open pro's credit names the dataset, its authors and the licence")
+    func datasetProsCarryTheirCredit() throws {
+        let pro = try #require(ProCatalog.bundled.pros.first { $0.credit != nil })
+        let credit = try #require(pro.credit)
+        #expect(credit.contains("2024 US Open 3D serve dataset"))
+        #expect(credit.contains("Wang et al., University of Virginia"))
+        #expect(credit.contains("CC BY 4.0"))
+    }
+
+    @Test("the picker says where a dataset pro's comparison starts and credits its authors; Standard and court pros say nothing")
+    func pickerCreditLine() throws {
+        let vm = makeSelectionVM(RecordingProAnalyzer())
+        #expect(vm.mimicCredit == nil)
+        vm.mimicSelection = "carlos_alcaraz"
+        #expect(vm.mimicCredit == nil)
+
+        let dataset = try #require(ProCatalog.bundled.pros.first { $0.credit != nil })
+        vm.mimicSelection = dataset.id
+        let line = try #require(vm.mimicCredit)
+        #expect(line.hasPrefix("Compared from the toss release on."))
+        #expect(line.contains("Wang et al., University of Virginia"))
+
+        vm.selectedAngle = .openSide
+        #expect(vm.mimicCredit == nil)
     }
 
     @Test("every bundled pro carries a skeleton for each phase the results draw")
@@ -173,7 +203,8 @@ struct ProMimicTests {
     func mimicListFollowsTheAngle() async {
         let analyzer = RecordingProAnalyzer()
         let vm = makeSelectionVM(analyzer)
-        #expect(vm.availablePros.map(\.id) == ["ben_shelton", "carlos_alcaraz"])
+        #expect(vm.availablePros.map(\.id) == ProCatalog.bundled.pros(for: .behindServer).map(\.id))
+        #expect(vm.availablePros.prefix(2).map(\.id) == ["ben_shelton", "carlos_alcaraz"])
         vm.mimicSelection = "ben_shelton"
 
         vm.selectedAngle = .openSide

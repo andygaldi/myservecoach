@@ -61,3 +61,12 @@ Parts, built in order (see `specs/roadmap.md`): 1 roadmap edit (done), 2 profile
 5. No change to `rules.json`, the checkpoints, Standard cues, Lite or responses without a pro.
 6. Tests: `tests/test_pro_movement.py`.
 
+
+## Part 7 — US Open pros (MYS-97)
+
+1. `backend/tools/us_open_pros.py` reads the 2024 US Open dataset through `us_open_serves.py` (levelled behind-the-server projection, left-handers mirrored) and writes one `backend/pros/<pro_id>.json` per pro with 30 or more grade-3 serves that read cleanly (keypoint file present, arm labels not swapped, no knee folded past 60 degrees). A pro that already has a court-level profile (Alcaraz) is left as it is: court footage reaches before the toss, which the dataset's does not.
+2. Positions: only the 5 checkpoints that agreed with Alcaraz's court-level clips in MYSE-74 (`AGREED_RULES`): release toss arm straight, release toss hand-eye height, trophy toss arm straight, trophy toss arm vertical, contact shoulder angle. Trophy hitting elbow-to-torso and contact left hip angle are left out. Bands are `pro_profile.make_bands`; the one-frame error is read at the dataset's 60 poses a second (1/30 s).
+3. Movement: part 6a's `place_events` and features on the same projection, over `release_to_trophy_pose` and `trophy_pose_to_contact` (`movement.RELEASE_STRETCHES`). No start stretch: 117 of 3,336 US Open clips cover the 0.4 s before the toss. `release_to_trophy_pose` is new in the engine: a stretch from the release to trophy pose, resampled to 21 points like the others; features that part 6a2 grade at trophy pose are graded there too, and the release to trophy pose time rides on it (`movement.timing_stretch`). A court-level profile still carries the time on `start_to_trophy_pose`.
+4. Every fifth serve (file-name order) is held out of every number and graded against its own profile in the report.
+5. Credit: each profile has a `credit` block (dataset, authors, paper, URL, licence); `export_app_pros.py` ships it as one line, and the Mimic picker shows "Compared from the toss release on. Data: ..." under a dataset pro's name. The picker lists Shelton and Alcaraz first, then the dataset pros by name.
+6. Tests: `tests/test_us_open_pros.py`, a case in `tests/test_export_app_pros.py`, and `ProMimicTests` in the app.
