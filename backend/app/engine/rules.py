@@ -18,6 +18,7 @@ from app.engine.angles import (
     MIN_CONFIDENCE,
 )
 from app.engine.context import DEFAULT_CONTEXT
+from app.engine.drills import drill_for_rule
 from app.engine.phases import bbox_center, pick_toss_ball
 
 _RULES_PATH = Path(__file__).parent.parent.parent / "rules.json"
@@ -270,6 +271,7 @@ def evaluate_rules(
         if value is None:
             continue
         if not _passes(value, rule):
+            drill = drill_for_rule(rule.id)
             cues.append(Cue(
                 rule_id=rule.id,
                 phase=rule.phase,
@@ -282,5 +284,7 @@ def evaluate_rules(
                 threshold=rule.threshold,
                 threshold_min=rule.threshold_min,
                 threshold_max=rule.threshold_max,
+                drill_id=drill[0] if drill else None,
+                drill=drill[1] if drill else None,
             ))
     return cues

@@ -103,6 +103,9 @@ struct AssessmentAggregateSection: View {
                             Text(row.subtitle)
                                 .font(.caption)
                                 .foregroundStyle(Theme.secondaryText)
+                            if let drill = row.drill {
+                                DrillLine(text: drill)
+                            }
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -184,9 +187,24 @@ struct CueRowView: View {
                         .foregroundStyle(Theme.secondaryText)
                         .monospacedDigit()
                 }
+                if let drill = cue.drill {
+                    DrillLine(text: drill)
+                }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A drill under a cue: one line of secondary text, shared by results, history and Set Goal.
+struct DrillLine: View {
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "figure.tennis")
+            .font(.caption)
+            .foregroundStyle(Theme.secondaryText)
+            .labelStyle(.titleAndIcon)
     }
 }
 
