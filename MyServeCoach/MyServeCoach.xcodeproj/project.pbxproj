@@ -14,11 +14,19 @@
 			remoteGlobalIDString = 6549047E2F8594C50003D0D3;
 			remoteInfo = MyServeCoach;
 		};
+		654904C72F85E0000003D0D3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 654904772F8594C50003D0D3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6549047E2F8594C50003D0D3;
+			remoteInfo = MyServeCoach;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		6549047F2F8594C50003D0D3 /* MyServeCoach.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MyServeCoach.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		654904B52F85D7440003D0D3 /* MyServeCoachTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MyServeCoachTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		654904C12F85E0000003D0D3 /* MyServeCoachWalkthrough.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MyServeCoachWalkthrough.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -30,6 +38,11 @@
 		654904B62F85D7440003D0D3 /* MyServeCoachTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MyServeCoachTests;
+			sourceTree = "<group>";
+		};
+		654904C22F85E0000003D0D3 /* MyServeCoachWalkthrough */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MyServeCoachWalkthrough;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -49,6 +62,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		654904C42F85E0000003D0D3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -57,6 +77,7 @@
 			children = (
 				654904812F8594C50003D0D3 /* MyServeCoach */,
 				654904B62F85D7440003D0D3 /* MyServeCoachTests */,
+				654904C22F85E0000003D0D3 /* MyServeCoachWalkthrough */,
 				654904802F8594C50003D0D3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -66,6 +87,7 @@
 			children = (
 				6549047F2F8594C50003D0D3 /* MyServeCoach.app */,
 				654904B52F85D7440003D0D3 /* MyServeCoachTests.xctest */,
+				654904C12F85E0000003D0D3 /* MyServeCoachWalkthrough.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -118,6 +140,29 @@
 			productReference = 654904B52F85D7440003D0D3 /* MyServeCoachTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		654904C02F85E0000003D0D3 /* MyServeCoachWalkthrough */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 654904C82F85E0000003D0D3 /* Build configuration list for PBXNativeTarget "MyServeCoachWalkthrough" */;
+			buildPhases = (
+				654904C32F85E0000003D0D3 /* Sources */,
+				654904C42F85E0000003D0D3 /* Frameworks */,
+				654904C52F85E0000003D0D3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				654904C62F85E0000003D0D3 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				654904C22F85E0000003D0D3 /* MyServeCoachWalkthrough */,
+			);
+			name = MyServeCoachWalkthrough;
+			packageProductDependencies = (
+			);
+			productName = MyServeCoachWalkthrough;
+			productReference = 654904C12F85E0000003D0D3 /* MyServeCoachWalkthrough.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -132,6 +177,10 @@
 						CreatedOnToolsVersion = 26.4;
 					};
 					654904B42F85D7440003D0D3 = {
+						CreatedOnToolsVersion = 26.4;
+						TestTargetID = 6549047E2F8594C50003D0D3;
+					};
+					654904C02F85E0000003D0D3 = {
 						CreatedOnToolsVersion = 26.4;
 						TestTargetID = 6549047E2F8594C50003D0D3;
 					};
@@ -153,6 +202,7 @@
 			targets = (
 				6549047E2F8594C50003D0D3 /* MyServeCoach */,
 				654904B42F85D7440003D0D3 /* MyServeCoachTests */,
+				654904C02F85E0000003D0D3 /* MyServeCoachWalkthrough */,
 			);
 		};
 /* End PBXProject section */
@@ -166,6 +216,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		654904B32F85D7440003D0D3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		654904C52F85E0000003D0D3 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -189,6 +246,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		654904C32F85E0000003D0D3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -196,6 +260,11 @@
 			isa = PBXTargetDependency;
 			target = 6549047E2F8594C50003D0D3 /* MyServeCoach */;
 			targetProxy = 654904B92F85D7440003D0D3 /* PBXContainerItemProxy */;
+		};
+		654904C62F85E0000003D0D3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6549047E2F8594C50003D0D3 /* MyServeCoach */;
+			targetProxy = 654904C72F85E0000003D0D3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -433,6 +502,44 @@
 			};
 			name = Release;
 		};
+		654904C92F85E0000003D0D3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ArcherSoftware.MyServeCoachWalkthrough;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = MyServeCoach;
+			};
+			name = Debug;
+		};
+		654904CA2F85E0000003D0D3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ArcherSoftware.MyServeCoachWalkthrough;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = MyServeCoach;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -459,6 +566,15 @@
 			buildConfigurations = (
 				654904BC2F85D7440003D0D3 /* Debug */,
 				654904BD2F85D7440003D0D3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		654904C82F85E0000003D0D3 /* Build configuration list for PBXNativeTarget "MyServeCoachWalkthrough" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				654904C92F85E0000003D0D3 /* Debug */,
+				654904CA2F85E0000003D0D3 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

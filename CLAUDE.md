@@ -95,6 +95,17 @@ Print Vision results to the console early on for pose debugging.
 
 A job skipped this way reports as passing, so a docs-only pull request runs no macOS job. `workflow_dispatch` runs every job. A pull request is ready to merge when every job that ran passes.
 
+## Walkthrough video
+
+The README plays a short video of the app, refreshed at each release. `scripts/walkthrough.sh` makes it on this Mac: it creates a throwaway iPhone 17 Pro Simulator (iOS 26.4, light mode, 9:41 status bar), starts the backend from `backend/.venv` on port 8000, adds a behind-the-server clip from the git-ignored `backend/tools/calibration_data` to Photos, records the screen while the `MyServeCoachWalkthrough` UI test taps through the app, then edits the recording with Homebrew ffmpeg (captions, the analysis wait cut to about 2 s, under 10 MB). Run it with `scripts/walkthrough.sh --pr <number>` to attach the result to a pull request, which needs gh 2.99 or later.
+
+- The `MyServeCoachWalkthrough` scheme is not run by CI or `scripts/verify.sh`. It needs the backend and a clip in Photos, so run it only through the script.
+- `BackendConfig.swift` must hold this Mac's address; the script checks it and stops if it does not match.
+- Clips never enter git. Only the behind-the-server clips are used for the public video, because the open-side ones show a face.
+- The Simulator cannot film Record New, Set Goal live coaching or Lite analysis (Apple's body-pose request fails there); the closing caption says they are iPhone only.
+- If the test's taps break after a UI change, fix them in `MyServeCoachWalkthrough/WalkthroughUITests.swift`. The script reads its `WALKTHROUGH-STEP` lines to place captions.
+- The release skill runs this at each release when app code changed.
+
 ## Loop-based Development
 
 Features are built using a four-skill loop:
