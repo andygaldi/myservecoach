@@ -150,7 +150,8 @@ set -m
 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RAW" >"$WORK/record.log" 2>&1 &
 RECORD_PID=$!
 set +m
-for _ in $(seq 1 30); do grep -q "Recording started" "$WORK/record.log" && break; sleep 0.5; done
+# Captions are placed relative to RECORD_START, so each poll's delay would move every caption.
+for _ in $(seq 1 150); do grep -q "Recording started" "$WORK/record.log" && break; sleep 0.1; done
 grep -q "Recording started" "$WORK/record.log" || die "Recording did not start."
 RECORD_START="$(now)"
 
@@ -170,6 +171,13 @@ RECORD_PID=""
 [[ "$TEST_STATUS" -eq 0 ]] || die "The walkthrough test failed (status $TEST_STATUS); see output above."
 
 echo "==> Editing the video"
+# The recorder stores each frame's decode time seconds before its presentation time. When two
+# frames share a presentation time, ffmpeg stops trusting presentation times and uses decode
+# times for the rest of the file, so every later frame plays seconds early: captions trail their
+# screens and the video ends on the Simulator's home screen. Matroska keeps only presentation
+# times, so a stream copy into it keeps every frame at the time it was shown.
+REC="$WORK/raw.mkv"
+ffmpeg -y -loglevel error -i "$RAW" -c copy "$REC" || die "Could not copy the recording to $REC."
 # Marker times become seconds into the recording.
 awk -v start="$RECORD_START" '{ $1 = sprintf("%.3f", $1 - start); print }' "$MARKERS" >"$WORK/offsets.txt"
 TOTAL="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RAW")"
@@ -209,7 +217,7 @@ shift_time() { awk -v t="$1" -v f="$cut_from" -v c="$cut_to" -v r="$removed" -v 
 # The video ends 2.5 s after the closing step starts: the test's last pause. After that the test
 # exits and the Simulator shows its home screen.
 edited_total="$(shift_time "$(offset_of end)" | awk '{print $1 + 2.5}')"
-INPUTS=(-i "$RAW")
+INPUTS=(-i "$REC")
 FILTER="[0:v]split=2[a][b];[a]trim=start=$lead:end=$cut_from,setpts=PTS-STARTPTS[v1];[b]trim=start=$cut_to,setpts=PTS-STARTPTS[v2];"
 FILTER+="[v1][v2]concat=n=2:v=1:a=0,fps=24,scale=540:1174:flags=lanczos,pad=540:1294:0:0:0x122033[base];"
 LABEL="base"
