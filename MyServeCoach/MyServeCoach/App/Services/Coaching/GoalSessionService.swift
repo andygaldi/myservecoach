@@ -2,7 +2,7 @@ import Foundation
 
 protocol GoalSessionServicing: Sendable {
     func uploadChunk(
-        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, proId: String?, isFinal: Bool
+        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, proId: String?, racket: Bool, isFinal: Bool
     ) async throws -> [GoalChunkResult]
 }
 
@@ -22,7 +22,7 @@ final class LiveGoalSessionService: GoalSessionServicing {
     }
 
     func uploadChunk(
-        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, proId: String?, isFinal: Bool
+        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, proId: String?, racket: Bool, isFinal: Bool
     ) async throws -> [GoalChunkResult] {
         var components = URLComponents(
             url: baseURL.appendingPathComponent("v1/goal/session/chunk"), resolvingAgainstBaseURL: false
@@ -37,6 +37,10 @@ final class LiveGoalSessionService: GoalSessionServicing {
         ]
         if let proId {
             components.queryItems?.append(URLQueryItem(name: "pro_id", value: proId))
+        }
+        // Only a movement goal reads it: trophy pose to contact in a shadow swing needs a racket.
+        if racket {
+            components.queryItems?.append(URLQueryItem(name: "racket", value: "true"))
         }
         var request = URLRequest(url: components.url!)
         request.httpMethod = "POST"

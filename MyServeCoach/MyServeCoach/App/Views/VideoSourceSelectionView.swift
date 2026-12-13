@@ -90,6 +90,13 @@ struct VideoSourceSelectionView: View {
                         }
                     }
                     .padding(.horizontal)
+
+                    if viewModel.asksAboutRacket {
+                        Toggle("Racket in hand", isOn: $viewModel.swingWithRacket)
+                            .font(.subheadline)
+                            .tint(Theme.primary)
+                            .padding(.horizontal)
+                    }
                 }
 
                 VStack(spacing: 16) {
@@ -169,6 +176,7 @@ struct VideoSourceSelectionView: View {
                 GoalSelectionView(
                     angle: viewModel.selectedAngle, swing: viewModel.selectedSwing,
                     pro: viewModel.proCatalog.pro(id: viewModel.activeProId), proCatalog: viewModel.proCatalog,
+                    movementGoals: viewModel.movementGoals,
                     onGoalSelected: viewModel.selectGoal
                 )
             }
@@ -176,6 +184,7 @@ struct VideoSourceSelectionView: View {
                 if let goal = viewModel.selectedGoal {
                     SetGoalRecordingView(
                         goal: goal, swing: viewModel.selectedSwing, proId: viewModel.selectedGoalProId,
+                        racket: viewModel.swingWithRacket,
                         onDone: viewModel.dismissSetGoalSession
                     )
                 }

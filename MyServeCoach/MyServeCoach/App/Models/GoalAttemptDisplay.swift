@@ -14,6 +14,8 @@ struct GoalAttemptDisplay: Identifiable, Sendable {
     var stillImage: UIImage?
     /// The serve's poses and events from the backend, kept until the clip is cut.
     let replayPayload: GoalReplayPayload?
+    /// The pro the serve was read against, whose moving skeleton the replay plays beside the clip.
+    let proComparison: ProComparison?
     /// The kept replay clip, set once it is cut from the assembled session video.
     var clip: ServeClip?
 
@@ -25,9 +27,11 @@ struct GoalAttemptDisplay: Identifiable, Sendable {
         cue: Cue? = nil,
         measured: Bool = true,
         stillImage: UIImage? = nil,
-        replayPayload: GoalReplayPayload? = nil
+        replayPayload: GoalReplayPayload? = nil,
+        proComparison: ProComparison? = nil
     ) {
         self.replayPayload = replayPayload
+        self.proComparison = proComparison
         self.segmentIndex = segmentIndex
         self.passed = passed
         self.spokenCue = spokenCue

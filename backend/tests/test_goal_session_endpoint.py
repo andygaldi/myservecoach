@@ -377,3 +377,31 @@ async def test_shadow_chunk_phase_frame_draws_no_ball_box(tmp_path):
             labels[swing] = {d["label"] for d in response.json()["results"][0]["phase_frame"]["detections"]}
 
     assert labels == {"court": {"ball", "racket"}, "shadow": {"racket"}}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "query,status",
+    [
+        ("goal_rule_id=move_like_start_to_trophy_pose&pro_id=carlos_alcaraz&swing=shadow", 200),
+        ("goal_rule_id=move_like_trophy_pose_to_contact&pro_id=carlos_alcaraz&swing=shadow", 400),
+        ("goal_rule_id=move_like_trophy_pose_to_contact&pro_id=carlos_alcaraz&swing=shadow&racket=true", 200),
+        ("goal_rule_id=move_like_trophy_pose_to_contact&pro_id=carlos_alcaraz", 200),
+        ("goal_rule_id=move_like_start_to_trophy_pose", 400),
+        ("goal_rule_id=move_like_start_to_trophy_pose&pro_id=novak_djokovic", 400),
+    ],
+)
+async def test_chunk_accepts_a_move_like_goal_only_where_the_pro_and_racket_allow_it(tmp_path, query, status):
+    # P7i part 6c: a movement goal needs a pro whose profile holds the stretch, and a shadow swing
+    # reaches contact only with a racket in hand (MYS-88).
+    video_path = tmp_path / "clip.mp4"
+    _make_video(video_path, num_frames=90)
+    _override(_wrist_ys_with_single_peak(count=30, peak_index=3))
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            f"/v1/goal/session/chunk?session_id=s11&{query}&stride=3&is_final=true&view=behind_server",
+            content=video_path.read_bytes(),
+        )
+
+    assert response.status_code == status

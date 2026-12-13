@@ -1,7 +1,10 @@
 from app.engine.context import DEFAULT_CONTEXT, ServeContext
-from app.models import AnalyzeResponse, Detection, Frame, GoalResult, PhaseDetection, ServePhase
+from app.models import AnalyzeResponse, Detection, Frame, GoalResult, PhaseDetection, ProComparison, ServePhase
 from app.engine.goal_cues import directional_spoken_cue, pro_gap_spoken_cue
 from app.engine.phases import detect_phases
+from app.engine.movement_goals import (
+    END_PHASE, GOAL_VIEW, RACKET_STRETCH, graded_features, is_movement_goal, largest_gap_cue, passed as stretch_passed, stretch_of,
+)
 from app.engine.pros import PROFILES, compare_to_pro, in_band, validate_pro
 from app.engine.rules import RULE_IDS, RULES_BY_ID, compute_rule_value, evaluate_rules, skipped_in_shadow
 
@@ -19,12 +22,31 @@ class UnknownGoalRuleId(ValueError):
 def validate_goal_rule_id(goal_rule_id: str, context: ServeContext) -> None:
     """Reject a goal that names no rule, or a rule of another view: it would never fire in this
     view and so read as a pass. Every endpoint that accepts a goal calls this before doing work."""
+    if is_movement_goal(goal_rule_id):
+        _validate_movement_goal(goal_rule_id, context)
+        return
     if goal_rule_id not in RULE_IDS:
         raise UnknownGoalRuleId(f"unknown goal_rule_id: {goal_rule_id!r}")
     if RULES_BY_ID[goal_rule_id].view != context.view:
         raise UnknownGoalRuleId(f"goal_rule_id {goal_rule_id!r} does not apply to view {context.view!r}")
     if context.shadow and skipped_in_shadow(RULES_BY_ID[goal_rule_id]):
         raise UnknownGoalRuleId(f"goal_rule_id {goal_rule_id!r} needs the ball, so it does not apply to a shadow swing")
+
+
+def _validate_movement_goal(goal_rule_id: str, context: ServeContext) -> None:
+    """A movement goal names a stretch the picked pro's profile holds for this view. It needs a pro,
+    and a shadow swing reaches contact only with a racket."""
+    stretch = stretch_of(goal_rule_id)
+    if stretch is None:
+        raise UnknownGoalRuleId(f"unknown goal_rule_id: {goal_rule_id!r}")
+    if context.pro is None:
+        raise UnknownGoalRuleId(f"goal_rule_id {goal_rule_id!r} needs a pro_id: it moves like a pro")
+    validate_pro(context)
+    movement = PROFILES[context.pro]["views"][context.view].get("movement")
+    if context.view != GOAL_VIEW or movement is None or stretch not in movement["stretches"]:
+        raise UnknownGoalRuleId(f"pro_id {context.pro!r} has no {stretch!r} stretch for view {context.view!r}")
+    if context.shadow and stretch == RACKET_STRETCH and not context.racket:
+        raise UnknownGoalRuleId(f"goal_rule_id {goal_rule_id!r} needs a racket in hand in a shadow swing")
 
 
 def without_ball(detections: list[list[Detection]] | None) -> list[list[Detection]] | None:
@@ -51,6 +73,26 @@ def _unmeasured_cue(rule_metric: str, noun: str) -> str:
     if rule_metric.startswith("ball"):
         return "Couldn't see the ball — keep it in view."
     return f"Couldn't read that {noun} — keep your whole body in view."
+
+
+def _movement_goal_result(goal_rule_id: str, comparison: ProComparison, context: ServeContext) -> GoalResult:
+    """A movement goal passes when every graded feature of its stretch is inside the pro's match
+    band. A stretch the clip did not cover or no graded feature read is unmeasured, not a miss."""
+    stretch_name = stretch_of(goal_rule_id)
+    movement = comparison.movement
+    stretch = next((s for s in movement.stretches if s.stretch == stretch_name), None) if movement else None
+    phase = ServePhase(END_PHASE[stretch_name])
+    if stretch is None or not graded_features(stretch):
+        return GoalResult(
+            passed=False, measured=False, phase=phase,
+            spoken_cue=(
+                f"Couldn't read that {'swing' if context.shadow else 'serve'} — start recording a second "
+                "before the toss and keep your whole body in view."
+            ),
+        )
+    if stretch_passed(stretch):
+        return GoalResult(passed=True, spoken_cue=_GOAL_PASS_MESSAGE[context.swing], phase=phase)
+    return GoalResult(passed=False, spoken_cue=largest_gap_cue(stretch, comparison.name), phase=phase)
 
 
 def score_segment(
@@ -103,8 +145,12 @@ def score_segment(
     trophy_detected = phase_frames.get(ServePhase.trophy_pose) is not None
     summary = _CLEAN_SERVE_SUMMARY[context.swing] if (not cues and trophy_detected) else None
 
+    pro_comparison = compare_to_pro(phase_frames, phase_detections, context, frames) if context.pro else None
+
     goal_result = None
-    if goal_rule_id is not None:
+    if goal_rule_id is not None and is_movement_goal(goal_rule_id):
+        goal_result = _movement_goal_result(goal_rule_id, pro_comparison, context)
+    elif goal_rule_id is not None:
         firing = next((c for c in cues if c.rule_id == goal_rule_id), None)
         goal_rule = RULES_BY_ID[goal_rule_id]
         measured = firing is not None or (
@@ -141,7 +187,6 @@ def score_segment(
             cue=None if passed else firing,
         )
 
-    pro_comparison = compare_to_pro(phase_frames, phase_detections, context, frames) if context.pro else None
     return AnalyzeResponse(
         cues=cues, summary=summary, phases=phases, goal_result=goal_result, pro_comparison=pro_comparison
     )

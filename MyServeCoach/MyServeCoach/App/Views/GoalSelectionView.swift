@@ -6,16 +6,18 @@ struct GoalSelectionView: View {
     /// The picked pro, or `nil` for Standard. A goal the pro has a target for shows it under the name.
     var pro: ProProfile?
     var proCatalog: ProCatalog = .bundled
+    /// "Move like <pro>" goals, listed above the angle's own goals; empty for Standard.
+    var movementGoals: [GoalDefinition] = []
     var onGoalSelected: (GoalDefinition) -> Void
 
     var body: some View {
-        List(GoalCatalog.goals(for: angle, swing: swing)) { goal in
+        List(movementGoals + GoalCatalog.goals(for: angle, swing: swing)) { goal in
             Button(action: { onGoalSelected(goal) }) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(goal.displayName)
                         .font(.displayHeadline)
                         .foregroundStyle(Theme.text)
-                    Text(goal.phase)
+                    Text(goal.isMovement ? "movement" : goal.phase)
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
                     if let pro, let target = proCatalog.goalTarget(proId: pro.id, angle: angle, ruleId: goal.ruleId) {

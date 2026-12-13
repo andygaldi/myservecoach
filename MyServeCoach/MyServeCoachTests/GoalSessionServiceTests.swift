@@ -32,7 +32,7 @@ struct GoalSessionServiceTests {
         defer { try? FileManager.default.removeItem(at: videoURL) }
 
         let results = try await service.uploadChunk(
-            fileURL: videoURL, sessionId: "abc-123", goalRuleId: "release_toss_arm_straight", angle: .openSide, swing: .court, proId: nil, isFinal: true
+            fileURL: videoURL, sessionId: "abc-123", goalRuleId: "release_toss_arm_straight", angle: .openSide, swing: .court, proId: nil, racket: false, isFinal: true
         )
 
         #expect(results.count == 1)
@@ -62,7 +62,7 @@ struct GoalSessionServiceTests {
 
         _ = try await service.uploadChunk(
             fileURL: videoURL, sessionId: "abc-123", goalRuleId: "behind_server_racket_drop_ball_left_right",
-            angle: .behindServer, swing: .court, proId: nil, isFinal: false
+            angle: .behindServer, swing: .court, proId: nil, racket: false, isFinal: false
         )
 
         let requestURL = try #require(StubURLProtocol.lastURL(for: baseURL))
@@ -79,7 +79,7 @@ struct GoalSessionServiceTests {
         for proId in ["carlos_alcaraz", nil] as [String?] {
             _ = try await service.uploadChunk(
                 fileURL: videoURL, sessionId: "abc-123", goalRuleId: "behind_server_trophy_hitting_elbow_torso",
-                angle: .behindServer, swing: .court, proId: proId, isFinal: false
+                angle: .behindServer, swing: .court, proId: proId, racket: false, isFinal: false
             )
             let requestURL = try #require(StubURLProtocol.lastURL(for: baseURL))
             let queryItems = try #require(URLComponents(url: requestURL, resolvingAgainstBaseURL: false)?.queryItems)
@@ -95,7 +95,7 @@ struct GoalSessionServiceTests {
 
         await #expect(throws: ProUploadError.self) {
             _ = try await service.uploadChunk(
-                fileURL: videoURL, sessionId: "abc-123", goalRuleId: "release_toss_arm_straight", angle: .openSide, swing: .court, proId: nil, isFinal: false
+                fileURL: videoURL, sessionId: "abc-123", goalRuleId: "release_toss_arm_straight", angle: .openSide, swing: .court, proId: nil, racket: false, isFinal: false
             )
         }
     }

@@ -63,6 +63,10 @@
        "target": 16.1569
       }
      },
+     "movement_stretches": [
+      "start_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -375,6 +379,10 @@
        "target": 4.2364
       }
      },
+     "movement_stretches": [
+      "start_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -672,6 +680,10 @@
        "target": 9.2785
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -973,6 +985,10 @@
        "target": 29.9554
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -1274,6 +1290,10 @@
        "target": 18.9152
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -1575,6 +1595,10 @@
        "target": 9.0441
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -1876,6 +1900,10 @@
        "target": 4.8541
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -2177,6 +2205,10 @@
        "target": 11.7382
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -2478,6 +2510,10 @@
        "target": 8.8915
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -2779,6 +2815,10 @@
        "target": 6.5807
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -3080,6 +3120,10 @@
        "target": 32.4629
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -3381,6 +3425,10 @@
        "target": 9.4637
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -3682,6 +3730,10 @@
        "target": 11.063
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -3983,6 +4035,10 @@
        "target": 32.453
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -4284,6 +4340,10 @@
        "target": 7.619
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -4585,6 +4645,10 @@
        "target": 14.7868
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -4886,6 +4950,10 @@
        "target": 3.7206
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -5187,6 +5255,10 @@
        "target": 8.6417
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -5488,6 +5560,10 @@
        "target": 7.4645
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -5789,6 +5865,10 @@
        "target": 11.8419
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -6090,6 +6170,10 @@
        "target": 10.0727
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -6391,6 +6475,10 @@
        "target": 18.5588
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -6692,6 +6780,10 @@
        "target": 8.2972
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -6993,6 +7085,10 @@
        "target": 20.5588
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -7294,6 +7390,10 @@
        "target": 11.2537
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -7595,6 +7695,10 @@
        "target": 18.9219
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -7896,6 +8000,10 @@
        "target": 2.4748
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -8197,6 +8305,10 @@
        "target": 16.4317
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -8498,6 +8610,10 @@
        "target": 6.4507
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -8799,6 +8915,10 @@
        "target": 2.5693
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -9100,6 +9220,10 @@
        "target": 26.0915
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -9401,6 +9525,10 @@
        "target": 20.78
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -9702,6 +9830,10 @@
        "target": 8.0031
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -10003,6 +10135,10 @@
        "target": 9.8917
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -10304,6 +10440,10 @@
        "target": 11.7027
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -10605,6 +10745,10 @@
        "target": 10.245
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -10906,6 +11050,10 @@
        "target": 10.2796
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -11207,6 +11355,10 @@
        "target": 15.3926
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -11508,6 +11660,10 @@
        "target": 7.4373
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -11809,6 +11965,10 @@
        "target": 3.6206
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -12110,6 +12270,10 @@
        "target": 11.7695
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -12411,6 +12575,10 @@
        "target": 9.2073
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -12712,6 +12880,10 @@
        "target": 4.4155
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [
@@ -13013,6 +13185,10 @@
        "target": 23.0602
       }
      },
+     "movement_stretches": [
+      "release_to_trophy_pose",
+      "trophy_pose_to_contact"
+     ],
      "skeleton": {
       "contact": {
        "left_ankle": [

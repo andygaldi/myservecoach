@@ -11,6 +11,8 @@ final class SetGoalSessionViewModel {
     let swing: SwingKind
     /// The pro this goal is scored against, or `nil` for Standard.
     let proId: String?
+    /// A shadow swing made with a racket in hand; the backend reads trophy pose to contact only then.
+    let racket: Bool
     let cameraViewModel: CameraViewModel
     private(set) var attempts: [GoalAttemptDisplay] = []
     private(set) var isRecording = false
@@ -30,6 +32,7 @@ final class SetGoalSessionViewModel {
         goal: GoalDefinition,
         swing: SwingKind = .court,
         proId: String? = nil,
+        racket: Bool = false,
         cameraViewModel: CameraViewModel = CameraViewModel(sessionMode: .pro2D),
         goalSessionService: any GoalSessionServicing = LiveGoalSessionService(),
         spokenFeedback: any SpokenFeedbackServicing = SpokenFeedbackService(),
@@ -41,6 +44,7 @@ final class SetGoalSessionViewModel {
         self.goal = goal
         self.swing = swing
         self.proId = proId
+        self.racket = racket
         self.cameraViewModel = cameraViewModel
         self.goalSessionService = goalSessionService
         self.spokenFeedback = spokenFeedback
@@ -92,7 +96,7 @@ final class SetGoalSessionViewModel {
             do {
                 let results = try await goalSessionService.uploadChunk(
                     fileURL: url, sessionId: sessionId, goalRuleId: goal.ruleId, angle: goal.angle,
-                    swing: swing, proId: proId, isFinal: isFinal
+                    swing: swing, proId: proId, racket: racket, isFinal: isFinal
                 )
                 // This upload's own ID may have been evicted (dropped) by a later chunk's
                 // handleChunk call while this one was in flight — a stray late response is ignored.
@@ -105,7 +109,8 @@ final class SetGoalSessionViewModel {
                         phaseFrame: result.phaseFrame,
                         cue: result.goalResult.cue,
                         measured: result.goalResult.measured,
-                        replayPayload: result.replay
+                        replayPayload: result.replay,
+                        proComparison: result.proComparison
                     )
                     attempts.append(display)
                     spokenFeedback.speak(display.spokenCue)
@@ -178,9 +183,16 @@ final class SetGoalSessionViewModel {
         attempt.clip.map {
             ReplayContent(
                 title: "\(swing.capitalizedNoun) \(attempt.segmentIndex + 1)", clipName: $0.clipName, replay: $0.replay,
-                pro: nil
+                pro: ReplayPro(comparison: attempt.proComparison)
             )
         }
+    }
+
+    /// What a "Move like" session ends on: the replay of its last swing beside the pro, once the
+    /// clips are kept. `nil` for any other goal, and when no clip was kept.
+    func closingReplay() -> ReplayContent? {
+        guard goal.isMovement else { return nil }
+        return attempts.reversed().lazy.compactMap { self.replay(for: $0) }.first
     }
 
     func discard() {
@@ -221,6 +233,7 @@ final class SetGoalSessionViewModel {
             }
             record.replayClipName = attempt.clip?.clipName
             record.replayJSON = attempt.clip.flatMap { try? encoder.encode($0.replay) }
+            record.proComparisonJSON = attempt.clip == nil ? nil : attempt.proComparison.flatMap { try? encoder.encode($0) }
             return record
         }
         context.insert(session)

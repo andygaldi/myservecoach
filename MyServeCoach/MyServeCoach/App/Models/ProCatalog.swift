@@ -40,6 +40,10 @@ struct ProProfile: Identifiable, Equatable, Sendable {
     /// Per camera angle, then goal rule id: the pro's target for each checkpoint a goal can use.
     var goals: [String: [String: ProGoalTarget]] = [:]
 
+    /// Per camera angle: the stretches of the serve the profile holds, which "Move like" goals can
+    /// name, in the order of the serve (`MovementStretch.rawValue`).
+    var movementStretches: [String: [String]] = [:]
+
     func hasProfile(for angle: RecordingAngle) -> Bool {
         skeletons[angle.apiValue] != nil
     }
@@ -70,6 +74,17 @@ struct ProCatalog: Sendable {
         pro(id: proId)?.goals[angle.apiValue]?[ruleId]
     }
 
+    /// The "Move like" goals the picked pro offers for an angle: one per stretch the profile holds.
+    /// Trophy pose to contact is offered in a shadow swing only with a racket in hand, because a
+    /// swing without one does not show where the racket drops (Linear MYS-88). Empty for Standard.
+    func movementGoals(proId: String?, angle: RecordingAngle, swing: SwingKind, racket: Bool) -> [GoalDefinition] {
+        guard let pro = pro(id: proId) else { return [] }
+        return (pro.movementStretches[angle.apiValue] ?? [])
+            .compactMap { MovementStretch(rawValue: $0) }
+            .filter { swing == .court || racket || $0 != .trophyPoseToContact }
+            .map { GoalDefinition.moveLike(proName: pro.name, stretch: $0, angle: angle) }
+    }
+
     func pro(id: String?) -> ProProfile? {
         guard let id else { return nil }
         return pros.first { $0.id == id }
@@ -89,6 +104,11 @@ struct ProCatalog: Sendable {
                 }
                 let skeleton: [String: [String: [Double]]]
                 let goals: [String: Goal]
+                let movementStretches: [String]?
+                enum CodingKeys: String, CodingKey {
+                    case skeleton, goals
+                    case movementStretches = "movement_stretches"
+                }
             }
             let id: String
             let name: String
@@ -109,7 +129,8 @@ struct ProCatalog: Sendable {
                 id: pro.id, name: pro.name, skeletons: pro.views.mapValues(\.skeleton), credit: pro.credit,
                 goals: pro.views.mapValues { view in
                     view.goals.mapValues { ProGoalTarget(metric: $0.metric, target: $0.target, matchBand: $0.matchBand) }
-                }
+                },
+                movementStretches: pro.views.mapValues { $0.movementStretches ?? [] }
             )
         }
     }

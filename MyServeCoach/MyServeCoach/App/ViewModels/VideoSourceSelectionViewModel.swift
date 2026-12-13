@@ -72,6 +72,10 @@ final class VideoSourceSelectionViewModel {
     // Read for Pro 2D Assessment and Set Goal; Lite has no shadow swing.
     var selectedSwing: SwingKind = .court
 
+    // Not saved, like the swing. A shadow swing with a racket in hand is what lets Set Goal offer
+    // "Move like <pro>, trophy pose to contact": racket drop is not found without one (MYS-88).
+    var swingWithRacket = false
+
     // Not saved across launches, like the swing: Standard is the default every time, so a pro is
     // only compared against when picked for this session. Assessment and Set Goal both read it.
     var selectedProId: String?
@@ -105,7 +109,9 @@ final class VideoSourceSelectionViewModel {
     /// The picked pro when its profile has a target for `goal`; Set Goal sends the pro to the
     /// backend only then, so a goal the pro leaves out is scored and spoken as Standard.
     func goalProId(for goal: GoalDefinition) -> String? {
-        proCatalog.goalTarget(proId: activeProId, angle: goal.angle, ruleId: goal.ruleId) == nil ? nil : activeProId
+        // A "Move like" goal only exists for the pro it was listed under.
+        if goal.isMovement { return activeProId }
+        return proCatalog.goalTarget(proId: activeProId, angle: goal.angle, ruleId: goal.ruleId) == nil ? nil : activeProId
     }
 
     private let exporter = LibraryVideoExporter()
@@ -278,6 +284,16 @@ final class VideoSourceSelectionViewModel {
             try? FileManager.default.removeItem(at: url)
             pendingVideoURL = nil
         }
+    }
+
+    /// The "Move like <pro>" goals the goal list adds under the angle's own goals: none for Standard.
+    var movementGoals: [GoalDefinition] {
+        proCatalog.movementGoals(proId: activeProId, angle: selectedAngle, swing: selectedSwing, racket: swingWithRacket)
+    }
+
+    /// Whether the racket choice shows: only a shadow swing's Set Goal reads it.
+    var asksAboutRacket: Bool {
+        selectedMode == .pro2D && selectedWorkflow == .setGoal && selectedSwing == .shadow
     }
 
     func selectGoal(_ goal: GoalDefinition) {
