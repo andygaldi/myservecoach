@@ -62,7 +62,7 @@ Loading/progress states during pose estimation and reference frame fetch. Error 
 
 ## Pro Modes (Deferred) — Mode 2 (Pro 2D) and Mode 3 (Pro 3D)
 
-These phases build **two additional, permanent, user-selectable modes** alongside Lite (Mode 1): **Pro 2D mode** (iPhone only, 2D pose) and **Pro 3D mode** (stereo rig, 3D pose), chosen at session setup alongside Lite. Pro 2D ships first — end-to-end from foundation through coaching — before any stereo hardware is introduced. Pro 3D then adds a parallel precision mode. All three modes remain available in the final product; neither Pro mode replaces Lite, and Pro 3D does not replace Pro 2D. All Pro phases are developed Mac-hosted (the Mac is already the Lite backend; no new hardware needed to start) and are **additive** — they introduce new, mode-gated code paths and must not modify Lite-mode files (`PhaseReviewView`, the Lite pipeline/segmentation services, `ContentView`). The final phase (P17) ports the proven Pro pipeline to a Jetson Orin Nano for untethered on-court portability. P17 is explicitly deferrable; all preceding phases run identically on the Mac. No phases are scheduled yet. See `specs/offdevice-pipeline.md` for the full architecture.
+These phases build **two additional, permanent, user-selectable modes** alongside Lite (Mode 1): **Pro 2D mode** (iPhone only, 2D pose) and **Pro 3D mode** (stereo rig, 3D pose), chosen at session setup alongside Lite. Pro 2D ships first — end-to-end from foundation through coaching — before any stereo hardware is introduced. Pro 3D then adds a parallel precision mode. All three modes remain available in the final product; neither Pro mode replaces Lite, and Pro 3D does not replace Pro 2D. All Pro phases are developed Mac-hosted (the Mac is already the Lite backend; no new hardware needed to start) and are **additive** — they introduce new, mode-gated code paths and must not modify Lite-mode files (`PhaseReviewView`, the Lite pipeline/segmentation services, `ContentView`). The final phase (P17) ports the proven Pro pipeline to a Jetson Orin Nano for untethered on-court portability. P17 is explicitly deferrable; all preceding phases run identically on the Mac. See `specs/offdevice-pipeline.md` for the full architecture.
 
 **Off-Device 2D Foundation (P1–P4)** — replaces on-device Vision with a robust pose and object-detection pipeline, validated against real footage before segmentation logic is built on top of it. No new hardware needed.
 
@@ -103,7 +103,7 @@ The six detected frames map to the following stages of the Kovacs & Ellenbecker 
 
 Stages 5 (Acceleration) and 7 (Deceleration) are continuous motion phases between key frames, not single poses — they are not detected as discrete frames. Lite mode captures stages 3, 4, and 6 only (trophy pose, racket drop, contact point) and continues to do so permanently. This phase adds Start, Release, and Finish for Pro 2D/3D mode, completing the six-frame model there. Frame detection runs on 2D pose + racket signals and works for both Pro 2D and Pro 3D mode.
 
-**Pro 2D mode coaching (P5–P7b)** — the first fully usable Pro experience; iPhone-only, no stereo hardware needed. The coaching engine built in Lite Phases 3–4 is dormant in Lite mode; these phases activate it for Pro 2D mode. **A mode-selection step (Lite / Pro 2D / Pro 3D) at session setup gates which pipeline runs; Pro coaching screens introduced by P6+ are separate from the Lite `PhaseReviewView`/comparison flow and do not modify it.**
+**Pro 2D mode coaching (P5–P7e)** — the first fully usable Pro experience; iPhone-only, no stereo hardware needed. The coaching engine built in Lite Phases 3–4 is dormant in Lite mode; these phases activate it for Pro 2D mode. **A mode-selection step (Lite / Pro 2D / Pro 3D) at session setup gates which pipeline runs; Pro coaching screens introduced by P6+ are separate from the Lite `PhaseReviewView`/comparison flow and do not modify it.**
 
 ### Phase P4b — Segmentation Heuristic Refinement ✅
 
@@ -289,8 +289,6 @@ Spend calibration effort in that order. Extend `backend/tools/segmentation_groun
 
 Requires P6c (the cue/overlay surface these rules render through) and P6b (segmentation baseline). Does not require P7 — the goal engine is orthogonal — but is scheduled after it to keep the Pro 2D block contiguous. **Lite mode is untouched and remains open-side only.**
 
-**Pro 3D Mode Foundation (P8–P9)** — adds a stereo rig and true 3D angles for Mode 3 (Pro 3D). Mac + two USB webcams; no Jetson hardware needed. Benefits from P7b, which establishes per-view rule sets and angle selection before a second physical camera is introduced.
-
 > **Outcome note**: P7b shipped the behind-server angle, but the plan above was wrong in several places.
 > - **Per-view constants were not needed.** Every threshold and detector constant is unchanged. One behind-only branch was needed: trophy pose uses crouch depth alone, because from behind the toss arm reads straightest 0.2–0.5 s before trophy pose, and the combined signal fired early.
 > - **Detector risk.** The table rated racket drop riskiest and trophy pose moderate. Trophy pose was the one that broke; racket drop was early on the same serves and came right once trophy was fixed.
@@ -301,7 +299,7 @@ Requires P6c (the cue/overlay surface these rules render through) and P6b (segme
 > - **Handedness** was resolved as one per-session setting (`ServeContext`), right-handed only.
 > - **Known limits:** one player, right-handed, flat serves only. No footage of a faulty serve from behind, so the thresholds are shown not too tight, not shown to catch faults.
 
-### Phase P7d — Ball Detection & Phase Retune (2D)
+### Phase P7d — Ball Detection & Phase Retune (2D) ✅
 
 Ball detection is the weak input behind the server. Measured by running the backend's detector over the hand-labeled toss window of each serve (ball release to contact, every second frame), a ball near the player and above the waist is found in 57% of toss frames from behind (18 serves) and 30% on the captain's own open-side clips (7 serves) at today's setting (`yolo11n`, `imgsz` 640). The count is a rough stand-in for the tossed ball, not a hand check.
 
@@ -324,72 +322,287 @@ Requires P7b (the behind-server labels and the per-session view). **Careful revi
 - Out of scope: training a tennis-ball model or a ball-tracking network, unless the full-size setting falls short. Lite is untouched.
 - Gate: `scripts/verify.sh backend`, `scripts/verify.sh ios`, the scoring runs above, and one Assessment on a real iPhone from each angle.
 
-### Phase P7e — Set Goal from Behind the Server (2D)
+> **Outcome note**: P7d shipped the full-size detector, the toss-ball pick and the contact retune. Its findings:
+> - **Set Goal needs a GPU.** Its budget is 1.5× the processor-only speed. Detection on the Mac's Apple GPU runs 2.3–2.6× faster; the processor alone, or Docker on a Mac, runs 1.1×. The NVIDIA path is unmeasured.
+> - **Set Goal counts hold at full size.** The Set Goal path was replayed on the 18 count clips at detector sizes 640 and 1280, and every count matched at both sizes: 16 of 16 blocking clips right, and the two shadow-swing clips read 3 for 2, a known limit since P6d.
+> - **Behind toss height not added.** It reads 0.23 to 0.42 on 17 good serves. The 4-serve clip's serve 3 reads 0.06 because the ball pick finds another ball.
+> - **Open-side toss ranges refit** on nine serves.
+> - **iPhone check skipped.** The real-iPhone Assessment from each angle was skipped by choice; labeled-clip scoring and simulator tests stood in. The captain chose to ship P7e without its on-court session, so the real-iPhone Assessment from each angle is still open. P7g filmed one normal-serve clip per angle (Dec 12) and the backend scoring of both is recorded (the Assessment cues on those frames are in `phases/2026-12-12-p7g-on-court-session/validation.md`); the captain's own import of each clip into the app's Assessment, at home, is the check still open.
 
-P7b kept Set Goal open-side only, because goal rules belong to a view and the backend refuses a behind-server goal. This phase lifts that limit. **Careful review:** this adds behind-server goals to Set Goal.
+### Phase P7e — Goals for Each Camera Angle (2D) ✅
 
-Requires P7b; benefits from P7d. Show the angle picker for Set Goal; add goals built from the six `behind_server_*` rules to the goal catalog, with spoken cues in `goal_cues.py`; send the angle with each goal-session chunk; save and show the angle on Set Goal results. Gate includes one Set Goal session from behind on a real iPhone.
+Set Goal offers only open-side goals today, because goal rules belong to a view and the backend refuses a behind-server goal. This phase gives each recording angle its own goal list and adds the behind-server goals. **Careful review:** this adds behind-server goals and changes the goal list per angle.
 
-### Phase P7h — Rule Calibration from Pro Footage (2D) 🔄 piece 1 of 2
+Requires P7b; benefits from P7d. The nine open-side goals stay as they are. Lite mode is untouched.
 
-Calibrates behind-the-server rules against real pro serves instead of one coach's clips. Piece 1 (this entry) builds the evidence and changes no app behavior: committed keypoint and detection fixtures for pro serves filmed from behind, hand-labeled phases in `backend/tools/pro_phase_labels.json`, `tools/analyze_angles.py` extended to measure any label file and fixture set, and a step-zero report in `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`. Piece 2 (not started) changes thresholds and adds the chest-up and open-side racket-drop checks; it carries the careful review.
+**Goal list per angle.** The goal catalog lists goals per recording angle, and the goal picker shows only the chosen angle's goals. The behind-server goals are:
 
-**Step-zero outcome.** No side-on pro serves were found, so the pro range covers the behind view only. Behind footage: 9 Alcaraz and 11 Shelton serves (the plan asked 12 each; Alcaraz is one under the 10 the plan treats as usable). The four extra pros are not built. Wider footage search: Linear MYSE-57.
+- **Release:** no goals.
+- **Trophy pose:** racket on the hitting side or body. Hitting elbow behind the body, about 90° between elbow and torso.
+- **Racket drop:** toss height; toss location (left or right); depth of racket drop (how far down the back the racket gets); thoracic extension.
+- **Contact:** shoulder angle at contact (the server should be kind of sideways).
 
-### Phase P8 — Stereo Camera Rig & Calibration
+**Toss range.** Set an acceptable range, something like above the eyes to above the hitting shoulder. Set its numbers from the good serves, then check them on deliberate off-line tosses in the on-court session.
+
+**Step zero.** Make the toss-ball pick right on all 18 labeled behind serves, for example by following the ball from release. Then choose the steadiest left/right reading: reference point (toss shoulder, head or body middle) and moment (racket drop or the ball's highest point).
+
+**New rules.** Behind-server toss height and toss left/right at racket drop. Messages and cues say left or right, never in front.
+
+**Trophy pose.** Re-check the three trophy rules copied from the open side (elbow line, toss arm straight, toss arm upright loosened to 40 degrees) from behind. Rename, re-word or drop each.
+
+**Plumbing.** Angle picker for Set Goal; the view on `/v1/goal/session/chunk`; spoken cues in `goal_cues.py`; the angle saved and shown on Set Goal results and history.
+
+**Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; every behind rule passes on the 17 good labeled serves; Set Goal counts from behind through the Set Goal path match the baseline of 8 of 8 blocking behind-server clips right at full size; one on-court iPhone session with Set Goal from behind, plus one Assessment from each angle (the P7d check that was skipped) and the deliberate off-line tosses.
+
+> **Outcome note**: P7e shipped the goal list per angle and the behind-server goals in Set Goal. Its validation record is `phases/2026-12-02-p7e-goals-for-each-camera-angle/validation.md`. Its findings:
+> - **Toss left/right range.** The range is the literal nose-to-hitting-shoulder span plus a 0.03 margin. The span is small (median 0.019 of frame width), so the margin sets most of the range. It flags 13 of the 18 good serves, 12 of them on the hitting side. Taking the span from the contact frame instead still flags 12 of 18, so the flags are not a quirk of the moment chosen. The toss rule stays as it is: P7h found the ball in 1 of 20 pro serves, so it could not re-score it from pro footage and only converted it to torso lengths.
+> - **Departures from the list above.** The hitting elbow "behind the body" is not measured; "about 90 degrees" is a 35 to 110 degree range in 2D; contact "sideways" is read as the hitting shoulder raised, not body turn.
+> - **Filed as later goals.** Racket side at trophy pose (MYS-67). Thoracic extension is replaced by chest facing upwards at racket drop, viewed from behind (MYS-68); P7h measured the plan's reading from behind and it does not separate the pros from the measuring error, so no range was set and the goal stays in the backlog. MYS-103's measuring moves the chest view to the open side: the behind-view torso-shortening retry is dropped, since the player's 0.90-1.05 at racket drop sits inside the pros' 0.52-2.40 and one pose moves the ratio 0.12 (P7n part 3 holds the open-side reading).
+> - **On-court check not run.** The real-iPhone checks (Set Goal from behind, the Assessment from each angle and the off-line tosses) are in the on-court session (P7g, MYS-69). The captain accepted shipping P7e without it. P7g's clips (Dec 12) scored the toss range on eight deliberate off-line tosses: the range flags all four tosses too far right and two of the three measurable ones too far left, but it also flags all four normal serves (they read 0.16 to 0.40 past the range's 0.14 edge). Set Goal from behind on court was not run: the clips were filmed with the iPhone Camera app. Detail in `phases/2026-12-12-p7g-on-court-session/validation.md`.
+
+### Phase P7f — Retro Tennis App Design ✅
+
+App-wide design refresh: a retro tennis look with tennis colors, a vintage display font and a few tennis details. Behavior, wording and saved data do not change. Lite files change in look only; this is an explicit exception to the rule that Pro phases leave Lite files alone.
+
+**Look (approved from the Claude Design drafts).**
+
+- **Palette: Grass court**, each color a day and a night-court pair that follows the phone's appearance: background `#F3EDDA` / `#0E2217`, card `#FBF7EA` / `#163222`, text `#1B2A1F` / `#EFE8D2`, secondary text `#5A6656` / `#A3B09F`, court line `#D3C9AB` / `#2B4A37`, main color `#1F5135` / `#DDE25A`, ball yellow `#D4DA3A` / `#DDE25A`, scoreboard numbers `#E4E86A` / `#DDE25A`, major cue `#B23A2A` / `#EE7A66`, minor cue `#B86E0C` / `#E9A93A`, good line `#2E7A48` / `#6CC48A`. Text is 4.9:1 or better, severity dots 3.7:1 or better.
+- **Type:** Fraunces (open license, bundled) at heavy weight with its soft setting for titles, scoreboard numbers and main buttons. Body text stays the system font.
+- **Details:** double court-line card borders, a three-stripe divider under titles, a tennis-ball emblem, a scoreboard panel for counts, a themed tab bar.
+- **Icon:** idea A, a ball over cream and yellow stripes on court green.
+
+**Build, three pull requests into `develop`.**
+
+1. **Theme and home screen** (this phase's first piece): the `Theme` tokens, bundled font, shared card, stripe and emblem pieces, the Home screen restyle, and this text. The captain checks Home on an iPhone.
+2. **The other screens:** every remaining drawn view and the overlay colors, using the shared pieces. The captain checks every screen.
+3. **App icon and launch screen.**
+
+**Gate.** `scripts/verify.sh ios`; Home checked in day and night on the simulator, then by the captain on an iPhone after piece 1; every screen and the icon after pieces 2 and 3.
+
+> **Outcome note.** All three pieces merged: the theme and Home screen (PR #42), the other screens (PR #44), and the app icon and launch screen (PR #43). Phase folder: `phases/2026-12-03-p7f-retro-tennis-design/`. No iPhone check of the camera screens or the icon is recorded. P7g's Dec 12 session filmed with the iPhone Camera app and did not use the app, so the check is still open.
+
+### Phase P7g — On-Court Session (2D) 🔄
+
+One on-court iPhone session, filmed by the captain only, with the captain as the only player (one player stays a known limit). It runs the real-iPhone checks that P7d and P7e skipped:
+
+- An Assessment from the open side, and one from behind (P7d's check).
+- Set Goal from behind with the toss left/right goal (P7e's check).
+- 6 deliberate off-line tosses, to check the P7e toss range.
+- 3 trophy poses with the racket off the hitting side, the deliberate-fault footage MYS-67 needs.
+- The P7f camera screens and the app icon, on the iPhone (P7f's check).
+- 3 serves from the open side with the chest kept flat, for the chest-up goal (MYS-68; P7n part 3 measured the open-side reading).
+
+The clips are scored afterwards. The two behind-server goals, MYS-67 and MYS-68, wait on this session. Tracked as MYS-69.
+
+> **Scoring note (Dec 12).** The captain filmed six clips with the iPhone Camera app (`backend/tools/calibration_data/p7g_court/`, gitignored): four from behind (normal 4, toss left 4, toss right 4, racket across 3) and two from the open side (normal 3, chest kept flat 4, filmed in place of the behind-view chest-flat clip). Keypoint and detection fixtures are committed; `backend/tools/p7g_court_score.py` reprints every number below. Record: `phases/2026-12-12-p7g-on-court-session/validation.md`.
+> - **Counts.** The engine counts all six right except the open-side normal clip, which opens with 5.5 s of camera set-up that reads as a fourth serve (the row is non-blocking). The chest-flat file name says three serves; the footage holds four. Toss-left and toss-right hold four each, one more than planned.
+> - **Toss range (P7e).** It flags all four tosses too far right (reads 0.57 to 0.90 against the 0.14 edge) and two of the three measurable far-left ones (-0.29, -0.40; the third reads -0.04, inside the range, and the fourth has no ball found). It also flags all four normal serves (0.16 to 0.40), so the range cannot tell a normal serve from a mild toss right; the deliberate right tosses still read past every normal serve. The range is not changed here.
+> - **MYS-67 (racket across at trophy pose).** Racket height above the nose reads 0.46 to 0.80 on normal serves and -0.36 on the one racket-across serve whose box exists at the trophy frame, but the box is missing at that frame on 2 of 3 faulty serves, and one frame later a normal serve's racket is already as low (-0.20) as the racket held across (-0.16). It does not separate yet, so the goal stays unbuilt.
+> - **MYS-68 (chest, open side).** Chest to the sky reads 1.4 to 4.0 degrees back on normal serves and -2.8 to 3.3 on chest-flat serves. The medians differ by 3.9 degrees (the lab's reading error is 1.5), but the ranges overlap and none reaches the 15-degree target, so at that target the goal cannot tell the two apart. Four and three serves are too few to set a different target.
+> - **Still open.** The captain's own two Assessment imports (P7d), Set Goal from behind on court (P7e) and the P7f screens and icon on the iPhone: none ran on court because the app was not used.
+
+**Release.** v0.3.0 carries P7d, P7e, P7f, P7h and P7j, plus the Local Network fix (MYS-91). It is cut from develop once the P7g clips are scored (MYS-92) and the Local Network fix is merged, as MYS-93 tracks. Main holds P7h's first piece (PR #46) until this release, so the release takes develop's side in the eight files that conflict with it.
+
+### Phase P7h — Rule Calibration from Pro Footage (2D) ✅
+
+Calibrates behind-the-server rules against real pro serves instead of one coach's clips. Piece 1 builds the evidence and changes no app behavior: committed keypoint and detection fixtures for pro serves filmed from behind, hand-labeled phases in `backend/tools/pro_phase_labels.json`, `tools/analyze_angles.py` extended to measure any label file and fixture set, and a step-zero report in `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`. Piece 2 changes thresholds and units and carried the careful review.
+
+**Step-zero outcome.** No side-on pro serves were found, so the pro range covers the behind view only. Behind footage: 9 Alcaraz and 11 Shelton serves (the plan asked 12 each; Alcaraz is one under the 10 the plan treats as usable). The four extra pros are not built. Wider footage search: MYS-76.
+
+**Piece 2 outcome.** The 8 distance rules now read in torso lengths (the frame-fraction readings stay in the engine only as the raw readings the torso forms divide and the calibration tools call). The 7 behind-server rules that at least 10 fitted pro serves read take the pros' spread widened by the measuring error; the rest are converted. Only 20 pro serves and no side-on footage exist, so no open-side rule was re-fitted, toss left/right was not re-scored (the ball was found in 1 of 20 pro serves), and two planned checks are not built: chest up (the captain chose to measure the plan's reading and add the goal only if it worked; it did not, see validation.md) and the open-side racket drop check that reads no ball (P7j skips it for now; footage search MYS-76). Detail: `phases/2026-12-04-p7h-rule-calibration-pro-footage/validation.md`.
+
+**Open items.** Side-on footage (MYS-76): square open-side practice clips exist for both pros, and open-side fixtures now hold 5 Alcaraz and 4 Shelton serves, short of the 10 per angle P7i needs. Release timing on far-end pro clips (MYS-77), which P7i's gate needs. The open-side racket drop check for shadow swing, which P7j skipped (MYS-85). Chest up and racket side at trophy pose (MYS-68 and MYS-67), both behind-server goals that wait on P7g. The goal-met fix (MYS-80), folded into P7j. Chest to the sky is also being measured from the open side (MYS-103), beside P7g's behind-view chest-flat clip for MYS-68, because a behind camera sees the arch only as a slightly shorter torso.
+
+### Phase P7i — Mimic a Pro (2D) ⬜ behind the server first; open side waits on side-on footage
+
+Lets the user pick a professional to mimic in Pro 2D setup. Each pro is a profile of target bands measured from their footage. Results show how far the user's serve sits from that pro at each checkpoint, and how each stretch of the user's movement compares with the pro's, so the user can follow the pro's body positioning and movement. Standard, meaning today's rules with no pro, stays the default. Lite does not change. Closeness shows as the gap, the grade and the pro's dashed skeleton. The pros shipped first are Carlos Alcaraz (right-handed) and Ben Shelton (left-handed, footage mirrored). Timing and coordination feedback is its own phase after this one, P7k.
+
+**Why measure before building.** Pro differences can be smaller than one player's serve-to-serve spread. Alcaraz's one open-side serve falls inside the range of four other reference serves on 6 of 7 checkpoints that need no ball; the exception is toss arm straight at release (178° against 147–174°). The captain's 18 behind-server serves spread 46–93° on the trophy elbow angle (SD 16°). Part 2 therefore gates everything after it.
+
+> **Step-zero preview, not the step-zero report.** Measured with the project's own code on P7h's 16 fitted pro serves (7 Alcaraz, 9 Shelton), the pros differ beyond their bands on 2 of 7 checkpoints that need no ball. If the bands may not overlap at all, only 1 separates. Part 2 stops if fewer than 2 separate, so the preview meets that line at 2 and falls below it at 1. Only toss arm from vertical at trophy pose is clear; elbow to torso at trophy pose clears by 6%, on foreshortened readings. The builder may define the band differently.
+
+**Scope and order.** Behind the server comes first; the open side joins each part when side-on footage arrives. The behind view has court-level footage for both pros, from before the start to after contact: 9 Alcaraz serves and 11 Shelton serves. Alcaraz's 9 is one short of the 10 per angle that the open-side count is measured against, so step zero decides whether the behind view is enough for a profile. Movement comparison is part 6 of this phase, with US Open pros in part 7. Timing and coordination feedback is P7k.
+
+**Parts, built in order.**
+1. **Roadmap edit and Linear project.** Done: PR #45 and MYS-71. The post-P7j roadmap review changed this section: positions stay in this phase, movement joins it as part 6, and timing moves to P7k. The Linear issues are MYS-72 to MYS-75, MYS-84 and MYS-85.
+2. **Pro footage and profiles, behind the server first** (built, careful review, MYS-72; step zero in `phases/2026-12-11-p7i-mimic-a-pro/validation.md`: 2 of 7 included checkpoints separate the pros, none when the match bands may not overlap at all). New `backend/tools/pro_profile.py`, reusing `analyze_angles.py`'s metric code and its `nearest_frame` labeled-frame lookup. Hand-checked phase labels in `backend/tools/pro_phase_labels.json`. Profiles in `backend/pros/<pro_id>.json` hold the name, source handedness, mirrored flag and footage dates; per view and rule id, the sample size, median, spread, match band, close band and an included flag; per phase, a median skeleton in torso units. Keypoint fixtures are committed for tests; footage stays out of the project. Two serves per pro per view are held out. **Step zero:** the step-zero report gives each pro's median and band per checkpoint for each view, and which checkpoints separate the pros. If Alcaraz and Shelton differ on fewer than 2 checkpoints beyond their bands, the builder stops and reports before any app screen. Per-pro positions stay court-level: only footage from court level counts in this part, and part 7 adds US Open pros from the toss release on. Only Alcaraz's 2026 motion counts. The open-side profiles follow when side-on footage arrives (MYS-76).
+3. **Engine pro layer** (built, careful review, MYS-73; notes in `phases/2026-12-11-p7i-mimic-a-pro/validation.md`). `ServeContext.pro`, and `pro_id` on `/v1/analyze` and `/v1/goal/session/chunk`. An unknown pro, or one with no profile for the view, returns 400, like the goal view check. The response gains `pro_comparison`: per checkpoint, rule id, phase, measured value (torso units for distances), pro target, match and close bands, grade and direction. It covers passing checkpoints too. Without `pro_id` the response is unchanged. Rules load as before: the pro is a lookup layer, not a copy of the rules.
+4. **Pro picker and match results in the app** (MYS-74). A Mimic picker in Pro 2D setup beside the camera angle: Standard, plus the pros with a profile for that angle. The Assessment results header shows the pro's name and match count, with one row per checkpoint: your median, the pro's target, the gap with its direction, and the grade. The dashed skeleton, scaled to the user's torso and pinned at mid-hip, is drawn if chosen. History replay shows the same.
+5. **Set Goal toward a pro** (MYS-75). The goal list for the angle shows the pro's target. A pass is inside the pro's match band. The spoken cue names the gap, for example "Elbow 14 degrees lower than Alcaraz."
+6. **Movement compared with a pro** (built after parts 2 to 5). It replaces the earlier single part 6 and has three pieces.
+   - **6a. Movement layer** (careful review, MYS-84). The engine places five events from the body, so shadow swing works too: start (0.4 s before the toss leaves the hand), toss release (the toss hand rising past the nose), trophy pose (the front knee's deepest bend), racket drop, and contact (the hitting wrist's highest point). Two stretches are compared: start to trophy pose, and trophy pose to contact, each resampled to a common length. A pro's profile gains a median curve and a band per point for each graded feature, built from the court-level serves, and the pro's median moving skeleton in torso units. The response gains `pro_comparison.movement`: per stretch and feature, the gap, the pro's own spread, the grade and where the largest gap falls. Graded features are those that repeat within a pro in the US Open measuring (ICC 0.35 or more): knee bend, feet gathering, trunk side lean, hips over the front foot, toss arm, hip-shoulder separation and shoulder coil (both read from the shoulder line in the behind view), and toss release to trophy pose time. Ankle rise and the arms after racket drop are drawn but not graded. Racket drop to contact, about 0.08 s, is not timed. No 3D lifting runs: it recovers about a third of the depth, and the behind view reads coil as well without it. **Step zero:** each pro's held-out serves grade match or close against their own profile, and at least 2 features grade off between Alcaraz and Shelton; otherwise the builder stops before 6b. It also reports whether the body-placed release serves the release-timing gate (MYS-77). **Built, step zero stopped:** `app/engine/movement.py` and `tools/pro_movement.py`; each pro's held-out serves grade match or close against their own profile, but one feature grades off in both directions (two by the looser either-direction reading), so the builder stopped before 6b (`phases/2026-12-11-p7i-mimic-a-pro/validation.md`, "Part 6a"). The body-placed release is within one frame on 10 of 20 labeled serves (the detector: 4 of 20) and no worse than 0.165 s (0.660 s).
+   - **6a2. Hitting arm and body lean** (careful review, MYS-100). Four more behind-view readings, added to the 6a layer with the same grades. The hitting forearm's angle from vertical is graded over start to trophy pose and only drawn from trophy pose to contact. The hitting elbow's height above the shoulder (torso lengths) is graded at trophy pose. Body lean over the front foot (the front ankle-to-nose line's lean from vertical, degrees, positive toward the image's left like trunk side lean) is graded over start to trophy pose and at trophy pose. Shoulder tilt (front minus back shoulder height) is drawn, not graded: a phone 3 to 8 m behind and 0.8 to 1.5 m high moves it by up to 0.14 torso lengths at the median (0.24 at the 90th percentile), more than the pros' 0.08 spread. A new trophy-pose grade reads the start stretch's last point against the pro's median and spread there, with 6a's ratios, beside the curve grades in `pro_comparison.movement`. Trunk side lean from 6a stays; elbow angle and upper arm stay ungraded; there is no toss reading. **Built, step zero passed:** four graded readings grade off both ways between Alcaraz and Shelton (6a found one), and every held-out serve grades match or close against its own pro (`phases/2026-12-11-p7i-mimic-a-pro/validation.md`, "Part 6a2"). Open-side trunk lean waits on side-on footage (MYS-76).
+   - **6b. Side-by-side replay** (MYS-95). Each serve's clip is kept with its session, trimmed from 1 s before release to 0.3 s after contact, about 1.5 MB a serve, and deleted with the session. It plays beside the pro's moving skeleton (skeleton points only, never pro video). Both start from the toss release in real time, with each one's events ticked on one timeline. A switch lines up the phases; slow motion and scrubbing are included. It opens from Assessment results, the end of a Set Goal session and history.
+   - **6c. Set Goal: move like a pro** (MYS-96). One target per stretch, for example "Move like Alcaraz, start to trophy pose". A pass is every graded feature of the stretch inside the pro's match band. The spoken cue names the largest gap, for example "Knees bend later than Alcaraz". Start to trophy pose runs in shadow swing; trophy pose to contact needs a racket in hand (MYS-88). The session ends on the replay.
+7. **US Open pros** (MYS-97, after 6a and part 4). Also offers the US Open pros with 30 or more grade-3 serves, from the toss release on, behind view only. Their profiles use the 5 of 7 checkpoints that agreed for Alcaraz when the US Open data was first measured, and the movement layer from 6a. Per-pro positions from court-level clips stay as in part 2.
+
+**Grading and measuring.** Grades come from the median of the session's serves: inside the pro's band is a match, within twice the band is close, beyond is off. A band is never narrower than measuring error; P5 found one frame of phase timing moves the hip angle 15–20°. Distances are divided by the player's torso length, because pro clips are zoomed differently. Angles compare as they are. A pro is a layer over today's checkpoints, not a copy of the rules, so a profile can leave out a checkpoint where the pro is inconsistent.
+
+**Footage and assets.** The builder finds public practice-court and fan clips, measures them on the Mac, and keeps the footage out of the project like the other calibration footage. Where a site needs the captain's sign-in, the builder asks. Only numbers and skeleton points ship in the app, never pro video or photos. If the app is ever published, naming real players needs a check first. Shelton's footage is mirrored and his left and right joint names are swapped, because the app supports right-handed servers only.
+
+**Rule-variant layout (chosen by part 3).** `rules.json` keeps one copy of each rule per view and no other axis copies rules. The axes resolve in the order view, then mode, then serve type, then pro, each as a lookup: view and swing pick the rules (`rules.active_rules`), a serve type would pick a threshold set the same way, and the pro is a layer of bands keyed by view and rule id in `backend/pros/<pro_id>.json` (`app/engine/pros.py`). P10's 3D mode and P14's serve types follow this: add a lookup, never a copy of the rules. P7j added no variants: shadow swing skips existing checks instead.
+
+**Waiting and coordination.** The footage search (MYS-76) found square open-side clips for both pros; their fixtures hold 5 Alcaraz and 4 Shelton serves (P7h validation.md, "Open-side pro serves"), short of 10 per angle. Part 2 builds the behind view now. Release timing on far-end pro clips (MYS-77) stays a gate for the whole phase. The US Open measuring (MYS-83) is done, so part 6 no longer waits on it; part 6 is built after parts 2 to 5. The open-side racket drop check that P7j skipped (MYS-85) waits for side-on footage. P7j (shadow swing) changes which checkpoints run, by skipping the ones that read the ball or release, and adds no rule variants.
+
+**Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; the step-zero report for each view; each pro's held-out serves grade match on most included checkpoints; one on-court Assessment with a pro picked; one Set Goal shadow-swing session at home with a movement target. Release timing on far-end pro clips (MYS-77) comes first, and the open-side gate waits for side-on footage (MYS-76). Tests use realistic fixtures from the pro clips, and each is shown failing against broken code. Tracked as the Linear project "Phase P7i — Mimic a Pro (2D)".
+
+### Phase P7j — Shadow Swing (2D) ✅
+
+Lets a player practise at home without a ball. Pro 2D setup gets a Swing choice, Court or Shadow swing, for Assessment and Set Goal, saved on the session like the camera angle. Shadow swing drops the ball rules, the release phase and every check that reads the ball. Court sessions and Lite do not change.
+
+**Checks.** The open side keeps 5 of 9 checks (3 trophy pose, 2 contact); the behind server keeps 6 of 10 (3 trophy pose, racket depth, 2 contact); P7n part 1 later switched the hip drive check off in both views. Set Goal keeps 5 of 9 open-side goals and 3 of 5 behind-server goals. The open-side racket drop check is not built: both open-side racket drop checks read the ball, and no body reading there is steady yet (13 swings). Side-on pro footage (MYS-76) is the place left to look.
+
+**Wording.** Results and history say swing rather than serve, show trophy pose, racket drop and contact, and label the session Shadow swing. A Set Goal pass says "Nice swing, goal met."
+
+**Known limit, later work.** On swings filmed without a racket, racket drop can land on the trophy pose frame, before the arm drops (2 of 6 frame-read home swings), so the Racket drop picture in shadow results can be wrong there. No cue is wrong: no racket drop check runs without a racket. Racket-free racket drop detection is later work, since phase detection is outside this phase.
+
+**Goal fix.** A Set Goal goal that cannot be measured is no longer counted as met. It is MYS-80, folded in because the racket-depth goal needs it.
+
+**Rule-variant layout.** P7j adds no rule variants: shadow swing skips the checks that read the ball or release and keeps one copy of every other rule. The first phase that adds a rule variant picks the layout.
+
+**Careful review.** The shadow-swing scoring, which runs inside every Pro 2D scoring call.
+
+**Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; the count of 3 on the two practice-swing corpus clips in shadow mode; court-session phases and counts unchanged on both corpora; one short home clip per angle, filmed by the captain before shipping; one iPhone Set Goal shadow session at home. Tests name this phase as their intent and are shown failing against broken code. Tracked as the Linear project "Phase P7j — Shadow Swing (2D)" (MYS-78 to MYS-81).
+
+> **Outcome note**: P7j merged into develop in PR #52. The Swing choice is not kept across launches: the app opens on On court each time, as the captain chose after review, so a player back on court is not scored as a shadow swing by accident. The home clips and corpus counts are recorded in `phases/2026-12-07-p7j-shadow-swing/validation.md`. Its findings:
+> - MYS-80 also changed Set Goal: a goal that cannot be read is no longer counted as met. On the open-side corpus clip, a practice swing with the ball held in hand now says "Couldn't see the ball — keep it in view" for the toss goals, where it used to say goal met. Court Assessment results do not change.
+> - Racket drop can land on the trophy pose frame on swings filmed without a racket (2 of 6 frame-read home swings). No racket drop check runs without a racket. The limit has no phase yet: Backlog issue MYS-88.
+> - The open-side racket drop check was not built. It is Backlog issue MYS-85 in P7i's project and waits for side-on footage (MYS-76).
+> - Not recorded: the one iPhone Set Goal shadow session at home (MYS-81, In Progress).
+
+### Phase P7k — Timing and Coordination (2D) ⬜ part 1 may start before P7i; part 2 waits on P7i part 6
+
+Adds timing and coordination feedback to Pro 2D Assessment. Over 5 to 10 serves, Assessment compares the user's timing with pro standards: how long release to trophy pose takes, when the back foot comes up, and whether leg drive and trunk turn start together into racket drop. Results say which stretch of the serve is early or late against the pro.
+
+**Why its own phase.** P7i grades positions and movement stretches. Timing grades when stretches start and how they overlap, so it needs its own standards and grades. Part 1 only adds a tool and a numbers file, so it may start before P7i. Part 2 waits for P7i parts 6a and 6b, because it reads the same events and opens the same replay.
+
+**Evidence.** Hand-labeled phase times on develop, medians per player. Release to trophy pose: Alcaraz 0.54 s (9 serves), Shelton 0.34 s (11), the captain 0.54 s (18). Trophy pose to racket drop: 0.28 s, 0.29 s and 0.24 s. Racket drop to contact: Alcaraz 0.06 s, Shelton 0.11 s and the captain 0.14 s. Labels are precise to about one sampled frame (0.03 to 0.07 s), so the racket drop to contact gap is close to the labels' precision. The pro clips are 60 fps; most of the captain's are 30 fps. Sources: `backend/tools/pro_phase_labels.json` and `backend/tools/behind_server_phase_labels.json`.
+
+**Parts.**
+1. **Pro timing standards** (MYS-86). A tool reads the 2024 US Open serves (git-ignored) with part 6a's events. Per tour and gather style, it writes the middle 80% of pro medians for six measures, each widened to at least one pose (0.067 s): back foot arrival, toss release to trophy pose, trophy pose to racket drop, toss release to contact, shoulders starting to turn, and shoulders against leg drive. Pinpoint means the back foot arrives 0.3 s or more before contact. Standards ship as numbers, credited to the dataset's authors under CC BY 4.0. **Step zero:** each measure's error on the 20 labeled pro serves and the player's 18. **Built:** `backend/tools/pro_timing_standards.py` wrote `backend/pros/standards/timing.json`; it places events from the 3D body itself, as MYSE-74 did, since part 6a is not built. Women who gather late have no band (two pros with 10 serves); the step-zero report is in `phases/2026-12-11-p7k-part-1-pro-timing-standards/validation.md`.
+2. **Timing in Assessment** (careful review, MYS-98). `timing_comparison` on the Assessment response for 5 to 10 serves: the session median, the pro band, and early or late only outside the band. Results show each measure as a dot on the pro band; tapping one opens the part 6b replay. A Pro 2D setting picks the tour. Racket drop timing on swings without a racket waits on the racket-free limit (MYS-88).
+
+1b. **Knee pause, the seventh measure** (measured by MYS-103; MYS-105). The front knee within 8 degrees of its deepest bend, from 0.4 s before ball release to contact, as the time it stays there. Fixtures: Alcaraz 0.133 s (9 serves), Shelton 0.167 s (11), the player 0.20 s (18); labeled and body-placed events agree. On 3,228 of 3,286 US Open serves read at the app's 15 poses a second, the middle 80% of pro medians is 0.133-0.267 s for men (44 pros; pinpoint 0.133-0.287, late 0.133-0.334) and 0.080-0.200 s for women (43 pros). Women who gather late (2 pros) get no band. Where samples fall moves one serve's pause by a median of 0.067 s and a p90 of 0.133 s, so the band is at least 0.133 s wide (two poses); the session median clears that error. It is graded on the session median and flags only a pause longer than the pro band; a short pause is not a fault, and it is not a Standard check. The player reads 0.23 s at the dense rate, inside the band. **Built:** `pro_timing_standards.py` writes `knee_pause` into `timing.json` per tour and style, plus an `any` style over every serve of a tour (the bands above); 3,237 serves kept. The women's band is 0.070-0.204 s, widened to the two-pose floor from the planning run's 0.080-0.200 s.
+
+**Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; timing grades on each pro's held-out serves; one on-court Assessment with timing shown. Tests use realistic fixtures, and each is shown failing against broken code.
+
+### Phase P7l — Serve Speed (2D) ⬜
+
+Shows each serve's speed in Pro 2D Assessment and Set Goal, from the behind-server video, checked against a radar. No affordable device reads spin reliably (research: MYS-90). Spin type and axis tilt come from the same flight fit, with rpm only as a rough band.
+
+**How.** The behind-server clip already shows the far court. The court lines (baseline, service line, center line) give the camera's position. The ball is tracked from contact toward the net, and a flight model with gravity and air drag is fitted from the contact point to the tracked positions. The result is the speed leaving the racket, the number a radar reports, in km/h or mph.
+
+**Step zero: measure before building.** One court session filmed from behind at 60 fps or faster, with a radar reading for each of about 20 serves. The video speed ships only if it lands within 5 km/h of the radar on held-out serves. If it misses, the phase imports the radar's readings instead (its app exports a spreadsheet), paired with serves by clock time. Tracked in the Linear project "Phase P7l — Serve Speed (2D)" as MYS-94.
+
+**Spin from the flight.** After speed passes, the same fit adds a sideways and an up-down bend. Side spin bends the flight sideways; topspin makes it dive faster than gravity and drag explain. From those, the phase reports spin type (flat, slice or kick) and the axis tilt, with rpm only as a band. Spin around the flight line bends nothing and is not read. Check: about 30 serves the player labels flat, slice or kick; the type must match on at least 4 in 5 held-out serves. Rpm is shown only if it agrees with a frame count of a marked ball filmed at 240 fps close to contact.
+
+**Capture.** Pro 2D records at 720×1280, 30 fps. At 30 fps the first 0.3 s of flight is 9 frames; at 60 fps, 18. Filming faster for the ball keeps pose sampled at 30 fps, so serve counting stays as tuned.
+
+**Ball tracking.** The current detector (`yolo11n` at full size) finds the served ball in about 60% of frames in the first 0.3 s after contact. A tennis-ball tracker is the fallback if the fit needs more points.
+
+**What players see.** Speed for each serve on Assessment results and history, and the session's median and best. Set Goal can say the speed after each serve. Pro reference speeds come from the US Open dataset (MYS-83), only if that data reads well.
+
+**From the serve videos** (MYS-104). Three additions from the first serve video, built only after step zero passes: speed shown as the result of the shoulder whip, which 2D cannot read directly; launch angle from the same flight fit, for "throw up, not out"; and a find-your-toss session that relates toss spot and trunk lean to speed and offers the player a personal toss band.
+
+**Scope.** Behind view only; the open side is checked later. Requires P7b and P7d. Lite is untouched.
+
+**Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`; the step-zero report against the radar; one on-court Assessment with speeds shown.
+
+### Phase P7m — Serve Fundamentals (2D) ✅
+
+Adds two serve fundamentals that nearly every pro shares and the player misses, as Standard checks from behind the server. They show in every Pro 2D Assessment, with or without a pro, and in shadow swing. Lite, the open side and Set Goal do not change.
+
+**Why.** The Standard checks already follow the Kovacs and Ellenbecker stages and the pro ranges of P7h. Measuring the 2024 US Open pros, the two court-level pros and the player's 18 serves at release, trophy pose, racket drop and contact found two more readings where nearly every pro sits on one side and the player on the other, and where the serves of both court-level pros agree with the US Open data.
+
+**The checks.** Both read the hitting wrist against the nose, in torso lengths (`y_diff_torso`), and read the body only.
+- Hitting arm low at trophy pose (minor, `behind_server_trophy_hitting_hand_low`): passes at or below the 90th percentile of the US Open pros' medians, widened by the measuring error. Cue: "Let your hitting arm rise with your legs: keep the hand low as your knees bend most."
+- Full reach at contact (major, `behind_server_contact_full_reach`): passes at or above the lowest of the 20 court-level pro serves, less a margin. Cue: "Reach up to full extension at contact." The band comes from the court-level serves because the US Open lifter puts a contact hand about 0.45 torso lengths lower than the court clips show for the same pro.
+
+**Step zero and the perspective check** are in `phases/2026-12-11-p7m-serve-fundamentals/validation.md`: pass counts on the 20 labeled pro serves, the player's 18 and the US Open pros, and how far a phone 3 to 8 m behind and 0.8 to 1.5 m high moves each reading. The tool is `backend/tools/serve_fundamentals.py`; it records the numbers behind the two thresholds in `backend/pros/standards/fundamentals.json`.
+
+**Not built (measured, left out).** Shoulder tilt at trophy pose (13 of 87 pros tilt as little as the player), leaning left at trophy pose (one court pro is outside the US Open range), front knee bend at trophy pose (everyone passes, the player included), back leg straight at contact (the player matches the court pros) and trunk lean at contact (the hitting-shoulder-up check covers it).
+
+**Gate.** `scripts/verify.sh backend`, `ruff check .`, the step-zero report, and tests on the real fixtures, each shown failing against broken code. Careful review: changes which cues every Pro 2D behind-server Assessment shows. Tracked as the Linear project "Phase P7m — Serve Fundamentals (2D)" (MYS-99).
+
+> **Outcome note.** Both checks shipped behind the server (hand low `lte -0.10`, full reach `gte 0.85`); every one of the 20 court-level pro serves passes both, and the player's serves pass 9 of 18 (hand low) and 2 of 18 (reach); 80 of 87 US Open pros pass hand low. Calls that differ from the plan are in `validation.md`: the widening for reach is the phone-position shift (0.114), because P7h's contact error (0.55) would pass every serve the player makes, and hand low's P7h widening (0.117) moves its band from the lab's -0.22 to -0.10, which lets 5 more of the player's 18 serves pass. The phone-position shift for hand low (0.136) exceeds that margin, so the tool reports it as a separate gate that reads OVER.
+
+### Phase P7n — Coaching Cues from Serve Videos (2D) ⬜
+
+Brings concepts from coaching videos into the Pro 2D cues. **Why.** The first video is Fault Tolerant Tennis, "Simple Serve Progressions – From Beginner to Advanced" (YouTube m1NBdd3Bigg, Aug 2025). Its 16 concepts: 5 the app already checks, 4 new 2D readings (measuring plan MYS-103), 3 that need P7l's speed (MYS-104), and 4 that can only be a cue or drill. Tracked as the Linear project "Phase P7n — Coaching Cues from Serve Videos (2D)".
+
+**Parts.**
+1. **Cue wording and hiding hip drive at contact** (careful review, MYS-101). Adds "reach with your trunk, don't shrug" to the full-reach and shoulder-up cues, and the reaching and jamming wording to the ball-in-front cue. Hides hip drive at contact in both views, in Assessment, history, the Set Goal goal list and the pro comparison. The captain has little confidence in it, and P7h found no published counterpart. The two rules (`contact_left_hip_angle`, `behind_server_contact_left_hip_angle`) stay in `rules.json` switched off with a flag; they return only if a source such as Kovacs or a coaching video supports them. The rule counts the roadmap records become 8 on the open side and 11 behind.
+
+   > **Outcome note.** Built. Reworded: full reach and shoulder up from behind and shoulders stacked from the side now say "trunk" and "without shrugging"; the ball-in-front cue says a toss behind you jams the shoulder and one you reach for loses the whip; the toss left and right words are unchanged, and no cue mentions the wrist. Hip drive: both rules carry `enabled: false` and a note in `rules.json`, and `active_rules` leaves them out, so `/v1/analyze`, Set Goal chunks, shadow swing and the pro comparison never score them. The pro profiles keep their hip numbers. In the app, the open-side goal list drops "Hip drive at contact" (8 goals; 4 in a shadow swing), and Assessment results, history and the history row's cue count skip a hip drive cue saved before this change. A goal naming a hip rule is refused. Without the hip row, the held-out pro tallies through the engine fall from 10 match and 4 close to 9 and 3 for Alcaraz, and from 8, 2 and 4 off to 7, 1 and 4 off for Shelton; no threshold or other grade changed.
+2. **Drill lines and leg-row order** (MYS-102, after P7i part 4, MYS-74). One drill line under each cue. The pro comparison lists its knee, feet and hip rows after the arm and toss rows. The chest-to-the-sky drill waits for the chest goal in part 3.
+3. **Chest to the sky goal** (measured by MYS-103; MYS-106). A Set Goal goal read from the open side as the most backward neck-over-pelvis lean from 0.2 s before trophy pose to contact. It passes at the chosen target, 15 degrees (10 was the alternative). Goal-only, never a fault check. Measured: pros reach 6.5-30.8 degrees back (Alcaraz 6.5-29.1, Shelton 22.2-30.8); the player reaches 9.8 back to 0.5 forward, median 5.8 back over 34 serves; 7 of 9 pro serves meet 15 degrees and none of the player's. On the app's own phases at the app rate this reading stays within 1.5 degrees of the dense labeled reading. The chest view is the open side only: the P7g chest-up and chest-flat shots and MYS-68's check move there, and the behind-view torso-shortening retry is dropped (the player's 0.90-1.05 sits inside the pros' 0.52-2.40). Built: rule `chest_to_the_sky` (`goal_only`, with a `window`) in `backend/rules.json`, and a "Chest to the sky" Set Goal entry. On the nine pro serves at the fixtures' 30 samples a second with labeled phases it reads within 1.5 degrees of the dense value; on the engine's own phases at 15 samples a second one serve (Alcaraz, 8.3 dense) read 10.5, so the 1.5-degree claim holds for labeled phases only. Its on-court check waits for P7g's open-side chest-flat and chest-up serves (MYS-83), which must differ by more than 1.5 degrees.
+
+**Measured and not built** (MYS-103).
+- **Shoulder shrug.** Ear height above the shoulder, in torso lengths, from standing to contact. From behind the gap falls with the reach at contact: pros drop 0.30-0.59 (Alcaraz median 0.42, Shelton 0.49) and the player 0.04-0.19 (median 0.12), the wrong direction for a shrug fault. From the open side pros (0.17-0.41) and the player (0.09-0.37) overlap. The "don't shrug" wording in part 1 stays as written.
+- **Lean at trophy pose or racket drop.** Not readable: one pose moves it 7.5-15 degrees at the app rate, and the engine's racket-drop frame lands up to 0.3 s off, which moves it up to 34 degrees (the trophy frame lands up to 0.17 s early on Shelton, 6-9 degrees). Part 3's most-backward window avoids both.
+
+**Scope.** Lite is untouched.
+
+**Gate.** `scripts/verify.sh backend` and `scripts/verify.sh ios`.
+
+**Pro 3D Mode Foundation (P8–P9)** — adds a stereo rig and true 3D angles for Mode 3 (Pro 3D). Mac + two USB webcams; no Jetson hardware needed. Benefits from P7b, which establishes per-view rule sets and angle selection before a second physical camera is introduced.
+
+### Phase P8 — Stereo Camera Rig & Calibration ⬜
 
 Two USB webcams on the Mac; OpenCV stereo intrinsics/extrinsics calibration (`cv2.calibrateCamera` per camera, then `cv2.stereoCalibrate`); synchronized dual capture; calibration matrices saved to `stereoCalibration.json` and loaded at backend startup. Introduces `backend/tools/stereo_calibrate.py`. Proves the stereo geometry without any Jetson hardware — the iPhone shifts from primary camera to controller and display on this path.
 
 **Extends the mode-selector to three-way.** Adds **Pro 3D** as a third option to the Lite/Pro-2D selector built in P6, gating which of the three capture pipelines and coaching modes runs downstream. This must not alter the Lite or Pro-2D routes already validated in P6 — the extension adds a third branch to the existing selector, it does not restructure the selector or either existing route.
 
-### Phase P9 — 3D Pose Triangulation & Angles
+### Phase P9 — 3D Pose Triangulation & Angles ⬜
 
 Triangulate 2D keypoints from both stereo views into 3D joint coordinates using `cv2.triangulatePoints`. Compute true 3D biomechanical angles — for example, the Kovacs 172° shoulder external rotation target is measured in 3D; 2D projection from a single angle systematically underestimates it. Add `compute_angle_3d` to `backend/app/engine/angles.py` *alongside* the existing 2D `compute_angle` — both functions are retained; rules consume whichever angle source matches the active mode.
 
 **Pro 3D Mode Coaching (P10–P12)** — each phase extends its Pro 2D counterpart; the shared cue UI and goal engine carry over, with the 3D angle source and re-calibrated thresholds as the key differences.
 
-### Phase P10 — Rule Calibration (3D)
+### Phase P10 — Rule Calibration (3D) ⬜
 
-Re-run `backend/tools/analyze_angles.py` against 3D angles from P9 to derive 3D-calibrated thresholds. Add a Pro-3D-mode threshold variant to `rules.json` alongside the existing Pro-2D-mode thresholds, using the variant layout chosen in the note below. Pro 3D mode now has rules that exploit the full biomechanical fidelity of triangulated joint positions.
+Re-run `backend/tools/analyze_angles.py` against 3D angles from P9 to derive 3D-calibrated thresholds. Add a Pro-3D-mode threshold variant alongside the existing Pro-2D-mode thresholds, as a lookup in the layout P7i part 3 picked (see the note below), not as copies of rules. Pro 3D mode now has rules that exploit the full biomechanical fidelity of triangulated joint positions.
 
-> **Rule-variant layout (chosen by P10's spec; P14 and P15 follow it).** Today `rules.json` holds 15 rules: nine open-side and six behind-server copies, each view getting its own copy of a rule by id. Serve type (P14) and 3D mode (this phase) would multiply those copies: three serve types would make 45. Before the first variant lands, pick one layout and apply the axes in this order: view, then mode, then serve type. 3D angles do not depend on camera view, so the 3D variants may need no per-view copies at all.
+> **Rule-variant layout (chosen by P7i part 3; see the P7i note; P14 and P15 follow it).** Today `rules.json` holds 21 rules, 19 of them switched on: eight open-side and eleven behind-server (the two hip drive rules are switched off by P7n part 1; five of the behind rules were copied from the open side, seven are behind-only), each view getting its own copy of a rule by id. Serve type (P14) and 3D mode (this phase) would multiply those copies: three serve types would make 63. P7i part 3 picked the layout as the first variant landed: no copies, each axis a lookup, in the order view, then mode, then serve type, then pro. 3D angles do not depend on camera view, so the 3D variants may need no per-view copies at all.
 
-### Phase P11 — Coaching Cues (3D)
+### Phase P11 — Coaching Cues (3D) ⬜
 
 Route Pro 3D mode through the same coaching-cue UI introduced in P6, backed by the 3D-calibrated rules from P10. Surface the active mode (Pro 2D or Pro 3D) on the results screen so the user understands which fidelity produced the cues.
 
-### Phase P12 — Goal Library & Set Goal Session Mode (3D)
+### Phase P12 — Goal Library & Set Goal Session Mode (3D) ⬜
 
 Extend the Set-Goal session mode from P7 to Pro 3D mode. Enables goals that only 3D can reliably measure — for example, true shoulder external rotation approaching the 172° Kovacs target — without the projection ambiguity of a single-camera view.
 
 **Enhancements (P13–P16)** — additional capabilities layered on the foundation; each is independently testable and can be tackled in any order.
 
-### Phase P13 — Pose Skeleton Overlay & Live Confidence Check
+### Phase P13 — Pose Skeleton Overlay & Live Confidence Check ⬜
 
 Pre-recording skeleton overlay on the live iPhone feed with a joint-confidence warning. (The results-screen keyframe skeleton overlay was delivered earlier in Phase P6c.)
 
-### Phase P14 — Serve-Type Awareness
+### Phase P14 — Serve-Type Awareness ⬜
 
-Serve-type selection (flat, slice, kick) before recording. Backend applies serve-type-specific rule thresholds. `rules.json` restructured for per-type variants alongside the per-mode (Pro 2D / Pro 3D) variants introduced in P10. Pro-mode only — Lite mode has no rule thresholds to vary.
+Serve-type selection (flat, slice, kick) before recording. Backend applies serve-type-specific rule thresholds. Serve-type variants are a lookup beside the per-mode (Pro 2D / Pro 3D) variants introduced in P10, in the layout P7i part 3 picked (no per-type copies of `rules.json`). Pro-mode only — Lite mode has no rule thresholds to vary.
 
-> **Rule-variant layout:** P14's serve-type variants use the single layout chosen in the note under P10 (view, then mode, then serve type). Do not copy each rule once per serve type. P7b's per-view copies already show the cost: 15 rules now, 45 if each serve type copied them.
+**First step: a labeling pass (MYS-87).** Set `serve_type` (flat, slice or kick) for the 29 pro serves in `backend/tools/pro_phase_labels.json`, which currently read `unknown`. P14's per-type thresholds need these labels.
 
-### Phase P15 — Closed-Side Camera Angle
+> **Rule-variant layout:** P14's serve-type variants use the single layout P7i part 3 chose, as the note under P10 describes (view, then mode, then serve type, then pro). Do not copy each rule once per serve type. P7b's per-view copies already show the cost: 21 rules now, 63 if each serve type copied them.
+
+### Phase P15 — Closed-Side Camera Angle ⬜
 
 Adds the closed-side recording angle as a third single-camera view, reusing what P7b built rather than repeating its investigation. The left/right gate runs first with `backend/tools/left_right_check.py`. Serve counts go in `backend/tools/segmentation_count_ground_truth.json`. Hand-labeled phases go in a new `backend/tools/closed_side_phase_labels.json` with committed keypoint and detection fixtures, as P7b did for behind-server serves. The view is `ServeContext.view = "closed_side"`, the per-session context P7b added. Closed-side rules are copies of the open-side rules under new ids, `closed_side_<id>`, in the layout the note under P10 picks. Per-view detector signals are added only where hand labels show a miss, as the behind-server trophy signal was. Behind-server support and the angle selector were delivered in P7b, so this phase should be substantially smaller than P7b was. Note: the stereo rig added in P8 provides a second *simultaneous* view for 3D triangulation; this phase is about single-camera analysis-angle variants, which remain useful in Pro 2D mode without any stereo hardware.
 
-### Phase P16 — LLM Coaching Cues
+### Phase P16 — LLM Coaching Cues ⬜
 
 Integrate the Claude API in the backend. Pass rule violations and keypoints to Claude to generate natural-language coaching paragraphs. Displayed as an expandable section below the structured cue list on the results screen. Mode-agnostic within Pro — enriches whichever of Pro 2D / Pro 3D mode is active; not applicable to Lite mode (no coaching cues exist there). Explicitly the lowest-priority feature phase; can be skipped if the structured cue list is sufficient.
 
 **On-Court Deployment (P17)** — the full pipeline is developed and validated Mac-hosted. This phase is a pure portability migration with no algorithm changes.
 
-### Phase P17 — Jetson Orin Nano Migration & On-Court Portability
+### Phase P17 — Jetson Orin Nano Migration & On-Court Portability ⬜
 
 Port the proven Mac pipeline to a Jetson Orin Nano for untethered, battery-powered court use. Export RTMPose and YOLO models to TensorRT; move stereo capture from USB webcams to the Jetson's CSI camera ports; run the FastAPI backend on the Jetson over a local court Wi-Fi network or Jetson-broadcast hotspot — no cloud round-trip, all data stays on court. Update `App/Services/BackendConfig.swift` from the Mac LAN IP to the Jetson's address. No backend logic, model, or iOS app changes — only the serving runtime (TensorRT vs. ONNX Runtime) and camera I/O differ. Deferrable: can be pulled forward whenever on-court portability is wanted; everything before it runs identically on the Mac.
 
 **CV Model Rigor Upgrade (P18)** — deferred, lowest priority; doesn't block anything else on the roadmap.
 
-### Phase P18 — CV Model Ground-Truth Accuracy Benchmark
+### Phase P18 — CV Model Ground-Truth Accuracy Benchmark ⬜
 
 Extends P3's lightweight baseline with hand-labeled ground truth (keypoint annotations for pose, bounding boxes for racket/ball) on a subset of the real serve footage in `backend/tools/calibration_data/`, computing rigorous accuracy metrics — PCK (Percentage of Correct Keypoints) for pose, mAP/IoU for object detection — rather than P3's ground-truth-free detection-rate/confidence statistics. Explicitly deferred, like P17: can be pulled forward whenever rigorous accuracy numbers are actually needed (for example, before committing to a specific model ahead of the P17 Jetson export). This is the rigor upgrade a future automated CV-model-improvement loop (see `specs/mission.md` Future Differentiators) would need for confident, quantified accept/reject decisions when trialing a candidate replacement model or approach — not scheduled itself, but this phase is a prerequisite for trusting that kind of automation.

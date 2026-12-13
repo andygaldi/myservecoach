@@ -3,15 +3,17 @@ import SwiftUI
 
 struct SetGoalRecordingView: View {
     let goal: GoalDefinition
+    let swing: SwingKind
     var onDone: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @State private var viewModel: SetGoalSessionViewModel
 
-    init(goal: GoalDefinition, onDone: @escaping () -> Void) {
+    init(goal: GoalDefinition, swing: SwingKind = .court, onDone: @escaping () -> Void) {
         self.goal = goal
+        self.swing = swing
         self.onDone = onDone
-        _viewModel = State(initialValue: SetGoalSessionViewModel(goal: goal))
+        _viewModel = State(initialValue: SetGoalSessionViewModel(goal: goal, swing: swing))
     }
 
     var body: some View {
@@ -45,7 +47,7 @@ struct SetGoalRecordingView: View {
                         .foregroundStyle(.white)
                         .font(.caption)
                         .padding(8)
-                        .background(.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 8))
+                        .background(Theme.major, in: RoundedRectangle(cornerRadius: 8))
                 }
 
                 Spacer()
@@ -69,10 +71,8 @@ struct SetGoalRecordingView: View {
 
     private var tallyHeader: some View {
         Text("\(viewModel.passCount)/\(viewModel.attemptCount) passed")
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(10)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .font(.displayTitle3)
+            .scoreboard()
     }
 
     private var recordingControls: some View {
@@ -87,11 +87,11 @@ struct SetGoalRecordingView: View {
                 viewModel.isRecording ? "Stop" : "Start Session",
                 systemImage: viewModel.isRecording ? "stop.circle.fill" : "video.circle.fill"
             )
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.white)
+            .font(.displayTitle3)
+            .foregroundStyle(Theme.onPrimary)
             .padding()
             .frame(maxWidth: .infinity)
-            .background(viewModel.isRecording ? Color.red : Color.accentColor)
+            .background(viewModel.isRecording ? Theme.major : Theme.primary)
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .disabled(viewModel.isFinalizing)
@@ -111,13 +111,18 @@ struct SetGoalRecordingView: View {
                     segmentIndex: attempt.segmentIndex,
                     passed: attempt.passed,
                     spokenCue: attempt.spokenCue,
+                    measured: attempt.measured,
+                    swingKind: swing,
                     stillImage: attempt.stillImage,
                     poseFrame: attempt.phaseFrame?.frame,
                     detections: attempt.phaseFrame?.detections ?? [],
                     highlightedCue: attempt.cue
                 )
+                .themedRow()
             }
-            .navigationTitle("Session Summary")
+            .themedScreen()
+            .goalScreenTitle("Session Summary · \(goal.angle.title)", swing: swing)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {

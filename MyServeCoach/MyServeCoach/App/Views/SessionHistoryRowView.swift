@@ -27,9 +27,10 @@ struct SessionHistoryRowView: View {
     }
 
     var proSubtitle: String {
-        let cueCount = session.results.flatMap(\.cues).count
+        let cueCount = session.results.flatMap { $0.cues.withoutHiddenCues() }.count
         let angle = RecordingAngle(persisted: session.recordingAngle).title
-        return "\(angle) · \(session.results.count) serve\(session.results.count == 1 ? "" : "s") · \(cueCount) cue\(cueCount == 1 ? "" : "s")"
+        let swing = SwingKind(persisted: session.swingKind)
+        return "\(swing.describing(angle)) · \(swing.counted(session.results.count)) · \(cueCount) cue\(cueCount == 1 ? "" : "s")"
     }
 
     var body: some View {
@@ -37,14 +38,14 @@ struct SessionHistoryRowView: View {
             Group {
                 if isProSession {
                     Rectangle()
-                        .fill(Color(.systemGray5))
+                        .fill(Theme.courtLine)
                         .overlay {
                             Text("Pro 2D")
                                 .font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 3)
-                                .background(Color.accentColor, in: Capsule())
-                                .foregroundStyle(.white)
+                                .background(Theme.primary, in: Capsule())
+                                .foregroundStyle(Theme.onPrimary)
                         }
                 } else if let image = thumbnail {
                     Image(uiImage: image)
@@ -52,7 +53,7 @@ struct SessionHistoryRowView: View {
                         .scaledToFill()
                 } else {
                     Rectangle()
-                        .fill(Color(.systemGray5))
+                        .fill(Theme.courtLine)
                 }
             }
             .frame(width: 56, height: 75)
@@ -61,9 +62,10 @@ struct SessionHistoryRowView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Self.dateFormatter.string(from: session.date))
                     .font(.body)
+                    .foregroundStyle(Theme.text)
                 Text(isProSession ? proSubtitle : inputTypeBadge)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }

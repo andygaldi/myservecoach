@@ -5,12 +5,14 @@ struct SimulatorPlaceholderView: View {
         VStack(spacing: 16) {
             Image(systemName: "video.slash")
                 .font(.system(size: 64))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Theme.primary)
             Text("Camera not available in Simulator")
-                .font(.headline)
-                .foregroundStyle(.secondary)
+                .font(.displayHeadline)
+                .foregroundStyle(Theme.secondaryText)
                 .multilineTextAlignment(.center)
         }
         .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background.ignoresSafeArea())
     }
 }

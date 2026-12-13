@@ -88,7 +88,7 @@ struct PhaseFrameOverlayView: View {
             return
         }
         let dashed = StrokeStyle(lineWidth: 2, lineCap: .round, dash: [6, 5])
-        let idealColor = Color.green
+        let idealColor = Theme.good
 
         switch indicator {
         case let .rays(origin, endpoints, arc):

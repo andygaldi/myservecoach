@@ -304,4 +304,20 @@ struct AssessmentResultViewModelTests {
         #expect(Set(frameIds).count == frameIds.count)
         #expect(Set(cueIds).count == cueIds.count)
     }
+
+    @Test("a hip drive cue is hidden in both views and leaves the other cues")
+    func hipDriveCueIsHidden() {
+        for hipRule in ["contact_left_hip_angle", "behind_server_contact_left_hip_angle"] {
+            let cues = [
+                cue(hipRule, phase: "contact", severity: "major"),
+                cue("trophy_toss_arm_vertical", phase: "trophy_pose", severity: "major"),
+            ]
+            let results = [AssessmentServeResult(serveIndex: 0, coaching: CoachingResult(cues: cues, summary: nil))]
+            let vm = AssessmentResultViewModel(results: results, inputType: "recorded", videoURL: nil)
+
+            #expect(vm.serves[0].cues.map(\.ruleId) == ["trophy_toss_arm_vertical"])
+            #expect(vm.aggregatedCues.map(\.id) == ["trophy_toss_arm_vertical"])
+            #expect(vm.totalMajorCount == 1)
+        }
+    }
 }

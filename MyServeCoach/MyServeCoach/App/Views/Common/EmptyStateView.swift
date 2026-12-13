@@ -9,13 +9,14 @@ struct EmptyStateView: View {
         VStack(spacing: 16) {
             Image(systemName: systemImage)
                 .font(.system(size: 48))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.secondaryText)
             VStack(spacing: 6) {
                 Text(headline)
-                    .font(.title3.weight(.semibold))
+                    .font(.displayTitle3)
+                    .foregroundStyle(Theme.text)
                 Text(subheadline)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
             }

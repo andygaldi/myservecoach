@@ -29,6 +29,18 @@ struct SessionHistoryViewTests {
         #expect(entries.map(\.isGoal) == [false, true, false])
     }
 
+    @Test("a Set Goal history row names the angle it was recorded from; older sessions read as open side")
+    func goalRowSubtitleNamesTheAngle() {
+        let behind = GoalSession(
+            goalRuleId: "behind_server_racket_drop_ball_height", goalDisplayName: "Racket drop toss height",
+            videoURL: nil, recordingAngle: .behindServer
+        )
+        let older = GoalSession(goalRuleId: "release_toss_arm_straight", goalDisplayName: "Toss arm straight", videoURL: nil)
+
+        #expect(GoalSessionHistoryRowView(session: behind).subtitle == "Behind server · 0/0 passed")
+        #expect(GoalSessionHistoryRowView(session: older).subtitle == "Open side · 0/0 passed")
+    }
+
     @Test("deleting a GoalSession row leaves other sessions intact")
     func deletingGoalSessionLeavesOthersIntact() throws {
         let context = try makeInMemoryContext()

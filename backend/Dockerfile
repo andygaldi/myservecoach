@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/ ./app/
 COPY rules.json .
+COPY pros/ ./pros/
 COPY static/ ./static/
 
 EXPOSE 8000

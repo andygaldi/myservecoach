@@ -31,6 +31,19 @@ struct SessionHistoryRowViewModeTests {
         #expect(row.proSubtitle == "Open side · 2 serves · 1 cue")
     }
 
+    @Test("proSubtitle does not count a stored hip drive cue")
+    func proSubtitleSkipsHipDriveCues() {
+        let session = ServeSession(inputType: "recorded", videoURL: nil, mode: "pro2d")
+        let result = ServeResult(serveIndex: 0, summary: nil)
+        result.cues = [
+            CueRecord(ruleId: "contact_left_hip_angle", phase: "contact", message: "m", severity: "major"),
+            CueRecord(ruleId: "trophy_toss_arm_vertical", phase: "trophy_pose", message: "m", severity: "major"),
+        ]
+        session.results = [result]
+
+        #expect(SessionHistoryRowView(session: session).proSubtitle == "Open side · 1 serve · 1 cue")
+    }
+
     @Test("proSubtitle names the behind-server angle a session was recorded from")
     func proSubtitleNamesBehindServerAngle() {
         let session = ServeSession(inputType: "recorded", videoURL: nil, mode: "pro2d", recordingAngle: .behindServer)

@@ -8,17 +8,20 @@ struct AssessmentHeaderView: View {
     let majorCount: Int
     let minorCount: Int
     let angleTitle: String
+    var swingKind: SwingKind = .court
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Camera angle: \(angleTitle)")
+            Text("Camera angle: \(swingKind.describing(angleTitle))")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text("\(serveCount) serve\(serveCount == 1 ? "" : "s") analyzed")
-                .font(.title2.weight(.bold))
+                .foregroundStyle(Theme.secondaryText)
+            Text("\(swingKind.counted(serveCount)) analyzed")
+                .font(.displayTitle)
+                .foregroundStyle(Theme.text)
             Text("\(majorCount) major · \(minorCount) minor")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .scoreboard()
         }
     }
 }
@@ -30,7 +33,8 @@ struct AssessmentAggregateSection: View {
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Most frequent")
-                    .font(.headline)
+                    .font(.displayHeadline)
+                    .foregroundStyle(Theme.text)
                 ForEach(rows) { row in
                     HStack(alignment: .top, spacing: 10) {
                         SeverityDot(severity: row.severity)
@@ -39,7 +43,7 @@ struct AssessmentAggregateSection: View {
                                 .font(.subheadline)
                             Text(row.subtitle)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.secondaryText)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -47,7 +51,7 @@ struct AssessmentAggregateSection: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .courtCard()
         }
     }
 }
@@ -58,11 +62,12 @@ struct AssessmentServeSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(section.title)
-                .font(.headline)
+                .font(.displayHeadline)
+                    .foregroundStyle(Theme.text)
 
             if section.hasNoCues, let summary = section.summary {
                 Label(summary, systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Theme.good)
                     .font(.subheadline)
             }
 
@@ -76,7 +81,7 @@ struct AssessmentServeSectionView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .courtCard()
     }
 }
 
@@ -87,7 +92,7 @@ struct PhaseFrameBlockView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(phaseFrame.label)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
 
             PhaseFrameOverlayView(
                 image: phaseFrame.image,
@@ -116,7 +121,7 @@ struct CueRowView: View {
                 if let caption = cue.deviationCaption {
                     Text(caption)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .monospacedDigit()
                 }
             }
@@ -141,6 +146,6 @@ extension Color {
     /// Defined once because the two previously disagreed on the fallback for an unrecognized
     /// severity — harmless on today's data, exactly the kind of thing that drifts later.
     init(severity: String) {
-        self = severity == "minor" ? .orange : .red
+        self = severity == "minor" ? Theme.minor : Theme.major
     }
 }

@@ -11,7 +11,7 @@ MyServeCoach is an iOS application that analyzes tennis serve technique using vi
 - `MyServeCoach/MyServeCoach.xcodeproj` — Xcode project; shared scheme `MyServeCoach`
 - `MyServeCoach/MyServeCoach/App/` — iOS app source
 - `MyServeCoach/MyServeCoachTests/` — iOS unit tests
-- `backend/` — FastAPI service: `app/` (routers, engine), `rules.json`, `static/reference_frames/`, `tests/`, `tools/`
+- `backend/` — FastAPI service: `app/` (routers, engine), `rules.json`, `pros/` (pro profiles: numbers and skeleton points only), `static/reference_frames/`, `tests/`, `tools/`
 - `scripts/verify.sh` — pass/fail oracle for the backend and the iOS app
 - `specs/` — mission, tech stack, roadmap, off-device pipeline
 - `phases/YYYY-MM-DD-<name>/` — per-phase requirements, plan and validation
@@ -55,7 +55,7 @@ xcodebuild build -project MyServeCoach/MyServeCoach.xcodeproj -scheme MyServeCoa
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4' CODE_SIGNING_ALLOWED=NO
 ```
 
-**Backend** requires Python 3.12 (matches `backend/Dockerfile`):
+**Backend** requires Python 3.12 (matches `backend/Dockerfile`). Python 3.11 or later also works for the local venv:
 
 ```bash
 cd backend
@@ -89,7 +89,11 @@ Print Vision results to the console early on for pose debugging.
 
 ## Continuous Integration
 
-`.github/workflows/ci.yml` runs on every pull request and runs the backend tests and lint, SwiftLint, and the iOS unit tests. A pull request is ready to merge only when all three jobs pass.
+`.github/workflows/ci.yml` runs on every pull request. A `changes` job reads the pull request's diff and decides which jobs run:
+- **iOS** (SwiftLint, then the Xcode unit tests on the Simulator) runs only when the diff touches `MyServeCoach/`, `.swiftlint.yml`, `.github/workflows/` or `scripts/`.
+- **Backend** (ruff, then pytest) runs only when the diff touches `backend/`, `.github/workflows/` or `scripts/`.
+
+A job skipped this way reports as passing, so a docs-only pull request runs no macOS job. `workflow_dispatch` runs every job. A pull request is ready to merge when every job that ran passes.
 
 ## Loop-based Development
 

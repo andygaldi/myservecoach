@@ -16,7 +16,7 @@ struct AssessmentServeResult: Sendable {
 }
 
 protocol ProServeAnalyzing: Sendable {
-    func analyze(videoURL: URL, angle: RecordingAngle) async throws -> [AssessmentServeResult]
+    func analyze(videoURL: URL, angle: RecordingAngle, swing: SwingKind) async throws -> [AssessmentServeResult]
 }
 
 enum ProServeAnalysisError: Error, Equatable {
@@ -54,7 +54,7 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
         let detections: [BackendDetection]
     }
 
-    func analyze(videoURL: URL, angle: RecordingAngle) async throws -> [AssessmentServeResult] {
+    func analyze(videoURL: URL, angle: RecordingAngle, swing: SwingKind) async throws -> [AssessmentServeResult] {
         let segments = try await videoSegmentationService.segmentVideo(at: videoURL, sessionId: nil, angle: angle)
         guard !segments.isEmpty else {
             throw ProServeAnalysisError.noSegmentsDetected
@@ -66,10 +66,10 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
 
         for (index, segment) in segments.enumerated() {
             let coaching = try await coachingService.analyze(
-                frames: segment.frames, detections: segment.detections, sessionId: nil, angle: angle
+                frames: segment.frames, detections: segment.detections, sessionId: nil, angle: angle, swing: swing
             )
             coachingResults.append(coaching)
-            pending += resolvePhaseFrames(from: coaching, in: segment, serveIndex: index)
+            pending += resolvePhaseFrames(from: coaching, in: segment, serveIndex: index, swing: swing)
         }
 
         // One batched extraction for the whole clip rather than one per phase per serve.
@@ -106,7 +106,7 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
     /// Picks out the displayed phases the backend detected and joins each back to its keypoints
     /// and detections via the reported frame index.
     private func resolvePhaseFrames(
-        from coaching: CoachingResult, in segment: ProServeSegment, serveIndex: Int
+        from coaching: CoachingResult, in segment: ProServeSegment, serveIndex: Int, swing: SwingKind
     ) -> [PendingPhaseFrame] {
         AssessmentPhaseConstants.displayedPhases.compactMap { phase in
             guard let detection = coaching.phases.first(where: { $0.phase == phase }) else { return nil }
@@ -116,8 +116,13 @@ actor ProServeAnalysisPipeline: ProServeAnalyzing {
                 print("[ProServeAnalysis] phase \(phase) reported out-of-range index \(detection.frameIndex)")
                 return nil
             }
-            let detections = segment.detections.flatMap {
+            var detections = segment.detections.flatMap {
                 $0.indices.contains(detection.frameIndex) ? $0[detection.frameIndex] : nil
+            }
+            // A shadow swing has no tossed ball; a ball box found is one held in the hand or lying
+            // in the room, which the backend ignores, so the overlay does not draw it.
+            if swing == .shadow {
+                detections = detections?.filter { $0.label != "ball" }
             }
             let frame = segment.frames[detection.frameIndex]
             return PendingPhaseFrame(

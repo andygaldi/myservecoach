@@ -238,6 +238,39 @@ struct CueOverlayGeometryTests {
         #expect(abs(try #require(maxX) - (0.4 + 0.04)) < 0.0001)
     }
 
+    @Test("a ball_outside_span_x band spans the two joints widened by the rule's margin, in either order")
+    func ballOutsideSpanBandSpansTheJointsPlusMargin() throws {
+        // The hitting shoulder (0.3) sits left of the nose (0.5), so the smaller x must still be the lower edge.
+        let f = frame(["nose": (0.5, 0.9), "right_shoulder": (0.3, 0.6)])
+        let indicator = CueOverlayGeometry.indicator(
+            for: cue(metric: "ball_outside_span_x", joints: ["nose", "right_shoulder"],
+                     comparison: "range", min: -0.03, max: 0.03, measured: 0.08),
+            in: f, detections: []
+        )
+
+        guard case let .verticalBand(minX, maxX) = try #require(indicator) else {
+            Issue.record("expected .verticalBand"); return
+        }
+        #expect(abs(try #require(minX) - (0.3 - 0.03)) < 0.0001)
+        #expect(abs(try #require(maxX) - (0.5 + 0.03)) < 0.0001)
+    }
+
+    @Test("a racket_low_offset_y band ends at the hitting shoulder plus the rule's upper bound")
+    func racketLowBandEndsAboveTheShoulder() throws {
+        let f = frame(["right_shoulder": (0.6, 0.6)])
+        let indicator = CueOverlayGeometry.indicator(
+            for: cue(metric: "racket_low_offset_y", joints: ["right_shoulder"],
+                     comparison: "lte", threshold: 0.04, measured: 0.1),
+            in: f, detections: []
+        )
+
+        guard case let .horizontalBand(minY, maxY) = try #require(indicator) else {
+            Issue.record("expected .horizontalBand"); return
+        }
+        #expect(minY == nil)
+        #expect(abs(try #require(maxY) - (0.6 + 0.04)) < 0.0001)
+    }
+
     // MARK: - Ball offsets
 
     @Test("a ball_offset_y box spans the threshold range above the reference joint")
@@ -256,6 +289,31 @@ struct CueOverlayGeometryTests {
         #expect(abs(rect.maxY - (0.6 + 0.40)) < 0.0001)
         #expect(abs(try #require(ballCentre).y - 1.2) < 0.0001)
         #expect(abs(try #require(ballCentre).x - 0.45) < 0.0001)
+    }
+
+    @Test("with two balls in the frame the marker sits on the one the cue's number measured")
+    func ballOffsetMarksTheMeasuredBall() throws {
+        // A stray ball is listed first; the cue measured the tossed ball 0.6 above the shoulder.
+        let f = frame(["left_shoulder": (0.4, 0.6)])
+        let stray = ball(x: 0.9, y: 0.3)
+        let tossed = ball(x: 0.45, y: 1.2)
+        let measuredCue = cue(metric: "ball_offset_y", joints: ["left_shoulder"],
+                              comparison: "range", min: 0.28, max: 0.40, measured: 0.6)
+        let unmeasuredCue = Cue(
+            ruleId: "r", phase: "racket_drop", message: "m", severity: "major",
+            metric: "ball_offset_y", joints: ["left_shoulder"], measuredValue: nil, comparison: "range",
+            threshold: nil, thresholdMin: 0.28, thresholdMax: 0.40
+        )
+
+        let marked = CueOverlayGeometry.indicator(for: measuredCue, in: f, detections: [stray, tossed])
+        let fallback = CueOverlayGeometry.indicator(for: unmeasuredCue, in: f, detections: [stray, tossed])
+
+        guard case let .box(_, markedBall) = try #require(marked),
+              case let .box(_, fallbackBall) = try #require(fallback) else {
+            Issue.record("expected .box"); return
+        }
+        #expect(abs(try #require(markedBall).y - 1.2) < 0.0001)
+        #expect(abs(try #require(fallbackBall).y - 0.3) < 0.0001)
     }
 
     @Test("a ball_offset_x box spans the threshold range beside the reference joint")
@@ -347,6 +405,7 @@ struct CueOverlayGeometryTests {
         let f = frame([
             "left_shoulder": (0.4, 0.6), "left_elbow": (0.5, 0.7), "left_wrist": (0.7, 0.9),
             "right_shoulder": (0.6, 0.6), "nose": (0.4, 0.9),
+            "left_hip": (0.4, 0.3), "right_hip": (0.6, 0.3),
         ])
         let specs: [(String, [String])] = [
             ("angle", ["left_shoulder", "left_elbow", "left_wrist"]),
@@ -355,6 +414,14 @@ struct CueOverlayGeometryTests {
             ("x_diff", ["right_shoulder", "left_shoulder"]),
             ("ball_offset_x", ["left_shoulder"]),
             ("ball_offset_y", ["left_shoulder"]),
+            ("ball_outside_span_x", ["nose", "right_shoulder"]),
+            ("racket_low_offset_y", ["right_shoulder"]),
+            ("y_diff_torso", ["left_wrist", "nose"]),
+            ("x_diff_torso", ["right_shoulder", "left_shoulder"]),
+            ("ball_offset_x_torso", ["left_shoulder"]),
+            ("ball_offset_y_torso", ["left_shoulder"]),
+            ("ball_outside_span_x_torso", ["nose", "right_shoulder"]),
+            ("racket_low_offset_y_torso", ["right_shoulder"]),
         ]
 
         for (metric, joints) in specs {

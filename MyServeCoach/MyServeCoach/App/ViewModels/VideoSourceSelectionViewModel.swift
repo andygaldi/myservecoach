@@ -22,6 +22,7 @@ final class VideoSourceSelectionViewModel {
     private(set) var assessmentResults: [AssessmentServeResult]?
     private(set) var pendingInputType: String = "imported"
     private(set) var pendingAngle: RecordingAngle = .openSide
+    private(set) var pendingSwing: SwingKind = .court
 
     // Not persisted (unlike selectedMode) — resets to Assessment each visit. Only read when
     // selectedMode == .pro2D.
@@ -53,7 +54,7 @@ final class VideoSourceSelectionViewModel {
     }
 
     // Same UserDefaults-backed stored-property pattern as selectedMode, for the same reason.
-    // Only read for Pro 2D Assessment; Lite and Set Goal never send a view.
+    // Read for Pro 2D Assessment and Set Goal (which lists that angle's goals); Lite never sends a view.
     private static let angleDefaultsKey = "com.myservecoach.recordingAngle"
     private var _selectedAngle: RecordingAngle
     var selectedAngle: RecordingAngle {
@@ -63,6 +64,11 @@ final class VideoSourceSelectionViewModel {
             defaults.set(newValue.rawValue, forKey: Self.angleDefaultsKey)
         }
     }
+
+    // Not saved across launches, unlike mode and angle: the app opens on On court so a player back
+    // on court after home practice does not score real serves as shadow swings (no toss checks).
+    // Read for Pro 2D Assessment and Set Goal; Lite has no shadow swing.
+    var selectedSwing: SwingKind = .court
 
     private let exporter = LibraryVideoExporter()
     private let coordinator: PipelineCoordinator
@@ -193,17 +199,21 @@ final class VideoSourceSelectionViewModel {
 
         do {
             let angle = selectedAngle
-            let results = try await proPipeline.analyze(videoURL: analysisURL, angle: angle)
+            let swing = selectedSwing
+            let results = try await proPipeline.analyze(videoURL: analysisURL, angle: angle, swing: swing)
             pendingVideoURL = analysisURL
             pendingAngle = angle
+            pendingSwing = swing
             pendingInputType = inputType
             assessmentResults = results
             navigateToAssessmentResults = true
         } catch ProServeAnalysisError.noSegmentsDetected {
-            errorMessage = "No serves detected in this clip. Try a different clip."
+            errorMessage = "No \(selectedSwing.noun)s detected in this clip. Try a different clip."
             try? FileManager.default.removeItem(at: analysisURL)
         } catch {
-            errorMessage = "Could not analyze video. Try again."
+            errorMessage = BackendReachability.isUnreachable(error)
+                ? BackendReachability.unreachableMessage
+                : "Could not analyze video. Try again."
             try? FileManager.default.removeItem(at: analysisURL)
             print("[VideoSourceSelection] Pro pipeline error: \(error)")
         }

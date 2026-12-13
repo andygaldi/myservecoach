@@ -12,20 +12,23 @@ struct AssessmentHistoryPresenter {
     let majorCount: Int
     let minorCount: Int
     let angleTitle: String
+    let swingKind: SwingKind
     let aggregatedCues: [AssessmentAggregateRow]
     let sections: [AssessmentServeSectionDisplay]
 
     init(session: ServeSession) {
         let results = session.results.sorted { $0.serveIndex < $1.serveIndex }
-        let allCues = results.flatMap(\.cues)
+        let allCues = results.flatMap { $0.cues.withoutHiddenCues() }
 
         serveCount = results.count
         angleTitle = RecordingAngle(persisted: session.recordingAngle).title
+        let swingKind = SwingKind(persisted: session.swingKind)
+        self.swingKind = swingKind
         majorCount = allCues.filter { $0.severity == "major" }.count
         minorCount = allCues.filter { $0.severity == "minor" }.count
 
         let cueDisplaysPerServe = results.map { result in
-            result.cues.sortedByCoachingPriority().enumerated().map { index, record in
+            result.cues.withoutHiddenCues().sortedByCoachingPriority().enumerated().map { index, record in
                 AssessmentCueDisplay(
                     id: "\(result.serveIndex)-\(index)-\(record.ruleId)",
                     message: record.message,
@@ -37,45 +40,32 @@ struct AssessmentHistoryPresenter {
             }
         }
 
-        aggregatedCues = AssessmentDisplayBuilder.aggregate(cuesPerServe: cueDisplaysPerServe)
+        aggregatedCues = AssessmentDisplayBuilder.aggregate(cuesPerServe: cueDisplaysPerServe, swingKind: swingKind)
         sections = zip(results, cueDisplaysPerServe).map { result, cueDisplays in
-            Self.section(for: result, cueDisplays: cueDisplays)
-        }
-    }
-
-    private static func section(
-        for result: ServeResult, cueDisplays: [AssessmentCueDisplay]
-    ) -> AssessmentServeSectionDisplay {
-        let cuesByPhase = Dictionary(grouping: cueDisplays, by: \.phase)
-
-        let frames = result.phaseFrames
-            .sorted { phaseRank($0.phaseKey) < phaseRank($1.phaseKey) }
-            .compactMap { record -> AssessmentPhaseFrameDisplay? in
+            AssessmentDisplayBuilder.section(
+                serveIndex: result.serveIndex,
+                summary: result.summary,
+                cueDisplays: cueDisplays,
                 // No image means nothing to draw on; its cues fall through to `unpairedCues`
-                // below rather than disappearing.
-                guard let decoded = PhaseFrameDecoding.decode(
-                    frameImageData: record.frameImageData,
-                    keypointsJSON: record.keypointsJSON,
-                    detectionsJSON: record.detectionsJSON
-                ) else { return nil }
-                return AssessmentPhaseFrameDisplay(
-                    id: "\(result.serveIndex)-\(record.phaseKey)",
-                    phaseKey: record.phaseKey,
-                    image: decoded.image,
-                    frame: decoded.frame,
-                    detections: decoded.detections,
-                    cues: cuesByPhase[record.phaseKey] ?? []
-                )
-            }
-
-        let shownPhases = Set(frames.map(\.phaseKey))
-        return AssessmentServeSectionDisplay(
-            id: result.serveIndex,
-            serveIndex: result.serveIndex,
-            summary: result.summary,
-            phaseFrames: frames,
-            unpairedCues: cueDisplays.filter { !shownPhases.contains($0.phase) }
-        )
+                // rather than disappearing.
+                decodedFrames: result.phaseFrames
+                    .sorted { Self.phaseRank($0.phaseKey) < Self.phaseRank($1.phaseKey) }
+                    .compactMap { record in
+                        guard let decoded = PhaseFrameDecoding.decode(
+                            frameImageData: record.frameImageData,
+                            keypointsJSON: record.keypointsJSON,
+                            detectionsJSON: record.detectionsJSON
+                        ) else { return nil }
+                        return DecodedPhaseFrame(
+                            phaseKey: record.phaseKey,
+                            image: decoded.image,
+                            frame: decoded.frame,
+                            detections: decoded.detections
+                        )
+                    },
+                swingKind: swingKind
+            )
+        }
     }
 
     private static func phaseRank(_ phase: String) -> Int {

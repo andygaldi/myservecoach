@@ -86,9 +86,9 @@ struct RecordServeView: View {
             }
             .font(.subheadline.weight(.semibold))
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.onPrimary)
         .padding()
-        .background(.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
+        .background(Theme.major, in: RoundedRectangle(cornerRadius: 12))
         .padding(.horizontal)
     }
 
@@ -102,18 +102,18 @@ struct RecordServeView: View {
                         cameraViewModel.isRecording ? "Stop" : "Record Serve",
                         systemImage: cameraViewModel.isRecording ? "stop.circle.fill" : "video.circle.fill"
                     )
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .font(.displayTitle3)
+                    .foregroundStyle(Theme.onPrimary)
                     .padding()
                     .frame(maxWidth: .infinity)
-                    .background(cameraViewModel.isRecording ? Color.red : Color.accentColor)
+                    .background(cameraViewModel.isRecording ? Theme.major : Theme.primary)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
                 .padding(.horizontal)
 
                 if let error = cameraViewModel.recordingError {
                     Text(error)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.major)
                         .font(.caption)
                 }
             }

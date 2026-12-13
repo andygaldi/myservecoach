@@ -245,4 +245,23 @@ struct AssessmentHistoryPresenterTests {
         #expect(presenter.aggregatedCues.isEmpty)
         #expect(presenter.serveCount == 0)
     }
+
+    @Test("stored hip drive cues are hidden from history replay, its counts and its aggregate")
+    func storedHipDriveCuesAreHidden() throws {
+        let context = try makeInMemoryContext()
+        let result = ServeResult(serveIndex: 0, summary: nil)
+        result.cues = [
+            cueRecord("contact_left_hip_angle", phase: "contact"),
+            cueRecord("behind_server_contact_left_hip_angle", phase: "contact", severity: "minor"),
+            cueRecord("trophy_toss_arm_vertical", phase: "trophy_pose"),
+        ]
+        let session = try persist([result], in: context)
+
+        let presenter = AssessmentHistoryPresenter(session: session)
+
+        #expect(presenter.majorCount == 1)
+        #expect(presenter.minorCount == 0)
+        #expect(presenter.aggregatedCues.map(\.id) == ["trophy_toss_arm_vertical"])
+        #expect(presenter.sections.flatMap(\.unpairedCues).map(\.cue.ruleId) == ["trophy_toss_arm_vertical"])
+    }
 }

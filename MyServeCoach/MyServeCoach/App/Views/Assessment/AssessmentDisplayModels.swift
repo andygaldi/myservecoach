@@ -42,8 +42,9 @@ struct AssessmentServeSectionDisplay: Identifiable {
     /// Cues whose phase has no retained frame — a phase outside the displayed four, or one whose
     /// image extraction failed. Shown as plain rows so no cue is ever silently dropped.
     let unpairedCues: [AssessmentCueDisplay]
+    var swingKind: SwingKind = .court
 
-    var title: String { "Serve \(serveIndex + 1)" }
+    var title: String { "\(swingKind.capitalizedNoun) \(serveIndex + 1)" }
     var hasNoCues: Bool { phaseFrames.allSatisfy { $0.cues.isEmpty } && unpairedCues.isEmpty }
 }
 
@@ -54,21 +55,67 @@ struct AssessmentAggregateRow: Identifiable {
     let phase: String
     let flaggedServeCount: Int
     let totalServeCount: Int
+    var swingKind: SwingKind = .court
 
     var isMajor: Bool { severity == "major" }
     var subtitle: String {
-        "\(flaggedServeCount) of \(totalServeCount) serve\(totalServeCount == 1 ? "" : "s") · \(AssessmentPhaseConstants.label(for: phase).lowercased())"
+        "\(flaggedServeCount) of \(swingKind.counted(totalServeCount)) · \(AssessmentPhaseConstants.label(for: phase).lowercased())"
     }
 }
 
+/// A phase frame already decoded to an image, before its cues are attached.
+struct DecodedPhaseFrame {
+    let phaseKey: String
+    let image: UIImage
+    let frame: BackendFrame?
+    let detections: [BackendDetection]
+}
+
 enum AssessmentDisplayBuilder {
+
+    /// Builds one serve's section from its decoded frames, in the order given.
+    ///
+    /// Each cue joins the frame for its phase. A cue whose phase has no frame here goes to
+    /// `unpairedCues` rather than being dropped, so losing an image never loses coaching.
+    static func section(
+        serveIndex: Int,
+        summary: String?,
+        cueDisplays: [AssessmentCueDisplay],
+        decodedFrames: [DecodedPhaseFrame],
+        swingKind: SwingKind = .court
+    ) -> AssessmentServeSectionDisplay {
+        let cuesByPhase = Dictionary(grouping: cueDisplays, by: \.phase)
+
+        let frames = decodedFrames.map { decoded in
+            AssessmentPhaseFrameDisplay(
+                id: "\(serveIndex)-\(decoded.phaseKey)",
+                phaseKey: decoded.phaseKey,
+                image: decoded.image,
+                frame: decoded.frame,
+                detections: decoded.detections,
+                cues: cuesByPhase[decoded.phaseKey] ?? []
+            )
+        }
+
+        let shownPhases = Set(frames.map(\.phaseKey))
+        return AssessmentServeSectionDisplay(
+            id: serveIndex,
+            serveIndex: serveIndex,
+            summary: summary,
+            phaseFrames: frames,
+            unpairedCues: cueDisplays.filter { !shownPhases.contains($0.phase) },
+            swingKind: swingKind
+        )
+    }
 
     /// Groups cues by `ruleId` across serves.
     ///
     /// The count is of *serves flagged*, not cue occurrences — a rule that fires twice within one
     /// serve still counts that serve once, so "3 of 4 serves" always reads against the same
     /// denominator.
-    static func aggregate(cuesPerServe: [[AssessmentCueDisplay]]) -> [AssessmentAggregateRow] {
+    static func aggregate(
+        cuesPerServe: [[AssessmentCueDisplay]], swingKind: SwingKind = .court
+    ) -> [AssessmentAggregateRow] {
         let totalServeCount = cuesPerServe.count
         var order: [String] = []
         var flaggedServes: [String: Int] = [:]
@@ -95,7 +142,8 @@ enum AssessmentDisplayBuilder {
                 severity: cue.severity,
                 phase: cue.phase,
                 flaggedServeCount: flaggedServes[ruleId] ?? 0,
-                totalServeCount: totalServeCount
+                totalServeCount: totalServeCount,
+                swingKind: swingKind
             )
         }
 
