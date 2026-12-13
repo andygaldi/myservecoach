@@ -1,5 +1,27 @@
 import Foundation
 
+/// What a pro reads at one goal's checkpoint: the target (the pro's median) and the match band a
+/// pass must fall inside. Angles are degrees; the other metrics are torso lengths.
+struct ProGoalTarget: Equatable, Sendable {
+    let metric: String
+    let target: Double
+    let matchBand: [Double]
+
+    var isAngle: Bool { metric.hasPrefix("angle") }
+
+    /// The target as the goal list shows it, for example "106° (82°–129°)".
+    var summary: String {
+        guard matchBand.count == 2 else { return Self.format(target, isAngle: isAngle) }
+        let low = Self.format(matchBand[0], isAngle: isAngle)
+        let high = Self.format(matchBand[1], isAngle: isAngle)
+        return "\(Self.format(target, isAngle: isAngle)) (\(low) to \(high))"
+    }
+
+    private static func format(_ value: Double, isAngle: Bool) -> String {
+        isAngle ? "\(Int(value.rounded()))°" : String(format: "%.1f", value)
+    }
+}
+
 /// A professional the player can mimic: the name shown in the picker and the median skeleton the
 /// results draw over each phase frame. Targets and bands are not here; they come back in each
 /// analysis response, so one source (the backend's profile) sets them.
@@ -10,6 +32,9 @@ struct ProProfile: Identifiable, Equatable, Sendable {
     /// the mid-hip in torso lengths, y up, a right-handed server (a left-hander's footage was
     /// mirrored before it was measured).
     let skeletons: [String: [String: [String: [Double]]]]
+
+    /// Per camera angle, then goal rule id: the pro's target for each checkpoint a goal can use.
+    var goals: [String: [String: ProGoalTarget]] = [:]
 
     func hasProfile(for angle: RecordingAngle) -> Bool {
         skeletons[angle.apiValue] != nil
@@ -35,6 +60,12 @@ struct ProCatalog: Sendable {
         pro(id: proId)?.skeletons[angle.apiValue]
     }
 
+    /// The pro's target for a goal, or `nil` for Standard or a goal the pro's profile leaves out.
+    /// Set Goal compares against the pro only when this is non-nil.
+    func goalTarget(proId: String?, angle: RecordingAngle, ruleId: String) -> ProGoalTarget? {
+        pro(id: proId)?.goals[angle.apiValue]?[ruleId]
+    }
+
     func pro(id: String?) -> ProProfile? {
         guard let id else { return nil }
         return pros.first { $0.id == id }
@@ -43,7 +74,17 @@ struct ProCatalog: Sendable {
     private struct File: Decodable {
         struct Pro: Decodable {
             struct View: Decodable {
+                struct Goal: Decodable {
+                    let metric: String
+                    let target: Double
+                    let matchBand: [Double]
+                    enum CodingKeys: String, CodingKey {
+                        case metric, target
+                        case matchBand = "match_band"
+                    }
+                }
                 let skeleton: [String: [String: [Double]]]
+                let goals: [String: Goal]
             }
             let id: String
             let name: String
@@ -59,7 +100,12 @@ struct ProCatalog: Sendable {
     init(jsonData: Data) throws {
         let file = try JSONDecoder().decode(File.self, from: jsonData)
         self.pros = file.pros.map { pro in
-            ProProfile(id: pro.id, name: pro.name, skeletons: pro.views.mapValues(\.skeleton))
+            ProProfile(
+                id: pro.id, name: pro.name, skeletons: pro.views.mapValues(\.skeleton),
+                goals: pro.views.mapValues { view in
+                    view.goals.mapValues { ProGoalTarget(metric: $0.metric, target: $0.target, matchBand: $0.matchBand) }
+                }
+            )
         }
     }
 

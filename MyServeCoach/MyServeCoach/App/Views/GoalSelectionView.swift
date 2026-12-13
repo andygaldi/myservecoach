@@ -3,6 +3,9 @@ import SwiftUI
 struct GoalSelectionView: View {
     let angle: RecordingAngle
     var swing: SwingKind = .court
+    /// The picked pro, or `nil` for Standard. A goal the pro has a target for shows it under the name.
+    var pro: ProProfile?
+    var proCatalog: ProCatalog = .bundled
     var onGoalSelected: (GoalDefinition) -> Void
 
     var body: some View {
@@ -15,6 +18,11 @@ struct GoalSelectionView: View {
                     Text(goal.phase)
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
+                    if let pro, let target = proCatalog.goalTarget(proId: pro.id, angle: angle, ruleId: goal.ruleId) {
+                        Text("\(pro.name): \(target.summary)")
+                            .font(.caption)
+                            .foregroundStyle(Theme.primary)
+                    }
                     if let drill = DrillCatalog.bundled.drill(forRuleId: goal.ruleId) {
                         DrillLine(text: drill.text)
                     }

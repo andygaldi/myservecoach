@@ -26,13 +26,21 @@ Parts, built in order (see `specs/roadmap.md`): 1 roadmap edit (done), 2 profile
 
 ## Part 4 — Pro picker and match results (MYS-74)
 
-1. `backend/tools/export_app_pros.py` writes `MyServeCoach/MyServeCoach/App/Resources/ProProfiles.json` (pro id, name, per view and phase the median skeleton) from `backend/pros/*.json`; `tests/test_export_app_pros.py` fails when the committed file is stale. Bands and targets are not bundled: they return in each analysis response.
-2. `ProCatalog` reads that file. The Mimic picker (Pro 2D, Assessment workflow, beside the camera angle) lists Standard plus the pros with a profile for the angle. The pick is not saved across launches (Standard is the default each time); a pick the angle lacks counts as Standard. Set Goal shows no picker until part 5.
+1. `backend/tools/export_app_pros.py` writes `MyServeCoach/MyServeCoach/App/Resources/ProProfiles.json` (pro id, name, per view and phase the median skeleton) from `backend/pros/*.json`; `tests/test_export_app_pros.py` fails when the committed file is stale. Part 5 adds each included checkpoint's metric, target and match band per view (`goals`), because Set Goal lists targets before any serve is recorded; Assessment bands still return in each response.
+2. `ProCatalog` reads that file. The Mimic picker (Pro 2D, Assessment workflow, beside the camera angle) lists Standard plus the pros with a profile for the angle. The pick is not saved across launches (Standard is the default each time); a pick the angle lacks counts as Standard. Part 5 shows the same picker in Set Goal.
 3. `pro_id` goes on `/v1/analyze` only when a pro is picked. `CoachingResult.proComparison` decodes `pro_comparison`.
-4. `ServeSession.proId`, `GoalSession.proId` (nil by default; nothing sets the goal one yet) and `ServeResult.proComparisonJSON` persist the pick and each serve's comparison.
+4. `ServeSession.proId`, `GoalSession.proId` (nil by default; part 5 sets the goal one) and `ServeResult.proComparisonJSON` persist the pick and each serve's comparison.
 5. `ProSessionSummary` takes the median over the session's serves per checkpoint and grades it from the returned bands. The results header names the pro and counts matches; `AssessmentProSection` shows one row per checkpoint (your median, the target, the gap and its direction, the grade).
 6. `ProSkeletonGeometry` scales the pro's phase skeleton to the player's torso and pins it at the player's mid-hip; `PhaseFrameOverlayView` draws it dashed. History rebuilds the same from the saved comparisons.
 7. Tests: `ProMimicTests`, `CoachingServiceRequestEncodingTests`, `tests/test_export_app_pros.py`.
+
+## Part 5 — Set Goal toward a pro (MYS-75)
+
+1. The Mimic picker also shows in the Set Goal workflow. The goal list shows the pro's target under each goal the pro's profile covers, for example "Carlos Alcaraz: 33° (2° to 63°)". A goal the profile leaves out shows none.
+2. A session sends `pro_id` on every chunk only when the pro has a target for the chosen goal (`VideoSourceSelectionViewModel.goalProId`); otherwise the goal is scored and spoken as Standard. `GoalSession.proId` saves the pick.
+3. `score_segment` (`app/engine/scoring.py`): when the pro's profile includes the goal's rule, a pass is the reading inside the pro's match band, replacing the rule's own threshold, and a miss speaks the gap to the pro's median through `pro_gap_spoken_cue` (`goal_cues.py`): "Elbow 14 degrees lower than Alcaraz". Angles read in whole degrees, distances in torso lengths. The failing-joint cue is kept only on a miss.
+4. Shadow swing keeps its goal subset: `validate_goal_rule_id` is unchanged, so goals that read the ball stay refused and unlisted.
+5. Tests: `tests/test_set_goal_pro.py`, `tests/test_export_app_pros.py`, `tests/test_pro_layer.py` (a goal the profile lacks scores as Standard), `ProSetGoalTests`, `GoalSessionServiceTests`.
 
 ## Part 6a — Movement layer (MYS-84)
 

@@ -9,6 +9,8 @@ import UIKit
 final class SetGoalSessionViewModel {
     let goal: GoalDefinition
     let swing: SwingKind
+    /// The pro this goal is scored against, or `nil` for Standard.
+    let proId: String?
     let cameraViewModel: CameraViewModel
     private(set) var attempts: [GoalAttemptDisplay] = []
     private(set) var isRecording = false
@@ -26,6 +28,7 @@ final class SetGoalSessionViewModel {
     init(
         goal: GoalDefinition,
         swing: SwingKind = .court,
+        proId: String? = nil,
         cameraViewModel: CameraViewModel = CameraViewModel(sessionMode: .pro2D),
         goalSessionService: any GoalSessionServicing = LiveGoalSessionService(),
         spokenFeedback: any SpokenFeedbackServicing = SpokenFeedbackService(),
@@ -34,6 +37,7 @@ final class SetGoalSessionViewModel {
     ) {
         self.goal = goal
         self.swing = swing
+        self.proId = proId
         self.cameraViewModel = cameraViewModel
         self.goalSessionService = goalSessionService
         self.spokenFeedback = spokenFeedback
@@ -84,7 +88,7 @@ final class SetGoalSessionViewModel {
             defer { outstandingUploadIDs.removeAll { $0 == uploadID } }
             do {
                 let results = try await goalSessionService.uploadChunk(
-                    fileURL: url, sessionId: sessionId, goalRuleId: goal.ruleId, angle: goal.angle, swing: swing, isFinal: isFinal
+                    fileURL: url, sessionId: sessionId, goalRuleId: goal.ruleId, angle: goal.angle, swing: swing, proId: proId, isFinal: isFinal
                 )
                 // This upload's own ID may have been evicted (dropped) by a later chunk's
                 // handleChunk call while this one was in flight — a stray late response is ignored.
@@ -154,7 +158,7 @@ final class SetGoalSessionViewModel {
         let encoder = JSONEncoder()
         let session = GoalSession(
             goalRuleId: goal.ruleId, goalDisplayName: goal.displayName, videoURL: videoURL, recordingAngle: goal.angle,
-            swingKind: swing
+            swingKind: swing, proId: proId
         )
         session.attempts = attempts.map { attempt in
             let record = GoalAttemptRecord(

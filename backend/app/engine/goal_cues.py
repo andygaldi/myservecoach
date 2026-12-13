@@ -81,3 +81,31 @@ def directional_spoken_cue(rule: _Rule, value: float, frame: Frame | None = None
             return low
         return high
     raise AssertionError(f"unreachable comparison: {rule.comparison!r}")
+
+
+# What a pro-relative goal cue calls each reading the pro profiles cover. A reading is named by its
+# rule id because the same metric (an angle) is a different part of the body in each rule.
+_PRO_GAP_LABELS: dict[str, str] = {
+    "release_toss_arm_straight": "Toss arm at release",
+    "release_toss_hand_eye_height": "Toss hand at release",
+    "trophy_toss_arm_straight": "Toss arm at trophy pose",
+    "trophy_toss_arm_vertical": "Toss arm lean at trophy pose",
+    "trophy_hitting_elbow_torso": "Elbow",
+    "contact_shoulder_angle": "Shoulder angle at contact",
+    "contact_left_hip_angle": "Hip angle at contact",
+}
+
+
+def pro_gap_spoken_cue(rule_id: str, metric: str, value: float, target: float, pro_name: str) -> str:
+    """The cue for a reading outside the pro's match band: how far, which way, and whose target,
+    for example "Elbow 14 degrees lower than Alcaraz". The gap is to the pro's median, the target
+    the goal list shows, and the name is the pro's surname."""
+    label = _PRO_GAP_LABELS.get(rule_id.removeprefix("behind_server_"), "That reading")
+    gap = value - target
+    direction = "higher" if gap > 0 else "lower"
+    surname = pro_name.split()[-1]
+    if metric.startswith("angle"):
+        degrees = max(1, round(abs(gap)))
+        return f"{label} {degrees} {'degree' if degrees == 1 else 'degrees'} {direction} than {surname}"
+    lengths = max(0.1, round(abs(gap), 1))
+    return f"{label} {lengths:g} torso lengths {direction} than {surname}"

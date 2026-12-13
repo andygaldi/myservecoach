@@ -1,4 +1,4 @@
-"""P7i part 4: the pro list and skeleton points the iOS app bundles.
+"""P7i parts 4 and 5: the pro list, skeleton points and goal targets the iOS app bundles.
 
 Intent: the task's words ("a Mimic picker listing Standard plus the pros with a profile for that
 angle", "the pro's dashed skeleton"). The app reads ProProfiles.json for both, so it must name
@@ -18,8 +18,15 @@ def _write_profile(directory: Path, pro_id: str, name: str, views: dict) -> None
     (directory / f"{pro_id}.json").write_text(json.dumps({"schema": 1, "pro_id": pro_id, "name": name, "views": views}))
 
 
+RULES = {
+    "x": {"included": True, "metric": "angle", "median": 90.0, "match_band": [80.0, 100.0], "n": 7},
+    "y": {"included": False, "metric": "angle", "median": 10.0, "match_band": [0.0, 20.0], "n": 7},
+}
+X_GOAL = {"x": {"metric": "angle", "target": 90.0, "match_band": [80.0, 100.0]}}
+
+
 def _view(joints: dict) -> dict:
-    return {"rules": {"x": {"median": 1.0}}, "skeleton": {"trophy_pose": {"n": 7, "joints": joints}}}
+    return {"rules": RULES, "skeleton": {"trophy_pose": {"n": 7, "joints": joints}}}
 
 
 def test_each_pro_lists_the_views_it_has_a_profile_for_with_only_its_skeleton_points(tmp_path):
@@ -31,13 +38,13 @@ def test_each_pro_lists_the_views_it_has_a_profile_for_with_only_its_skeleton_po
     assert document == {
         "schema": 1,
         "pros": [
-            {"id": "pro_a", "name": "Pro A", "views": {"behind_server": {"skeleton": {"trophy_pose": {"nose": [0.1, 1.4]}}}}},
+            {"id": "pro_a", "name": "Pro A", "views": {"behind_server": {"skeleton": {"trophy_pose": {"nose": [0.1, 1.4]}}, "goals": X_GOAL}}},
             {
                 "id": "pro_b",
                 "name": "Pro B",
                 "views": {
-                    "behind_server": {"skeleton": {"trophy_pose": {"nose": [0.2, 1.5]}}},
-                    "open_side": {"skeleton": {"trophy_pose": {"nose": [0.3, 1.6]}}},
+                    "behind_server": {"skeleton": {"trophy_pose": {"nose": [0.2, 1.5]}}, "goals": X_GOAL},
+                    "open_side": {"skeleton": {"trophy_pose": {"nose": [0.3, 1.6]}}, "goals": X_GOAL},
                 },
             },
         ],

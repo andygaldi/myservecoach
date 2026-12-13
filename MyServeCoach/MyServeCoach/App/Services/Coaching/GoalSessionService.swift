@@ -2,7 +2,7 @@ import Foundation
 
 protocol GoalSessionServicing: Sendable {
     func uploadChunk(
-        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, isFinal: Bool
+        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, proId: String?, isFinal: Bool
     ) async throws -> [GoalChunkResult]
 }
 
@@ -22,7 +22,7 @@ final class LiveGoalSessionService: GoalSessionServicing {
     }
 
     func uploadChunk(
-        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, isFinal: Bool
+        fileURL: URL, sessionId: String, goalRuleId: String, angle: RecordingAngle, swing: SwingKind, proId: String?, isFinal: Bool
     ) async throws -> [GoalChunkResult] {
         var components = URLComponents(
             url: baseURL.appendingPathComponent("v1/goal/session/chunk"), resolvingAgainstBaseURL: false
@@ -35,6 +35,9 @@ final class LiveGoalSessionService: GoalSessionServicing {
             URLQueryItem(name: "stride", value: String(stride)),
             URLQueryItem(name: "is_final", value: String(isFinal)),
         ]
+        if let proId {
+            components.queryItems?.append(URLQueryItem(name: "pro_id", value: proId))
+        }
         var request = URLRequest(url: components.url!)
         request.httpMethod = "POST"
         request.setValue("video/quicktime", forHTTPHeaderField: "Content-Type")

@@ -30,6 +30,7 @@ final class VideoSourceSelectionViewModel {
     var selectedWorkflow: ProWorkflow = .assessment
     var navigateToGoalSelection = false
     private(set) var selectedGoal: GoalDefinition?
+    private(set) var selectedGoalProId: String?
     var navigateToSetGoalSession = false
 
     // Not @AppStorage: @Observable classes don't mix cleanly with that property wrapper.
@@ -72,8 +73,7 @@ final class VideoSourceSelectionViewModel {
     var selectedSwing: SwingKind = .court
 
     // Not saved across launches, like the swing: Standard is the default every time, so a pro is
-    // only compared against when picked for this session. Assessment only for now; Set Goal toward
-    // a pro is part 5.
+    // only compared against when picked for this session. Assessment and Set Goal both read it.
     var selectedProId: String?
     let proCatalog: ProCatalog
 
@@ -87,11 +87,17 @@ final class VideoSourceSelectionViewModel {
         set { selectedProId = newValue }
     }
 
-    /// The pro this Assessment compares against, or `nil` for Standard. A pick that the current
+    /// The pro this session compares against, or `nil` for Standard. A pick that the current
     /// camera angle has no profile for counts as Standard rather than being sent and refused.
     var activeProId: String? {
-        guard selectedMode == .pro2D, selectedWorkflow == .assessment else { return nil }
+        guard selectedMode == .pro2D else { return nil }
         return availablePros.first { $0.id == selectedProId }?.id
+    }
+
+    /// The picked pro when its profile has a target for `goal`; Set Goal sends the pro to the
+    /// backend only then, so a goal the pro leaves out is scored and spoken as Standard.
+    func goalProId(for goal: GoalDefinition) -> String? {
+        proCatalog.goalTarget(proId: activeProId, angle: goal.angle, ruleId: goal.ruleId) == nil ? nil : activeProId
     }
 
     private let exporter = LibraryVideoExporter()
@@ -268,6 +274,7 @@ final class VideoSourceSelectionViewModel {
 
     func selectGoal(_ goal: GoalDefinition) {
         selectedGoal = goal
+        selectedGoalProId = goalProId(for: goal)
         navigateToGoalSelection = false
         navigateToSetGoalSession = true
     }
@@ -275,6 +282,7 @@ final class VideoSourceSelectionViewModel {
     func dismissSetGoalSession() {
         navigateToSetGoalSession = false
         selectedGoal = nil
+        selectedGoalProId = nil
     }
 
 }

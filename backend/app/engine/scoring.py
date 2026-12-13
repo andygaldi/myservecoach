@@ -1,8 +1,8 @@
 from app.engine.context import DEFAULT_CONTEXT, ServeContext
 from app.models import AnalyzeResponse, Detection, Frame, GoalResult, PhaseDetection, ServePhase
-from app.engine.goal_cues import directional_spoken_cue
+from app.engine.goal_cues import directional_spoken_cue, pro_gap_spoken_cue
 from app.engine.phases import detect_phases
-from app.engine.pros import compare_to_pro, validate_pro
+from app.engine.pros import PROFILES, compare_to_pro, in_band, validate_pro
 from app.engine.rules import RULE_IDS, RULES_BY_ID, compute_rule_value, evaluate_rules, skipped_in_shadow
 
 _GOAL_PASS_MESSAGE = {"court": "Nice serve — goal met!", "shadow": "Nice swing — goal met!"}
@@ -34,6 +34,15 @@ def without_ball(detections: list[list[Detection]] | None) -> list[list[Detectio
     if detections is None:
         return None
     return [[d for d in dets if d.label != "ball"] for dets in detections]
+
+
+def _pro_goal_entry(goal_rule_id: str, context: ServeContext) -> dict | None:
+    """The picked pro's profile entry for the goal's rule, or None when no pro is picked or the
+    profile leaves the rule out (the goal then scores as it does for Standard)."""
+    if context.pro is None:
+        return None
+    entry = PROFILES[context.pro]["views"][context.view]["rules"].get(goal_rule_id)
+    return entry if entry is not None and entry["included"] else None
 
 
 def _unmeasured_cue(rule_metric: str, noun: str) -> str:
@@ -111,12 +120,25 @@ def score_segment(
             )
         else:
             spoken_cue = firing.message
+        passed = measured and firing is None
+        # A pro with a target for this goal's rule moves the pass line to the pro's match band: the
+        # rule's own threshold no longer decides, and a miss names the gap to the pro's median.
+        pro_entry = _pro_goal_entry(goal_rule_id, context)
+        value = compute_rule_value(goal_rule, phase_frames, phase_detections, frames) if pro_entry else None
+        if value is not None:
+            passed = in_band(value, pro_entry)
+            if passed:
+                spoken_cue = _GOAL_PASS_MESSAGE[context.swing]
+            else:
+                spoken_cue = pro_gap_spoken_cue(
+                    goal_rule_id, goal_rule.metric, value, pro_entry["median"], PROFILES[context.pro]["name"]
+                )
         goal_result = GoalResult(
-            passed=measured and firing is None,
+            passed=passed,
             measured=measured,
             spoken_cue=spoken_cue,
             phase=goal_rule.phase,
-            cue=firing,
+            cue=None if passed else firing,
         )
 
     pro_comparison = compare_to_pro(phase_frames, phase_detections, context, frames) if context.pro else None

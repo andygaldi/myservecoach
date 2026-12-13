@@ -50,23 +50,21 @@ struct VideoSourceSelectionView: View {
                     .pickerStyle(.segmented)
                     .padding(.horizontal)
 
-                    if viewModel.selectedWorkflow == .assessment {
-                        HStack {
-                            Text("Mimic")
-                                .font(.subheadline)
-                                .foregroundStyle(Theme.secondaryText)
-                            Spacer()
-                            Picker("Mimic", selection: $viewModel.mimicSelection) {
-                                Text("Standard").tag(String?.none)
-                                ForEach(viewModel.availablePros) { pro in
-                                    Text(pro.name).tag(String?.some(pro.id))
-                                }
+                    HStack {
+                        Text("Mimic")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondaryText)
+                        Spacer()
+                        Picker("Mimic", selection: $viewModel.mimicSelection) {
+                            Text("Standard").tag(String?.none)
+                            ForEach(viewModel.availablePros) { pro in
+                                Text(pro.name).tag(String?.some(pro.id))
                             }
-                            .pickerStyle(.menu)
-                            .tint(Theme.primary)
                         }
-                        .padding(.horizontal)
+                        .pickerStyle(.menu)
+                        .tint(Theme.primary)
                     }
+                    .padding(.horizontal)
 
                     VStack(spacing: 6) {
                         Picker("Swing", selection: $viewModel.selectedSwing) {
@@ -162,12 +160,17 @@ struct VideoSourceSelectionView: View {
             }
             .navigationDestination(isPresented: $viewModel.navigateToGoalSelection) {
                 GoalSelectionView(
-                    angle: viewModel.selectedAngle, swing: viewModel.selectedSwing, onGoalSelected: viewModel.selectGoal
+                    angle: viewModel.selectedAngle, swing: viewModel.selectedSwing,
+                    pro: viewModel.proCatalog.pro(id: viewModel.activeProId), proCatalog: viewModel.proCatalog,
+                    onGoalSelected: viewModel.selectGoal
                 )
             }
             .navigationDestination(isPresented: $viewModel.navigateToSetGoalSession) {
                 if let goal = viewModel.selectedGoal {
-                    SetGoalRecordingView(goal: goal, swing: viewModel.selectedSwing, onDone: viewModel.dismissSetGoalSession)
+                    SetGoalRecordingView(
+                        goal: goal, swing: viewModel.selectedSwing, proId: viewModel.selectedGoalProId,
+                        onDone: viewModel.dismissSetGoalSession
+                    )
                 }
             }
             .photosPicker(
